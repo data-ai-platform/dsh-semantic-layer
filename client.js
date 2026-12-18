@@ -472,9 +472,9 @@ window.__ModuleLoader__.load({
 
     const SEAT_CSS = `
 .sl-bind { display:inline-flex; align-items:center; gap:1px; min-width:0; max-width:230px; height:28px; padding:0 2px 0 7px; border-radius:7px; color:var(--dsw-alias-label-secondary); background:transparent; transition:background-color .12s ease; }
-.sl-bind:hover { background:color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, transparent); }
-.sl-bind[data-bound="true"] { color:var(--dsw-alias-label-primary); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 4%, transparent); box-shadow:inset 0 0 0 1px var(--dsw-alias-border-l1); }
-.sl-bind[data-bound="true"]:hover { background:color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, transparent); }
+.sl-bind:hover { background:color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, transparent); }
+.sl-bind[data-bound="true"] { color:var(--dsw-alias-label-primary); background:transparent; }
+.sl-bind[data-bound="true"]:hover { background:color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, transparent); }
 .sl-bind-icon { flex:none; display:inline-flex; align-items:center; justify-content:center; }
 .sl-bind-wrap { position:relative; display:inline-flex; align-items:center; min-width:0; }
 .sl-bind-select { appearance:none; -webkit-appearance:none; height:28px; max-width:178px; min-width:0; margin:0; padding:0 21px 0 5px; border:0; outline:none; background:transparent; color:inherit; font-family:inherit; font-size:13px; line-height:20px; font-weight:500; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
