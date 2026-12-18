@@ -44,6 +44,10 @@ test('SQL guard accepts single read-only SELECT/WITH statements and wraps a row 
     "SELECT 'DELETE FROM orders' AS note -- DROP TABLE orders\n",
     '/* INSERT */ SELECT /* UPDATE */ id FROM orders',
     'SELECT amount FROM orders WHERE region = "Detele"' .replace('Detele', 'east'),
+    // Fallback metadata queries used by the table picker when the dedicated route is unavailable.
+    "SELECT table_name AS name, table_schema AS db_name, table_comment AS comment, table_type AS type FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type IN ('BASE TABLE', 'VIEW') ORDER BY table_name LIMIT 500",
+    "SELECT table_schema AS schema, table_name AS name, table_type AS type FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog', 'information_schema') AND table_type IN ('BASE TABLE', 'VIEW') AND table_catalog = current_database() ORDER BY table_schema, table_name LIMIT 500",
+    "SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' ORDER BY name LIMIT 500",
   ]) {
     const guarded = guardReadOnlySql(sql, { maxRows: 25, dialect: 'postgres' })
     assert.match(guarded.wrapped, /^SELECT \* FROM \(/)
@@ -183,6 +187,9 @@ test('listTables returns tables and views on a SQLite connection without exposin
     assert.equal(listed.count, 3)
     assert.equal(listed.tables[0].schema, '')
     assert.equal('password' in listed.connection, false)
+    const fallback = await f.service.executeQuery({ connectionId: conn.id, sql: "SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' ORDER BY name LIMIT 500", maxRows: 500 })
+    assert.deepEqual(fallback.columns.map(name => name.toLowerCase()), ['name', 'type'])
+    assert.deepEqual(fallback.rows.map(row => row[0]), ['customers', 'order_totals', 'orders'])
     await assert.rejects(f.service.listTables('conn-missing'), (e) => e.code === 'NOT_FOUND')
     await assert.rejects(f.service.listTables(''), /需要数据库连接/)
     const missing = await f.service.createConnection({ name: '不存在', kind: 'sqlite', filePath: join(f.dir, 'nope.sqlite') })

@@ -797,9 +797,45 @@ window.__ModuleLoader__.load({
         let cancelled = false
         setRemoteTables([])
         setTablesStatus('loading')
-        api('/connections/' + encodeURIComponent(connectionId) + '/tables').then((result) => {
+        const target = connectionOptions.find(item => item.id === connectionId) || null
+        const loadTables = async () => {
+          try {
+            const result = await api('/connections/' + encodeURIComponent(connectionId) + '/tables')
+            return Array.isArray(result.tables) ? result.tables : []
+          } catch (err) {
+            // Compatibility: a Host still running the previous bundle has no
+            // /connections/:id/tables route. Fall back to the already-available
+            // read-only query endpoint so the picker works before a Host restart.
+            if (!(err instanceof ApiError) || err.status !== 404 || !target) throw err
+            let sql
+            if (target.kind === 'mysql') {
+              sql = "SELECT table_name AS name, table_schema AS db_name, table_comment AS comment, table_type AS type FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type IN ('BASE TABLE', 'VIEW') ORDER BY table_name LIMIT 500"
+            } else if (target.kind === 'postgres') {
+              sql = "SELECT table_schema AS schema, table_name AS name, table_type AS type FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog', 'information_schema') AND table_type IN ('BASE TABLE', 'VIEW') AND table_catalog = current_database() ORDER BY table_schema, table_name LIMIT 500"
+            } else if (target.kind === 'sqlite') {
+              sql = "SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' ORDER BY name LIMIT 500"
+            } else {
+              throw err
+            }
+            const response = await api('/query', { method: 'POST', body: { connectionId, sql, maxRows: 500 } })
+            const result = response.result || {}
+            const columns = (result.columns || []).map(name => String(name).toLowerCase())
+            const at = (...names) => { for (const name of names) { const index = columns.indexOf(name); if (index >= 0) return index } return -1 }
+            const nameAt = at('name', 'table_name')
+            const schemaAt = at('schema', 'db_name', 'table_schema')
+            const commentAt = at('comment', 'table_comment')
+            const typeAt = at('type', 'table_type')
+            return (result.rows || []).map(row => ({
+              name: String(nameAt >= 0 ? row[nameAt] ?? '' : ''),
+              schema: String(schemaAt >= 0 ? row[schemaAt] ?? '' : ''),
+              comment: String(commentAt >= 0 ? row[commentAt] ?? '' : ''),
+              type: String(typeAt >= 0 ? row[typeAt] ?? 'table' : 'table').toLowerCase() === 'view' ? 'view' : 'table',
+            })).filter(item => item.name !== '')
+          }
+        }
+        loadTables().then((tables) => {
           if (cancelled) return
-          setRemoteTables(Array.isArray(result.tables) ? result.tables : [])
+          setRemoteTables(tables)
           setTablesStatus('ready')
         }).catch((err) => {
           if (cancelled) return
