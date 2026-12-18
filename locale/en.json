@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Semantic layer",
+    "description": "Adds a Semantic layer entry to the left navigation for capturing reusable business semantics. Organize libraries under Mine, Team and Knowledge garden; give each library a description, record each table's display name, physical table name, database, description and tags, and document fields with type, business meaning, aliases and example values. Field counts and quality scores (annotation completeness) are computed automatically. Knowledge stays in this machine's DSH data directory; scopes are local grouping only and are not synced to Domery or team spaces. Open the page and fill in the dialogs to save changes. Agents share the same knowledge through semantic_list_libraries, semantic_get_library, semantic_save_library, semantic_upsert_table and semantic_upsert_field. The top bar can copy a library as conversation context or export Markdown / JSON for sessions where the tools are unavailable. Disabling the bundle hides the page and tools and keeps the data file."
+  }
+}

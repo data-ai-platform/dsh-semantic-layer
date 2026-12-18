@@ -1,0 +1,54 @@
+{
+  "name": "@local/semantic-layer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "在 DSH 左侧增加「语义层」全局页：沉淀业务表、字段口径和业务黑话，并让 Agent 通过工具读取与补充这些知识。",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "store.js",
+    "tools.js",
+    "http.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "README.md",
+    "icon.svg",
+    "sql-guard.js",
+    "db-connections.js",
+    "connections.js",
+    "bindings.js",
+    "semantic-context.js"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.3"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "dependencies": {
+    "mysql2": "^3.27.0",
+    "pg": "^8.23.1"
+  }
+}
