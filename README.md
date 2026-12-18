@@ -8,7 +8,7 @@ Adds a global **Semantic layer** entry to DeepSeek Harness's left navigation. It
 2. Record business descriptions, tables, field definitions, aliases and example values in semantic libraries, and link each table to a database connection.
 3. Write read-only SQL in a library's **SQL query** console, or let an agent combine `semantic_get_library` with `semantic_query` for data analysis.
 
-Semantic libraries have a single scope, **Mine**. There are no Team or Knowledge garden tabs. Older data files that still carry `team` / `garden` scopes remain readable, but the interface only shows `user` libraries.
+Semantic libraries have a single scope, **Mine**. Older data files remain readable, and the interface only shows `user` libraries.
 
 ## Choosing a semantic library in the composer
 
