@@ -28,7 +28,7 @@ async function sqliteFixture() {
   const file = join(dir, 'shop.sqlite')
   const { DatabaseSync } = require('node:sqlite')
   const db = new DatabaseSync(file)
-  db.exec("CREATE TABLE orders (id INTEGER PRIMARY KEY, region TEXT, amount REAL); INSERT INTO orders (id, region, amount) VALUES (1,'east',10.5),(2,'east',20),(3,'west',7); CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO customers VALUES (1,'Ada');")
+  db.exec("CREATE TABLE orders (id INTEGER PRIMARY KEY, region TEXT, amount REAL); INSERT INTO orders (id, region, amount) VALUES (1,'east',10.5),(2,'east',20),(3,'west',7); CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO customers VALUES (1,'Ada'); CREATE VIEW order_totals AS SELECT region, SUM(amount) AS total FROM orders GROUP BY region;")
   db.close()
   const store = createStore(join(dir, 'knowledge.json'))
   const credentials = new FakeCredentials()
@@ -169,6 +169,24 @@ test('SQLite connection lifecycle, test status, read-only queries, truncation an
     await assert.rejects(f.service.deleteConnection(conn.id), (e) => e.code === 'IN_USE')
     await f.store.updateTable(lib.id, table.id, { connectionId: '' })
     await f.service.deleteConnection(conn.id)
+  } finally { await f.cleanup() }
+})
+
+test('listTables returns tables and views on a SQLite connection without exposing secrets', async () => {
+  const f = await sqliteFixture()
+  try {
+    const conn = await f.service.createConnection({ name: '本地订单库', kind: 'sqlite', filePath: f.file })
+    const listed = await f.service.listTables(conn.id)
+    assert.equal(listed.connection.id, conn.id)
+    assert.equal(listed.connection.kind, 'sqlite')
+    assert.deepEqual(listed.tables.map(t => [t.name, t.type]), [['customers', 'table'], ['order_totals', 'view'], ['orders', 'table']])
+    assert.equal(listed.count, 3)
+    assert.equal(listed.tables[0].schema, '')
+    assert.equal('password' in listed.connection, false)
+    await assert.rejects(f.service.listTables('conn-missing'), (e) => e.code === 'NOT_FOUND')
+    await assert.rejects(f.service.listTables(''), /需要数据库连接/)
+    const missing = await f.service.createConnection({ name: '不存在', kind: 'sqlite', filePath: join(f.dir, 'nope.sqlite') })
+    await assert.rejects(f.service.listTables(missing.id), (e) => e.code === 'DB_UNAVAILABLE')
   } finally { await f.cleanup() }
 })
 

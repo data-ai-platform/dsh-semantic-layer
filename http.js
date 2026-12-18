@@ -170,6 +170,10 @@ export function createSemanticApiHandler(store, options = {}) {
           if (method === 'DELETE') return sendJson(res, 200, await service.deleteConnection(connectionId))
           throw new SemanticError('NOT_FOUND', '接口不存在')
         }
+        // /connections/:id/tables
+        if (segments.length === 3 && segments[2] === 'tables' && method === 'GET') {
+          return sendJson(res, 200, await service.listTables(connectionId))
+        }
         // /connections/:id/test
         if (segments.length === 3 && segments[2] === 'test' && method === 'POST') {
           return sendJson(res, 200, await service.testConnection(connectionId))

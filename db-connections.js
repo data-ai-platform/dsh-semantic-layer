@@ -175,6 +175,68 @@ function toDatabaseError(error) {
   return new DatabaseError('QUERY_FAILED', 'SQL 执行失败', message)
 }
 
+/**
+ * List tables and views available to a connection, capped at 2000 entries.
+ * Used only by the "pick a table from the connection" helper in the table form.
+ *
+ * @returns {Promise<Array<{name: string, schema: string, comment: string, type: 'table'|'view'}>>}
+ */
+export async function listDatabaseTables(connection, password, options = {}) {
+  const timeoutMs = { connectTimeoutMs: options.connectTimeoutMs ?? DEFAULTS.connectTimeoutMs, queryTimeoutMs: options.queryTimeoutMs ?? DEFAULTS.queryTimeoutMs }
+  const LIMIT = 2000
+  try {
+    if (connection.kind === 'sqlite') {
+      const filePath = resolveSqlitePath(connection.filePath, options.baseDir)
+      await assertReadableFile(filePath)
+      const sql = `SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' ORDER BY name LIMIT ${LIMIT}`
+      const result = options.directSqlite ? runSqliteSync(filePath, sql) : await runSqliteWorker(filePath, sql, timeoutMs.queryTimeoutMs)
+      return result.rows.map(row => ({ name: String(row[0]), schema: '', comment: '', type: String(row[1]).toLowerCase() === 'view' ? 'view' : 'table' }))
+    }
+    if (connection.kind === 'mysql') {
+      return await withMysql(connection, password, timeoutMs, async (client) => {
+        await client.query('SET SESSION TRANSACTION READ ONLY')
+        const [rows] = await client.query({
+          sql: `SELECT table_name AS name, table_schema AS db_name, table_comment AS comment, table_type AS type
+                FROM information_schema.tables
+                WHERE table_schema = ? AND table_type IN ('BASE TABLE', 'VIEW')
+                ORDER BY table_name LIMIT ${LIMIT}`,
+          values: [connection.database],
+          timeout: timeoutMs.queryTimeoutMs,
+        })
+        return (rows || []).map(row => ({
+          name: String(row.name), schema: String(row.db_name || ''), comment: String(row.comment || ''),
+          type: String(row.type || '').toUpperCase() === 'VIEW' ? 'view' : 'table',
+        }))
+      })
+    }
+    if (connection.kind === 'postgres') {
+      return await withPg(connection, password, timeoutMs, async (client) => {
+        await client.query('BEGIN TRANSACTION READ ONLY')
+        try {
+          const result = await client.query({
+            text: `SELECT table_schema, table_name, table_type
+                   FROM information_schema.tables
+                   WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
+                     AND table_type IN ('BASE TABLE', 'VIEW')
+                     AND table_catalog = current_database()
+                   ORDER BY table_schema, table_name LIMIT ${LIMIT}`,
+            query_timeout: timeoutMs.queryTimeoutMs,
+          })
+          return (result.rows || []).map(row => ({
+            name: String(row.table_name), schema: String(row.table_schema || ''), comment: '',
+            type: String(row.table_type || '').toUpperCase() === 'VIEW' ? 'view' : 'table',
+          }))
+        } finally {
+          try { await client.query('ROLLBACK') } catch { /* connection may already be aborted */ }
+        }
+      })
+    }
+    throw new DatabaseError('UNSUPPORTED', `不支持的数据库类型：${connection.kind}`)
+  } catch (error) {
+    throw toDatabaseError(error)
+  }
+}
+
 /** Execute one already-guarded SQL statement and return columns + raw rows. */
 export async function executeSql(connection, password, wrappedSql, options = {}) {
   const timeoutMs = { connectTimeoutMs: options.connectTimeoutMs ?? DEFAULTS.connectTimeoutMs, queryTimeoutMs: options.queryTimeoutMs ?? DEFAULTS.queryTimeoutMs }

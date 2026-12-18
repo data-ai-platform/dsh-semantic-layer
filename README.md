@@ -31,6 +31,7 @@ With this, selecting a library once in the composer lets a question such as “a
 - The library description section is collapsible. The pencil starts inline editing; `Esc` cancels and `Ctrl/⌘ + Enter` saves.
 - Table rows show name, physical table name, database, description and tags. The tags cell also shows the linked database connection (if any), user tags, and the computed `N fields` and `x.x pts` pills. Clicking a row opens the table detail view.
 - The table detail view edits name, table name, database, description, tags and **database connection**, and adds, edits or deletes fields. A linked connection is shown at the top with a shortcut to the library's SQL query console.
+- In the add/edit table dialog, choosing a database connection fetches its tables and views (up to 2000) and offers a **Pick a table from the connection** dropdown. Selecting one fills the physical table name, sets the database (and prefixes the schema for non-`public` PostgreSQL schemas), and uses the table comment as the display name when the name is still blank; every field remains editable. If fetching fails, the error and a retry action appear inline without blocking manual entry.
 
 ### Database connections
 
@@ -123,6 +124,7 @@ POST   /semantic-layer/api/connections
 GET    /semantic-layer/api/connections/:connectionId
 PATCH  /semantic-layer/api/connections/:connectionId
 DELETE /semantic-layer/api/connections/:connectionId
+GET    /semantic-layer/api/connections/:connectionId/tables
 POST   /semantic-layer/api/connections/:connectionId/test
 
 POST   /semantic-layer/api/query      body: { connectionId, sql, maxRows? }
@@ -131,7 +133,7 @@ GET    /semantic-layer/api/sessions/:sessionId/binding
 PUT    /semantic-layer/api/sessions/:sessionId/binding   body: { libraryId: string | null }
 ```
 
-Table objects include `connectionId`, `connectionName` and `connectionKind`. Connections return `hasPassword` but never a password. `POST /connections/:id/test` returns HTTP 200 with `{ result: { ok, latencyMs, message }, connection }`; a failed connection test is expressed by `result.ok: false`.
+Table objects include `connectionId`, `connectionName` and `connectionKind`. Connections return `hasPassword` but never a password. `GET /connections/:id/tables` lists `{ name, schema, comment, type }` entries (tables and views, at most 2000) without exposing credentials. `POST /connections/:id/test` returns HTTP 200 with `{ result: { ok, latencyMs, message }, connection }`; a failed connection test is expressed by `result.ok: false`.
 
 Error codes include `INVALID_INPUT` 400, `DUPLICATE` 409, `NOT_FOUND` 404, `IN_USE` 409, `QUERY_REJECTED` 400, `QUERY_FAILED` 400 (with `detail`), `QUERY_TIMEOUT` 504, `DB_UNAVAILABLE` 502 and `NO_CREDENTIALS` 503. The client shows localized safe summaries plus database error details, and never displays passwords.
 

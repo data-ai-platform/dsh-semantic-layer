@@ -31,6 +31,7 @@
 - 语义库描述可折叠，铅笔进入行内编辑，支持 `Esc` 取消和 `Ctrl/⌘ + Enter` 保存。
 - 数据表列表的列为「名称、表名、库名、描述、标签」。标签列显示关联的数据库连接（如果有）、用户标签、自动计算的 `N 个字段` 和 `x.x 分`。点击一行进入数据表详情。
 - 数据表详情可编辑名称、表名、库名、描述、标签和**数据库连接**；添加、编辑、删除字段。详情页顶部显示当前关联的连接，并可一键进入该语义库的 SQL 查询。
+- 在添加/编辑数据表弹窗中，选择数据库连接后会拉取该连接下的数据表和视图（最多 2000 张），并提供「从连接选择表」下拉框。选中后会自动填入物理表名、库名（PostgreSQL 非 `public` schema 会带 schema 前缀）；如果名称仍为空，会用表注释作为展示名称，所有字段仍可手动修改。拉取失败会在表单内显示错误和重试按钮，不影响手动填写。
 
 ### 数据库连接
 
@@ -123,6 +124,7 @@ POST   /semantic-layer/api/connections
 GET    /semantic-layer/api/connections/:connectionId
 PATCH  /semantic-layer/api/connections/:connectionId
 DELETE /semantic-layer/api/connections/:connectionId
+GET    /semantic-layer/api/connections/:connectionId/tables
 POST   /semantic-layer/api/connections/:connectionId/test
 
 POST   /semantic-layer/api/query      body: { connectionId, sql, maxRows? }
@@ -131,7 +133,7 @@ GET    /semantic-layer/api/sessions/:sessionId/binding
 PUT    /semantic-layer/api/sessions/:sessionId/binding   body: { libraryId: string | null }
 ```
 
-表对象新增 `connectionId`、`connectionName`、`connectionKind`；连接对象返回 `hasPassword` 但永不返回密码。`POST /connections/:id/test` 返回 `{ result: { ok, latencyMs, message }, connection }`，测试失败本身仍为 HTTP 200，由 `result.ok` 表示。
+表对象新增 `connectionId`、`connectionName`、`connectionKind`；连接对象返回 `hasPassword` 但永不返回密码。`GET /connections/:id/tables` 返回 `{ name, schema, comment, type }` 列表（表和视图，最多 2000 条），不会暴露凭证。`POST /connections/:id/test` 返回 `{ result: { ok, latencyMs, message }, connection }`，测试失败本身仍为 HTTP 200，由 `result.ok` 表示。
 
 错误码：`INVALID_INPUT` 400、`DUPLICATE` 409、`NOT_FOUND` 404、`IN_USE` 409、`QUERY_REJECTED` 400、`QUERY_FAILED` 400（带 `detail`）、`QUERY_TIMEOUT` 504、`DB_UNAVAILABLE` 502、`NO_CREDENTIALS` 503 等。客户端界面只显示本地化的安全摘要和数据库返回的错误细节，不直接展示密码。
 

@@ -26,7 +26,7 @@ async function harness() {
   const file = join(dir, 'shop.sqlite')
   const { DatabaseSync } = require('node:sqlite')
   const db = new DatabaseSync(file)
-  db.exec("CREATE TABLE orders (id INTEGER PRIMARY KEY, region TEXT, amount REAL); INSERT INTO orders VALUES (1,'east',10.5),(2,'east',20),(3,'west',7);")
+  db.exec("CREATE TABLE orders (id INTEGER PRIMARY KEY, region TEXT, amount REAL); INSERT INTO orders VALUES (1,'east',10.5),(2,'east',20),(3,'west',7); CREATE VIEW region_totals AS SELECT region, SUM(amount) AS total FROM orders GROUP BY region;")
   db.close()
   const store = createStore(join(dir, 'knowledge.json'))
   const credentials = new FakeCredentials()
@@ -64,6 +64,15 @@ test('HTTP connection lifecycle, password secrecy, test, and SQL query endpoints
     // hasPassword cannot be forged through the HTTP surface.
     const forged = await h.request('PATCH', `/semantic-layer/api/connections/${id}`, { hasPassword: true })
     assert.equal(forged.json.connection.hasPassword, false)
+
+    const tables = await h.request('GET', `/semantic-layer/api/connections/${id}/tables`)
+    assert.equal(tables.status, 200)
+    assert.deepEqual(tables.json.tables.map(t => [t.name, t.type]), [['orders', 'table'], ['region_totals', 'view']])
+    assert.equal(tables.json.count, 2)
+    assert.equal(tables.json.connection.id, id)
+    assert.equal(JSON.stringify(tables.json).includes('top-secret'), false)
+    assert.equal((await h.request('GET', '/semantic-layer/api/connections/conn-missing/tables')).status, 404)
+    assert.equal((await h.request('POST', `/semantic-layer/api/connections/${id}/tables`, {})).status, 404)
 
     const testResult = await h.request('POST', `/semantic-layer/api/connections/${id}/test`, {})
     assert.equal(testResult.status, 200)

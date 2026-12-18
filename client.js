@@ -87,6 +87,7 @@ window.__ModuleLoader__.load({
       deleteConnectionConfirmTitle: '删除数据库连接', deleteConnectionConfirmBody: '确定删除数据库连接「{name}」吗？连接配置和已保存的密码会一并删除，无法恢复。', deleteConnectionButton: '删除连接',
       errorInUse: '该连接正被数据表使用，请先解除这些数据表的关联', errorNoCredentials: '当前 DSH 未提供凭证服务，无法保存数据库密码', errorQueryRejected: '只允许执行单条只读 SELECT / WITH 查询（禁止写入、DDL、多语句与可执行注释）', errorQueryFailed: '查询失败：{detail}', errorDbUnavailable: '数据库连接失败：{detail}', errorQueryTimeout: '查询超时，请缩小查询范围或添加过滤条件后重试', errorNoDriver: '数据库驱动不可用：{detail}',
       tableConnection: '数据库连接', tableConnectionHint: '选择执行 SQL 时使用的连接；保存后可在数据表详情或 SQL 控制台中查询这张表。', tableNoConnection: '暂不关联', tableConnectionNone: '未关联数据库连接', linkToQuery: '查询数据',
+      pickTableFromConnection: '从连接选择表', pickTablePlaceholder: '选择要添加的数据表或视图', pickTableLoading: '正在拉取数据表…', pickTableEmpty: '该连接下没有可用的数据表或视图', pickTableError: '拉取数据表失败：{message}', pickTableRetry: '重试', pickTableHint: '已从连接拉取 {count} 张表/视图，选择后会自动填入表名；仍可手动修改。', pickTableViewSuffix: '视图',
       sqlConsole: 'SQL 查询', sqlConsoleTitle: 'SQL 查询', sqlBack: '返回语义库', sqlConsoleHint: '使用当前语义库沉淀的表和字段口径，编写只读 SQL 做数据分析。查询在服务端执行，最多返回 500 行。',
       sqlConnection: '数据库连接', sqlConnectionPlaceholder: '选择数据库连接', sqlMaxRows: '返回上限', sqlEditorLabel: '只读 SQL', sqlPlaceholder: 'SELECT * FROM ... LIMIT 100', sqlRun: '执行查询', sqlRunning: '查询中…', sqlNoConnection: '请先选择数据库连接', sqlNoSql: '请输入 SQL 查询',
       sqlNoConnectionsTitle: '还没有可用的数据库连接', sqlNoConnectionsBody: '先配置一个数据库连接，就可以在这里执行只读 SQL 查询。', sqlNoLinkedTables: '当前语义库还没有关联到这个连接的数据表。', sqlLinkedTables: '当前语义库在此连接上的数据表', sqlUseTable: '生成查询模板：{name}',
@@ -172,6 +173,7 @@ window.__ModuleLoader__.load({
       deleteConnectionConfirmTitle: 'Delete database connection', deleteConnectionConfirmBody: 'Delete database connection “{name}”? Its configuration and saved password will be permanently removed.', deleteConnectionButton: 'Delete connection',
       errorInUse: 'This connection is used by one or more tables. Unlink those tables first.', errorNoCredentials: 'This DSH installation does not provide a credential service, so the database password cannot be saved.', errorQueryRejected: 'Only one read-only SELECT or WITH query is allowed. Writes, DDL, multiple statements and executable comments are rejected.', errorQueryFailed: 'Query failed: {detail}', errorDbUnavailable: 'Could not connect to the database: {detail}', errorQueryTimeout: 'The query timed out. Narrow its scope or add filters and try again.', errorNoDriver: 'Database driver unavailable: {detail}',
       tableConnection: 'Database connection', tableConnectionHint: 'Choose the connection used for SQL queries; after saving, query this table from its detail page or the SQL console.', tableNoConnection: 'Not linked for now', tableConnectionNone: 'No database connection linked', linkToQuery: 'Query data',
+      pickTableFromConnection: 'Pick a table from the connection', pickTablePlaceholder: 'Choose a table or view to add', pickTableLoading: 'Fetching tables…', pickTableEmpty: 'No tables or views found on this connection', pickTableError: 'Could not fetch tables: {message}', pickTableRetry: 'Retry', pickTableHint: '{count} tables/views fetched. Choosing one fills the table name; you can still edit it.', pickTableViewSuffix: 'view',
       sqlConsole: 'SQL query', sqlConsoleTitle: 'SQL query', sqlBack: 'Back to semantic library', sqlConsoleHint: 'Use the tables and field definitions captured in this semantic library to write read-only SQL for analysis. Queries run on the server and return at most 500 rows.',
       sqlConnection: 'Database connection', sqlConnectionPlaceholder: 'Choose a database connection', sqlMaxRows: 'Row limit', sqlEditorLabel: 'Read-only SQL', sqlPlaceholder: 'SELECT * FROM ... LIMIT 100', sqlRun: 'Run query', sqlRunning: 'Running…', sqlNoConnection: 'Choose a database connection first', sqlNoSql: 'Enter a SQL query',
       sqlNoConnectionsTitle: 'No database connections available', sqlNoConnectionsBody: 'Configure a database connection first, then run read-only SQL queries here.', sqlNoLinkedTables: 'This semantic library has no tables linked to this connection yet.', sqlLinkedTables: 'Tables in this library on this connection', sqlUseTable: 'Use query template: {name}',
@@ -359,6 +361,8 @@ window.__ModuleLoader__.load({
 .sl-field-error { color:var(--dsw-alias-state-error-primary); font-size:12px; line-height:18px; }
 .sl-field select.sl-select { width:100%; height:36px; padding:0 10px; border:1px solid var(--dsw-alias-border-l2); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font-size:13.5px; line-height:20px; outline:none; }
 .sl-field select.sl-select:focus { border-color:var(--dsw-alias-brand-primary); box-shadow:0 0 0 1px var(--dsw-alias-brand-primary); }
+.sl-remote-error { display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--dsw-alias-state-error-primary); font-size:12px; line-height:18px; overflow-wrap:anywhere; }
+.sl-remote-error .sl-link-btn { flex:none; color:inherit; }
 .sl-secret-note { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 12px; padding:8px 10px; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
 .sl-secret-plain { margin:-4px 0 12px; }
 .sl-form-error { margin:0 0 12px; padding:8px 10px; border:1px solid var(--dsw-alias-state-error-primary); border-radius:8px; background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); color:var(--dsw-alias-state-error-primary); font-size:12.5px; line-height:19px; overflow-wrap:anywhere; }
@@ -770,16 +774,42 @@ window.__ModuleLoader__.load({
     }
 
     function TableDialog({ t, mode, initial, connections, onSubmit, onClose }) {
-      const ids = { name: useId(), tableName: useId(), database: useId(), description: useId(), tags: useId(), connection: useId() }
+      const ids = { name: useId(), tableName: useId(), database: useId(), description: useId(), tags: useId(), connection: useId(), remoteTable: useId() }
       const [name, setName] = useState(initial ? initial.name : '')
       const [tableName, setTableName] = useState(initial ? initial.tableName : '')
       const [database, setDatabase] = useState(initial ? initial.database : '')
       const [description, setDescription] = useState(initial ? initial.description : '')
       const [tags, setTags] = useState(initial ? (initial.tags || []).join('，') : '')
       const [connectionId, setConnectionId] = useState(initial && initial.connectionId ? initial.connectionId : '')
+      const [remoteTables, setRemoteTables] = useState([])
+      const [tablesStatus, setTablesStatus] = useState('idle')
+      const [tablesError, setTablesError] = useState('')
+      const [remotePick, setRemotePick] = useState('')
+      const [tablesReload, setTablesReload] = useState(0)
       const [busy, setBusy] = useState(false)
       const [error, setError] = useState('')
       const close = () => { if (!busy) onClose() }
+
+      useEffect(() => {
+        setRemotePick('')
+        setTablesError('')
+        if (connectionId === '') { setRemoteTables([]); setTablesStatus('idle'); return }
+        let cancelled = false
+        setRemoteTables([])
+        setTablesStatus('loading')
+        api('/connections/' + encodeURIComponent(connectionId) + '/tables').then((result) => {
+          if (cancelled) return
+          setRemoteTables(Array.isArray(result.tables) ? result.tables : [])
+          setTablesStatus('ready')
+        }).catch((err) => {
+          if (cancelled) return
+          setRemoteTables([])
+          setTablesStatus('error')
+          setTablesError(messageFor(err, t))
+        })
+        return () => { cancelled = true }
+      }, [connectionId, tablesReload, t])
+
       const submit = async (event) => {
         event.preventDefault()
         if (busy) return
@@ -795,6 +825,45 @@ window.__ModuleLoader__.load({
       const kindLabel = kind => kind === 'mysql' ? t('dbKindMysql') : kind === 'postgres' ? t('dbKindPostgres') : kind === 'sqlite' ? t('dbKindSqlite') : kind
       const connectionOptions = connections || []
       const currentMissing = connectionId !== '' && !connectionOptions.some(item => item.id === connectionId)
+      const selectedConnection = connectionOptions.find(item => item.id === connectionId) || null
+      const remoteKey = item => (item.schema || '') + '\u0000' + item.name
+      const remoteDisplay = (item) => {
+        const qualified = selectedConnection && selectedConnection.kind === 'postgres' && item.schema && item.schema !== 'public'
+          ? item.schema + '.' + item.name
+          : item.name
+        const view = item.type === 'view' ? ' · ' + t('pickTableViewSuffix') : ''
+        return qualified + view + (item.comment ? ' — ' + item.comment : '')
+      }
+      const pickRemoteTable = (key) => {
+        setRemotePick(key)
+        const item = remoteTables.find(candidate => remoteKey(candidate) === key)
+        if (!item) return
+        const qualified = selectedConnection && selectedConnection.kind === 'postgres' && item.schema && item.schema !== 'public'
+          ? item.schema + '.' + item.name
+          : item.name
+        setTableName(qualified)
+        if (selectedConnection) {
+          if (selectedConnection.kind === 'mysql') setDatabase(item.schema || selectedConnection.database || '')
+          else if (selectedConnection.kind === 'postgres') setDatabase(selectedConnection.database || '')
+        }
+        if (name.trim() === '') setName((item.comment || '').trim() || item.name)
+        setError('')
+      }
+      const remotePicker = connectionId === '' ? null : h('div', { className: 'sl-field' },
+        h('label', { htmlFor: ids.remoteTable }, t('pickTableFromConnection')),
+        tablesStatus === 'loading'
+          ? h('select', { id: ids.remoteTable, className: 'sl-select', disabled: true }, h('option', { value: '' }, t('pickTableLoading')))
+          : tablesStatus === 'error'
+            ? h('div', { className: 'sl-remote-error', role: 'alert' },
+              h('span', null, t('pickTableError', { message: tablesError })),
+              h('button', { type: 'button', className: 'sl-link-btn', onClick: () => setTablesReload(value => value + 1) }, h(Icon, { name: 'refresh', size: 13 }), t('pickTableRetry')))
+            : tablesStatus === 'ready' && remoteTables.length === 0
+              ? h('span', { className: 'sl-hint' }, t('pickTableEmpty'))
+              : h(React.Fragment, null,
+                h('select', { id: ids.remoteTable, className: 'sl-select sl-mono', value: remotePick, onChange: e => pickRemoteTable(e.target.value), disabled: busy || tablesStatus !== 'ready' },
+                  h('option', { value: '' }, t('pickTablePlaceholder')),
+                  remoteTables.map(item => h('option', { key: remoteKey(item), value: remoteKey(item) }, remoteDisplay(item)))),
+                h('span', { className: 'sl-hint' }, t('pickTableHint', { count: remoteTables.length }))))
       return h(Modal, { title: mode === 'create' ? t('createTableTitle') : t('editTableTitle'), onClose: close, t },
         h('form', { onSubmit: submit, noValidate: true },
           error ? h('p', { className: 'sl-form-error', role: 'alert' }, error) : null,
@@ -814,6 +883,7 @@ window.__ModuleLoader__.load({
               h('option', { value: '' }, t('tableNoConnection')),
               currentMissing ? h('option', { value: connectionId }, connectionId) : null,
               connectionOptions.map(item => h('option', { key: item.id, value: item.id }, `${item.name} · ${kindLabel(item.kind)}`)))),
+          remotePicker,
           h('div', { className: 'sl-modal-foot' },
             h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', onClick: close, disabled: busy }, t('cancel')),
             h('button', { type: 'submit', className: 'sl-btn sl-btn--primary', disabled: busy }, busy ? t('saving') : t('save')))))

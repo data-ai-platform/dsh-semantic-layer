@@ -6,7 +6,7 @@
  */
 import { SemanticError } from './store.js'
 import { guardReadOnlySql, QueryRejectedError } from './sql-guard.js'
-import { DatabaseError, executeSql, testDatabaseConnection } from './db-connections.js'
+import { DatabaseError, executeSql, listDatabaseTables, testDatabaseConnection } from './db-connections.js'
 
 export const CREDENTIAL_SCOPE = 'semantic-layer'
 export const SECRET_KIND = 'api-key'
@@ -169,7 +169,24 @@ export function createConnectionService({ store, credentials, baseDir, timeouts 
     }
   }
 
-  return { listConnections, getConnection, createConnection, updateConnection, deleteConnection, testConnection, executeQuery, readPassword }
+  async function listTables(connectionId) {
+    if (typeof connectionId !== 'string' || connectionId.trim() === '') throw new SemanticError('INVALID_INPUT', '需要数据库连接 id')
+    const connection = await store.getConnection(connectionId.trim())
+    const password = await readPassword(connection.id)
+    let tables
+    try {
+      tables = await listDatabaseTables(connection, password, { baseDir, ...timeouts })
+    } catch (error) {
+      throw fromDatabaseError(error)
+    }
+    return {
+      connection: { id: connection.id, name: connection.name, kind: connection.kind, database: connection.database },
+      tables,
+      count: tables.length,
+    }
+  }
+
+  return { listConnections, getConnection, createConnection, updateConnection, deleteConnection, testConnection, executeQuery, listTables, readPassword }
 }
 
 export { publicConnection }
