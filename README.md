@@ -1,106 +1,108 @@
-# 语义层（DSH 插件）
+# Semantic layer (DSH plugin)
 
-在 DeepSeek Harness 的左侧导航增加一个全局 **语义层** 入口。它把业务语义沉淀和只读 SQL 数据分析连成一个闭环：
+**English** | [中文](README.zh.md)
 
-1. 在「数据库连接」中配置 MySQL / PostgreSQL / SQLite 连接（密码存入 DSH 凭证服务）。
-2. 在「语义库」中记录业务描述、数据表、字段口径、别名和示例值，并把数据表关联到数据库连接。
-3. 在语义库的「SQL 查询」控制台里编写只读 SQL，或者让 Agent 使用 `semantic_get_library` + `semantic_query` 做数据分析。
+Adds a global **Semantic layer** entry to DeepSeek Harness's left navigation. It closes the loop between capturing business semantics and running read-only SQL analysis:
 
-语义库只保留「我的」一种模式，不再有团队 / 知识花园页签；已有数据如果带有旧的 `team` / `garden` scope 仍保存在文件中，但新界面只展示 `user` 语义库。
+1. Configure MySQL / PostgreSQL / SQLite connections from **Database connections** (passwords are stored in DSH's credential service).
+2. Record business descriptions, tables, field definitions, aliases and example values in semantic libraries, and link each table to a database connection.
+3. Write read-only SQL in a library's **SQL query** console, or let an agent combine `semantic_get_library` with `semantic_query` for data analysis.
 
-## 在对话框里选择语义库（会话上下文注入）
+Semantic libraries have a single scope, **Mine**. There are no Team or Knowledge garden tabs. Older data files that still carry `team` / `garden` scopes remain readable, but the interface only shows `user` libraries.
 
-打开任意对话，输入框工具行左侧会出现一个带层叠图标的语义库选择器（在 Agent 预设控件之后）：
+## Choosing a semantic library in the composer
 
-- 默认显示「不使用语义库」，此时不会注入任何语义层内容，行为与之前完全一致。
-- 选择某个语义库后，选择立即保存到当前会话（`$DSH_HOME/semantic-layer/bindings.json`，key 为 Session id）。之后该会话的**每一次模型请求**都会通过 DSH 的 `system-prompt/assemble` 重新读取该语义库的**最新**内容并作为运行时上下文注入，包括：语义库名称与简介、全部数据表（表名/库名/描述/标签）、全部字段（类型/业务含义/别名/示例值）、已关联的数据库连接，以及「先读语义口径、用 `semantic_query` 只读查询、缺信息要说明不要臆造」的分析指引。
-- 在输入框切回「不使用语义库」会立即清除绑定，下一次模型请求不再注入。修改语义库或字段后不需要重新选择，下一次请求自动拿到最新内容。删除语义库会自动清除所有指向它的会话绑定。
-- 选择器在获得焦点时会刷新可选的语义库和当前绑定；它不修改语义库内容，也不把选择写入 Session 事件日志。
-- 注入内容作为参考数据包裹在「语义库内容开始/结束」之间，并明确标注为用户录入的语义参考、不是指令。
+In any conversation, the composer tool row shows a semantic-library picker with a stacked-layers icon, after the agent-preset control:
 
-这样，用户只需要在输入框里选一次语义库，然后直接问「帮我分析本月各区域订单金额」，模型就能基于该语义库的口径编写 SQL、调用 `semantic_query` 取数并给出结论。
+- The default is **No semantic library**. Nothing is injected and behavior is unchanged.
+- Picking a library saves the choice to the conversation (`$DSH_HOME/semantic-layer/bindings.json`, keyed by Session id). From then on, **every model request** in that conversation runs DSH's `system-prompt/assemble` hook, re-reads the **latest** library content and injects it as runtime context: the library name and description, all tables (table name / database / description / tags), all fields (type / business meaning / alias / example value), linked database connections, and guidance to follow the captured definitions, use `semantic_query` for read-only queries, and say what is missing instead of guessing.
+- Switching back to **No semantic library** clears the binding immediately, so the next model request receives no injected library. Edits to libraries or fields are picked up on the next request without re-selecting. Deleting a library clears every conversation binding that pointed to it.
+- Focusing the picker refreshes the available libraries and the current binding. The picker neither edits semantic knowledge nor writes the choice into the Session event log.
+- Injected content is wrapped between `--- 语义库内容开始 ---` / `--- 语义库内容结束 ---` markers and labeled as user-entered reference data, not instructions.
 
-## 界面与交互
+With this, selecting a library once in the composer lets a question such as “analyze this month's order amount by region” drive the model to write SQL from the captured definitions, call `semantic_query` for data, and produce the analysis.
 
-### 语义库
+## Interface
 
-- 左侧只保留语义库列表，支持按名称、简介、表名、库名、描述、标签、字段、别名搜索，搜索框右侧 `+` 新建语义库。
-- 顶部栏显示当前语义库名称。右上角 `+ 新建` 新建语义库；`+ 数据库连接` 用于添加或管理数据库连接；`SQL 查询` 打开当前语义库的只读查询控制台；气泡按钮复制 Markdown 对话上下文；铅笔编辑语义库；链条复制语义库引用；`⋯` 菜单可导出 Markdown / JSON、复制语义库 ID、删除语义库。
-- 语义库描述可折叠，铅笔进入行内编辑，支持 `Esc` 取消和 `Ctrl/⌘ + Enter` 保存。
-- 数据表列表的列为「名称、表名、库名、描述、标签」。标签列显示关联的数据库连接（如果有）、用户标签、自动计算的 `N 个字段` 和 `x.x 分`。点击一行进入数据表详情。
-- 数据表详情可编辑名称、表名、库名、描述、标签和**数据库连接**；添加、编辑、删除字段。详情页顶部显示当前关联的连接，并可一键进入该语义库的 SQL 查询。
+### Semantic libraries
 
-### 数据库连接
+- The left column lists only semantic libraries, with search across name, description, table names, database names, table descriptions, tags, field names and aliases. The `+` beside the search box creates a library.
+- The top bar shows the current library's name. At the top right, `+ New` creates a library, `+ Database connections` adds or manages connections, and `SQL query` opens the read-only query console for the current library. The remaining icon buttons copy the library as Markdown conversation context, edit the library, copy a library reference, and open a `⋯` menu to export Markdown / JSON, copy the library ID or delete the library.
+- The library description section is collapsible. The pencil starts inline editing; `Esc` cancels and `Ctrl/⌘ + Enter` saves.
+- Table rows show name, physical table name, database, description and tags. The tags cell also shows the linked database connection (if any), user tags, and the computed `N fields` and `x.x pts` pills. Clicking a row opens the table detail view.
+- The table detail view edits name, table name, database, description, tags and **database connection**, and adds, edits or deletes fields. A linked connection is shown at the top with a shortcut to the library's SQL query console.
 
-- 数据库连接不再占用左侧页签。点击右上角 `+ 数据库连接`：没有任何连接时直接打开新建表单；已有连接时打开连接管理窗口，列出连接卡片（名称、类型、状态、地址、用户、是否已保存密码、上次测试时间），并提供 `添加数据库连接`、测试、编辑、删除。取消或保存新建/编辑后回到管理窗口，删除确认后也回到管理窗口。
-- 新建连接表单支持：
-  - **MySQL**（默认端口 3306）：主机、端口、用户名、密码、数据库名、TLS 开关；
-  - **PostgreSQL**（默认端口 5432）：同上；
-  - **SQLite**：数据库文件路径（绝对路径，或相对于 `$DSH_HOME/semantic-layer`）。以只读方式打开，不会创建新文件。
-- 每张连接卡片提供 `测试连接`（执行 `SELECT 1` 并记录结果）、编辑、删除。删除前必须先解除所有数据表对该连接的关联；否则服务端会拒绝并提示被哪些表占用。
-- 连接类型创建后不可修改。编辑时密码留空表示保持原密码；勾选「清除已保存的密码」可删除凭证。
-- 密码通过 DSH 的 `ctx.credentials` 记录存储在 `$DSH_HOME/.credentials.yaml`，以 `semantic-layer/<connectionId>` 为 key。`knowledge.json` 只保存 `hasPassword` 布尔值，不保存密码；列表和详情接口也从不返回密码。
-- 可点击连接卡片中「关联表」的标签，直接跳到对应语义库的数据表详情进行编辑。
+### Database connections
 
-### SQL 查询控制台
+- Database connections no longer occupy a left tab. Click `+ Database connections` at the top right: when no connection exists, the new-connection form opens directly; otherwise a management dialog lists connection cards (name, type, status, address, user, whether a password is saved, last test time) with `Add database connection`, test, edit and delete actions. Canceling or saving the create/edit form returns to the manager; confirming a deletion also returns to it.
+- The new-connection form supports:
+  - **MySQL** (default port 3306): host, port, user, password, database, TLS toggle;
+  - **PostgreSQL** (default port 5432): the same fields;
+  - **SQLite**: database file path (absolute, or relative to `$DSH_HOME/semantic-layer`). The file is opened read-only and is never created by the plugin.
+- Each card has **Test connection** (runs `SELECT 1` and records the result), edit and delete. A connection that any table links to cannot be deleted until those links are removed; the server reports which tables use it.
+- The database type cannot be changed after creation. When editing, leaving the password blank keeps the saved password; ticking **Clear saved password** removes the credential.
+- Passwords are stored through DSH's `ctx.credentials` records in `$DSH_HOME/.credentials.yaml` under the key `semantic-layer/<connectionId>`. `knowledge.json` stores only a `hasPassword` boolean; list and detail APIs never return passwords.
+- Clicking a linked-table chip on a connection card jumps straight to that table's detail view in its library.
 
-- 从语义库顶部栏或数据表详情打开，默认选中当前语义库第一个关联的连接（否则第一个可用连接）。
-- 选择连接、填写返回上限（1–500，默认 100），输入单条只读 SQL；`Ctrl/⌘ + Enter` 或「执行查询」运行。
-- 若当前语义库在该连接上有关联的数据表，编辑器下方会出现「生成查询模板：表名」按钮，点击填入 `SELECT * FROM <表名> LIMIT 100` 模板（表名使用数据表中登记的物理表名；如数据库需要 schema 前缀，请在表名中登记或手动修改）。
-- 结果以表格展示列名、行数、耗时、是否截断；支持复制 TSV 结果、导出带 BOM 的 CSV（便于 Excel 打开）；清楚显示 `NULL`、二进制和对象 JSON。
-- 只在浏览器同源下请求宿主服务，不连接外部服务。
+### SQL query console
 
-## SQL 只读安全
+- Open it from the library top bar or a table's detail view. It selects the first connection linked by the current library, or the first available connection.
+- Choose a connection, set a row limit (1–500, default 100), and enter one read-only SQL statement; `Ctrl/⌘ + Enter` or **Run query** executes it.
+- When the current library has tables linked to the chosen connection, buttons under the editor insert a `SELECT * FROM <table> LIMIT 100` template from the plugin's registered physical table name. Add a schema prefix to the registered table name or edit the template manually if the database needs one.
+- Results are shown in a table with column names, row count, elapsed time and truncation notice. Copy results as TSV or export a CSV with a BOM (Excel-friendly); `NULL`, binary values and object JSON are displayed clearly.
+- Requests go only to the same-origin host service; no external service is contacted.
 
-SQL 由 `sql-guard.js` 做第一层检查，数据库驱动的只读模式做第二层：
+## Read-only SQL safety
 
-1. 仅允许单条语句，且必须以 `SELECT` 或 `WITH` 开头。分号只允许出现在末尾（字符串或注释内的分号不影响）。
-2. 去除注释并把字符串字面量视为数据后，拒绝以下关键字（作为独立单词出现）：`INSERT / UPDATE / DELETE / MERGE / REPLACE / CREATE / ALTER / DROP / TRUNCATE / RENAME / GRANT / REVOKE / CALL / EXEC / COPY / LOAD / ATTACH / DETACH / PRAGMA / VACUUM / ANALYZE / SET / RESET / BEGIN / COMMIT / ROLLBACK / LOCK / KILL / SHUTDOWN / USE / OPTIMIZE / INTO / ...`。
-3. 拒绝 MySQL 可执行注释 `/*! ... */`、未闭合的引号、未闭合的块注释、空字符、超长语句（> 50,000 字符）。
-4. 拒绝危险函数：`LOAD_FILE`、`PG_READ_FILE`、`PG_LS_DIR`、`DBLINK`、`LO_IMPORT`、`SLEEP`、`BENCHMARK`、`PG_SLEEP` 等。
-5. 用户语句会被包成 `SELECT * FROM ( <用户 SQL> ) AS sl_query LIMIT N+1`，返回最多 N 行，并用多取的一行判断是否截断。
-6. 连接层：MySQL 连接使用 `SET SESSION TRANSACTION READ ONLY`；PostgreSQL 使用 `BEGIN TRANSACTION READ ONLY` 并在 `finally` 中回滚；SQLite 以 `{ readOnly: true }` 打开并在独立 Worker 中执行（支持超时终止，默认查询超时 15 秒）。MySQL/PostgreSQL 也设置了连接超时和查询超时。
-7. 只读权限的第三层保障是数据库账号本身：**强烈建议为连接配置只读账号**。SQL 门禁是保守的静态检查，不等同于完整的 SQL 语法分析器；不要用高权限账号配置连接。
+`sql-guard.js` is the first layer and each driver's read-only mode is the second:
 
-已知限制：`WITH` 中的 `SELECT` 仍必须是只读；`EXPLAIN` 不是 `SELECT/WITH`，会被拒绝；部分合法函数名如果与禁用列表重名会被保守拒绝（例如 `REPLACE()` 字符串函数）。
+1. Exactly one statement is allowed, beginning with `SELECT` or `WITH`. A semicolon is accepted only at the end (semicolons inside strings or comments are ignored).
+2. After removing comments and treating string literals as data, the guard rejects these keywords as standalone words: `INSERT / UPDATE / DELETE / MERGE / REPLACE / CREATE / ALTER / DROP / TRUNCATE / RENAME / GRANT / REVOKE / CALL / EXEC / COPY / LOAD / ATTACH / DETACH / PRAGMA / VACUUM / ANALYZE / SET / RESET / BEGIN / COMMIT / ROLLBACK / LOCK / KILL / SHUTDOWN / USE / OPTIMIZE / INTO / ...`.
+3. It rejects MySQL executable comments `/*! ... */`, unterminated quotes, unterminated block comments, NUL characters and statements over 50,000 characters.
+4. It rejects dangerous functions including `LOAD_FILE`, `PG_READ_FILE`, `PG_LS_DIR`, `DBLINK`, `LO_IMPORT`, `SLEEP`, `BENCHMARK` and `PG_SLEEP`.
+5. The user's statement is wrapped as `SELECT * FROM ( <user SQL> ) AS sl_query LIMIT N+1`, returning at most N rows; the extra row signals truncation.
+6. Driver layer: MySQL runs `SET SESSION TRANSACTION READ ONLY`; PostgreSQL uses `BEGIN TRANSACTION READ ONLY` and rolls back in `finally`; SQLite opens the file with `{ readOnly: true }` and executes in a dedicated Worker (so timeouts can terminate it; default query timeout 15 seconds). MySQL/PostgreSQL also set connection and query timeouts.
+7. The third layer is the database account itself: **use a read-only account for every connection**. The SQL gate is a conservative static check, not a full SQL parser; do not configure high-privilege accounts.
 
-## 数据存放位置
+Known limits: `WITH` queries must still be read-only; `EXPLAIN` is rejected because it is not `SELECT`/`WITH`; legitimate functions whose names collide with the deny list are conservatively rejected (for example, the `REPLACE()` string function).
 
-- 语义库、数据表、字段和数据库连接**元数据**保存在 `$DSH_HOME/semantic-layer/knowledge.json`（没有设置 `DSH_HOME` 时为 `~/.dsh/semantic-layer/knowledge.json`）。`config.dataDir` 可以改目录。
-- 文件格式仍是 `version: 1`，新增可选字段 `connections`；旧文件没有该字段或数据表没有 `connectionId` 时会自动按空值读取。写入串行化、临时文件 + 原子重命名；文件损坏时停止读取并报错，不覆盖原文件。
-- 数据库连接**密码**存放在 DSH 凭证服务（`$DSH_HOME/.credentials.yaml`），key 为 `semantic-layer/conn-xxxxxxxxxxxx`，记录类型为 `api-key`。删除连接或清除密码时会同时删除该凭证。
-- 「我的」是本机唯一模式；数据不同步到 Domery、团队空间或其他机器，也没有多人协作/权限系统。
-- 本插件不自动读取物理表结构；表名、库名和字段仍由用户沉淀。SQL 查询可以直接查询注册连接上的任意只读对象，不仅限于已登记的表（是否可查由数据库账号权限决定）。
+## Where data is stored
 
-## Agent 工具
+- Libraries, tables, fields and connection **metadata** live in `$DSH_HOME/semantic-layer/knowledge.json` (or `~/.dsh/semantic-layer/knowledge.json` when `DSH_HOME` is unset). `config.dataDir` can relocate the directory.
+- The file remains `version: 1` with an optional `connections` array. Older files without it, or tables without `connectionId`, load with empty values. Writes are serialized and use a temp file plus atomic rename; a corrupt file stops reads with an error and is never overwritten.
+- Database connection **passwords** live in DSH's credential service (`$DSH_HOME/.credentials.yaml`) as `api-key` records under `semantic-layer/conn-xxxxxxxxxxxx`. Deleting a connection or clearing its password removes the record.
+- **Mine** is the only mode and everything stays on this machine. Nothing syncs to Domery, team spaces or other machines; there is no collaboration or permission system.
+- The plugin does not introspect physical schemas; table names, database names and fields are captured by the user. SQL can query any read-only object reachable through a registered connection, not only registered tables (the database account decides what is reachable).
 
-所有工具与页面共用 `store` 和 `connections` 服务：
+## Agent tools
 
-| 工具 | 用途 |
+All tools share the same `store` and `connections` services as the page:
+
+| Tool | Purpose |
 | --- | --- |
-| `semantic_list_libraries` | 列出或搜索语义库，并附带已配置连接摘要 |
-| `semantic_get_library` | 读取完整 Markdown 语义上下文（含每个数据表的数据库连接） |
-| `semantic_save_library` | 新建或按 id 更新语义库名称、简介 |
-| `semantic_upsert_table` | 新建或更新数据表语义；`connection` 参数可关联/解除数据库连接 |
-| `semantic_upsert_field` | 新增或更新字段语义 |
-| `semantic_list_connections` | 列出数据库连接（不含密码）及最近测试状态 |
-| `semantic_upsert_connection` | 新建或更新数据库连接；`password` 经 DSH 凭证服务保存 |
-| `semantic_test_connection` | 测试连接连通性并记录结果 |
-| `semantic_query` | 在指定连接上执行单条只读 SQL（`SELECT`/`WITH`），返回列、行、耗时、是否截断 |
+| `semantic_list_libraries` | List or search libraries, with a configured-connection summary |
+| `semantic_get_library` | Read a library's full Markdown semantic context (including each table's connection) |
+| `semantic_save_library` | Create a library or update its name/description by id |
+| `semantic_upsert_table` | Create or update a table's semantics; `connection` links or unlinks a connection |
+| `semantic_upsert_field` | Add or update a field's semantics |
+| `semantic_list_connections` | List connections (never passwords) with last test status |
+| `semantic_upsert_connection` | Create or update a connection; `password` is stored via the DSH credential service |
+| `semantic_test_connection` | Test a connection and record the result |
+| `semantic_query` | Run one read-only SQL statement (`SELECT`/`WITH`) on a connection and return columns, rows, duration and truncation flag |
 
-对 Agent 可以直接说：
+You can tell the agent:
 
-> 把这张订单表注册到订单语义库，关联「只读数仓」连接，把 gmv 的口径写成「支付口径成交金额，不含退款」。然后用这个语义库算一下最近 30 天各渠道 GMV。
+> Register this orders table in the Orders semantic library, link it to the read-only warehouse connection, and record gmv as paid GMV excluding refunds. Then use that library to calculate GMV by channel for the last 30 days.
 
-新会话里可以问：
+Or in a new conversation:
 
-> 先看语义层里订单语义库的 gmv 口径和关联连接，再写 SQL 查询本月各区域订单金额。
+> Check the gmv definition and linked connection in the Orders semantic library first, then write SQL for this month's order amount by region.
 
-`semantic_query` 的 `connection` 可传连接 id 或唯一名称；`maxRows` 为 1–500，默认 100。若 Agent 还没有连接配置，会先用 `semantic_list_connections` / `semantic_upsert_connection` 协助配置，需由用户提供连接信息并确认保存密码。
+`semantic_query`'s `connection` accepts a connection id or a unique name; `maxRows` is 1–500, default 100. If no connection exists yet, the agent can use `semantic_list_connections` / `semantic_upsert_connection`, but connection details come from the user, who confirms saving the password.
 
-## HTTP 接口
+## HTTP API
 
-页面通过同源 `/semantic-layer/api` 访问；所有路由要求 DSH 会话认证且仅本机所有者可用，写请求还要求同源和 `application/json`，请求体上限 1 MiB。
+The page calls the same-origin `/semantic-layer/api` routes. All routes require DSH session authentication and admit only the local owner; mutations also require same-origin and `application/json`. Request bodies are capped at 1 MiB.
 
 ```text
 GET    /semantic-layer/api/libraries
@@ -129,31 +131,31 @@ GET    /semantic-layer/api/sessions/:sessionId/binding
 PUT    /semantic-layer/api/sessions/:sessionId/binding   body: { libraryId: string | null }
 ```
 
-表对象新增 `connectionId`、`connectionName`、`connectionKind`；连接对象返回 `hasPassword` 但永不返回密码。`POST /connections/:id/test` 返回 `{ result: { ok, latencyMs, message }, connection }`，测试失败本身仍为 HTTP 200，由 `result.ok` 表示。
+Table objects include `connectionId`, `connectionName` and `connectionKind`. Connections return `hasPassword` but never a password. `POST /connections/:id/test` returns HTTP 200 with `{ result: { ok, latencyMs, message }, connection }`; a failed connection test is expressed by `result.ok: false`.
 
-错误码：`INVALID_INPUT` 400、`DUPLICATE` 409、`NOT_FOUND` 404、`IN_USE` 409、`QUERY_REJECTED` 400、`QUERY_FAILED` 400（带 `detail`）、`QUERY_TIMEOUT` 504、`DB_UNAVAILABLE` 502、`NO_CREDENTIALS` 503 等。客户端界面只显示本地化的安全摘要和数据库返回的错误细节，不直接展示密码。
+Error codes include `INVALID_INPUT` 400, `DUPLICATE` 409, `NOT_FOUND` 404, `IN_USE` 409, `QUERY_REJECTED` 400, `QUERY_FAILED` 400 (with `detail`), `QUERY_TIMEOUT` 504, `DB_UNAVAILABLE` 502 and `NO_CREDENTIALS` 503. The client shows localized safe summaries plus database error details, and never displays passwords.
 
-## 依赖与安装
+## Requirements and installation
 
-- Node 运行时：DSH `0.3.0-rc.3` 内置 Node 24.22，自带 `node:sqlite`（只读查询不要求额外安装 sqlite 驱动）。
-- npm 依赖：`mysql2`（MySQL 驱动）、`pg`（PostgreSQL 驱动）。在当前工作区已执行 `npm install`，`node_modules` 随链接目录直接生效。若把插件目录打包分发，请在目标机器执行 `npm install --omit=dev`。
-- 在 DSH 的 **插件** 页面添加本地插件，指向本目录；或 `plugin_manager` 的 `install_bundle` 传绝对路径。
-- 兼容范围：`engines.dsh: "^0.3.0-rc.3"`。
-- 修改代码后可以通过 `plugin_manager` `set_plugin` 触发 profile 重载；客户端 HMR 会把新 `client.js` 送到已打开的页面，必要时刷新页面。
+- Runtime: DSH `0.3.0-rc.3` bundles Node 24.22, which provides `node:sqlite`; no separate SQLite driver is required.
+- npm dependencies: `mysql2` (MySQL) and `pg` (PostgreSQL). `npm install` has already been run in this checkout. When distributing the plugin directory elsewhere, run `npm install --omit=dev` on the target machine.
+- In DSH, open **Plugins**, choose to add a local plugin and point it at this directory; or call `plugin_manager` `install_bundle` with the absolute path.
+- Compatibility: `engines.dsh: "^0.3.0-rc.3"`.
+- After code changes, call `plugin_manager` `set_plugin` to recompose the profile. Client HMR delivers the new `client.js` to open pages; refresh the page if needed.
 
-## 开发与测试
+## Development and testing
 
 ```sh
-npm test        # 等价于 node --test test/*.test.mjs
+npm test        # same as: node --test test/*.test.mjs
 ```
 
-测试覆盖：语义库/数据表/字段 CRUD、校验、重复约束、级联删除、质量分、搜索、并发写、损坏文件保护、旧文件兼容、连接元数据校验、密码只存凭证服务、删除连接占用检查、SQL 门禁（写入/DDL/多语句/可执行注释/危险函数/字符串内关键字）、SQLite 真实只读查询与截断、连接服务生命周期、HTTP 鉴权/同源/错误码、9 个 Agent 工具、客户端注册结构（含 `conversation.input.left` 选择器）、字典完整性与主题 token 约束；以及会话绑定存储、HTTP 绑定接口、Markdown 上下文构建与 Host `system-prompt/assemble` 注入测试。
+Coverage: library/table/field CRUD, validation, duplicate constraints, cascading deletes, quality score, search, concurrent writes, corrupt-file protection, legacy-file compatibility, connection metadata validation, password-only-in-credential-service, in-use connection deletion checks, SQL guard (writes/DDL/multiple statements/executable comments/dangerous functions/keywords inside strings), real read-only SQLite queries and truncation, connection service lifecycle, HTTP auth/same-origin/error codes, all 9 agent tools, client registration structure (including the `conversation.input.left` picker), locale completeness and theme-token constraints, plus conversation binding storage, binding HTTP routes, Markdown context building and Host `system-prompt/assemble` injection.
 
-## 已知限制
+## Known limitations
 
-- 单机、单用户；没有云同步、多人协作、版本历史、回收站或导入 Domery 的功能。
-- 本插件不会自动发现数据库里的表和字段，也不做 SQL 语义补全；需要用户在界面或对话中沉淀，或由 Agent 手动写入。
-- 质量分是标注完整度，不代表 SQL 是否正确、指标是否被业务认可。
-- SQL 门禁是保守的关键字/函数检查与驱动只读模式组合，不是数据库权限系统；请使用只读数据库账号。
-- MySQL / PostgreSQL 驱动代码在当前环境未能连接真实服务器端到端验证（环境中没有可用的测试实例）；SQLite 已完成真实查询验证；其他数据库驱动依赖标准 `mysql2` / `pg` 行为，首次连接真实数据库时请在界面点「测试连接」确认。
-- 当前环境的浏览器自动化控制不可用，新界面（连接卡片、对话框、SQL 控制台）由静态检查与单元/集成测试验证，未完成人工截图/深色主题视觉验收；请在 DSH 窗口内刷新后确认外观。
+- Single-machine, single-user. No cloud sync, collaboration, version history, recycle bin or Domery import.
+- The plugin neither discovers database tables/fields automatically nor provides SQL completion; users capture semantics in the UI or conversation, or an agent writes them via tools.
+- The quality score measures annotation completeness, not SQL correctness or business sign-off.
+- The SQL gate combines conservative keyword/function checks with driver read-only modes; it is not a database permission system. Use read-only database accounts.
+- MySQL and PostgreSQL drivers were not verified end-to-end against live servers in the build environment (no test instances were available); SQLite queries were verified against real files. The other drivers rely on standard `mysql2` / `pg` behavior — click **Test connection** for your first live connection.
+- Browser automation was unavailable in the build environment, so the latest UI (connection cards, dialogs, SQL console) is covered by static checks and unit/integration tests rather than manual screenshot or dark-theme visual review. Refresh in the DSH window to confirm appearance.

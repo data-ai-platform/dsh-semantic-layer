@@ -24,7 +24,8 @@
     "db-connections.js",
     "connections.js",
     "bindings.js",
-    "semantic-context.js"
+    "semantic-context.js",
+    "README.zh.md"
   ],
   "engines": {
     "dsh": "^0.3.0-rc.3"
