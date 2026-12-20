@@ -4,7 +4,7 @@ import { mkdtemp, readFile, writeFile, rm, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { createStore, qualityScore, exportMarkdown, validateLibraryPatch, validateTablePatch, validateFieldPatch, SemanticError } from '../store.js'
+import { createStore, qualityScore, exportMarkdown, validateLibraryPatch, validateTablePatch, validateFieldPatch, LIMITS, MAX_RECOMMENDED_QUESTIONS, SemanticError } from '../store.js'
 
 async function freshStore() {
   const dir = await mkdtemp(join(tmpdir(), 'semantic-layer-test-'))
@@ -64,7 +64,6 @@ test('scope is Mine-only, and duplicate names are rejected within it', async () 
     await assert.rejects(store.createLibrary({ name: '团队库', scope: 'team' }), /仅支持「我的」/)
     await assert.rejects(store.createLibrary({ name: '花园库', scope: 'garden' }), /仅支持「我的」/)
     await assert.rejects(store.updateLibrary(a.id, { scope: 'team' }), /仅支持「我的」/)
-    // Legacy records whose scope was team/garden are not selectable as another scope.
     assert.deepEqual((await store.read()).libraries.map(lib => lib.scope), ['user'])
   } finally { await cleanup() }
 })
@@ -118,29 +117,34 @@ test('a blank optional field clears instead of storing whitespace', async () => 
   } finally { await cleanup() }
 })
 
-test('quality score reflects annotation completeness on a 10 point scale', async () => {
+test('quality score follows Dola annotation weights (table 30%, fields 70%) on a 10 point scale', async () => {
   const { store, cleanup } = await freshStore()
   try {
     const lib = await store.createLibrary({ name: '质量' })
     const rich = await store.createTable(lib.id, {
       name: '订单明细', tableName: 'dwd_order_detail', database: 'dwd', description: '订单粒度明细', tags: ['dola'],
+      timeGranularity: 'd', tableScope: 'full',
       fields: [
         { name: 'order_id', type: 'string', description: '订单唯一编号', example: 'SO-20261217-0001' },
-        { name: 'gmv', type: 'decimal', description: '成交金额，不含退款', alias: '成交额', example: '1280.50' },
+        { name: 'gmv', type: 'decimal', description: '成交金额，不含退款', alias: '成交额', aiName: '成交额', enumMap: '1-已支付，0-未支付', example: '1280.50' },
       ],
     })
     assert.equal(rich.fields.length, 2)
-    // identity 10% + description 25% + tags 10% + field coverage 45% + field richness 10%.
-    assert.equal(qualityScore(rich), 10)
+    // Table: name 5 + granularity 10 + scope 10 + description 5 = 30. Fields average: (35 + 70) / 2 = 52.5. Total 82.5 -> 8.25 => 8.3.
+    assert.equal(qualityScore(rich), 8.3)
+
+    const full = await store.createTable(lib.id, {
+      name: '完整表', description: '完整描述', timeGranularity: 'none', tableScope: 'snapshot',
+      fields: [{ name: 'id', aiName: '编号', example: '1', enumMap: '1-有效', description: '主键' }],
+    })
+    assert.equal(qualityScore(full), 10)
 
     const partial = await store.createTable(lib.id, { name: 'raw', tableName: 'ods_raw', database: 'ods' })
     assert.equal(partial.fields.length, 0)
-    assert.equal(qualityScore(partial), 1)
+    assert.equal(qualityScore(partial), 0.5)
     const p2 = await store.updateTable(lib.id, partial.id, { fields: [{ name: 'id' }, { name: 'gmv' }] })
-    // Identity 1.0; no table description, tags or documented fields yet.
-    assert.equal(qualityScore(p2), 1)
-    assert.equal(qualityScore({ ...p2, description: '明细', tags: ['a'] }), 4.5)
-    assert.equal(qualityScore({ ...p2, description: '明细', tags: ['a'], fields: [{ name: 'id', description: '编号', example: '1' }, { name: 'gmv', description: '成交额', alias: 'GMV' }] }), 10)
+    assert.equal(qualityScore(p2), 0.5)
+    assert.equal(qualityScore({ ...p2, timeGranularity: 'd', tableScope: 'incremental', description: '明细' }), 3)
   } finally { await cleanup() }
 })
 
@@ -212,7 +216,7 @@ test('exported markdown gives an agent everything needed to answer with the righ
     assert.match(md, /dwd_order_detail/)
     assert.match(md, /一行一个订单行/)
     assert.match(md, /成交金额，不含退款/)
-    assert.match(md, /\| 成交金额，不含退款 \| 成交额 \| 1280\.50 \|/)
+    assert.match(md, /\| 成交金额，不含退款 \| 成交额 \| — \| 1280\.50 \|/)
     assert.match(md, /质量分：/)
   } finally { await cleanup() }
 })
@@ -301,4 +305,108 @@ test('legacy files without connections load, and tables without connectionId are
     assert.equal(updated.connectionId, '')
     assert.equal(updated.description, '已补描述')
   } finally { await cleanup() }
+})
+
+test('legacy libraries retain IDs, scopes and annotations when new knowledge is saved', async (t) => {
+  const { store, file, cleanup } = await freshStore()
+  t.after(cleanup)
+  await mkdir(join(file, '..'), { recursive: true })
+  const old = {
+    version: 1, preserved: { extra: true }, libraries: [
+      { id: 'lib_legacy', name: '早期知识', scope: 'team', description: '旧定义', memory: '原记忆', tables: [
+        { id: 'tbl_old', name: '客户表', tableName: 'customers', database: 'main', description: '', tags: ['保留'], fields: [
+          { id: 'fld_old', name: 'state', alias: '旧别名', example: '1' },
+        ] },
+      ] },
+    ],
+  }
+  await writeFile(file, JSON.stringify(old), 'utf8')
+  const original = await store.getLibrary('lib_legacy')
+  assert.equal(original.scope, 'team')
+  assert.deepEqual(original.memory, { content: '原记忆', updatedAt: null })
+  assert.deepEqual(original.analysisRules, [])
+  const updated = await store.updateTable('lib_legacy', 'tbl_old', { fields: [{ name: 'state', aiName: '状态', enumMap: '1-正常' }] })
+  assert.deepEqual(updated.tags, ['保留'])
+  assert.deepEqual([updated.fields[0].id, updated.fields[0].alias, updated.fields[0].aiName], ['fld_old', '旧别名', '状态'])
+  const saved = JSON.parse(await readFile(file, 'utf8'))
+  assert.deepEqual(saved.preserved, old.preserved)
+  assert.equal(saved.libraries[0].scope, 'team')
+  assert.equal(saved.libraries[0].memory.content, '原记忆')
+})
+
+test('malformed persisted knowledge is reported without replacing it', async (t) => {
+  const { store, file, cleanup } = await freshStore()
+  t.after(cleanup)
+  const lib = await store.createLibrary({ name: '原库' })
+  const data = await store.read()
+  data.libraries[0].analysisRules = { unexpected: 'keep bytes' }
+  const raw = JSON.stringify(data)
+  await writeFile(file, raw, 'utf8')
+  await assert.rejects(store.updateLibrary(lib.id, { name: '新名称' }), { code: 'CORRUPT' })
+  assert.equal(await readFile(file, 'utf8'), raw)
+})
+
+test('move and copy preserve annotations, bindings, and table-scoped knowledge integrity', async (t) => {
+  const { store, cleanup } = await freshStore()
+  t.after(cleanup)
+  const src = await store.createLibrary({ name: '来源' })
+  const dst = await store.createLibrary({ name: '目的' })
+  const copyDest = await store.createLibrary({ name: '副本库' })
+  const conn = await store.createConnection({ name: '连接元数据', kind: 'sqlite', filePath: 'unused.sqlite' })
+  const table = await store.createTable(src.id, { name: '明细', tableName: 'transactions', timeGranularity: 'd', tableScope: 'incremental', connectionId: conn.id, fields: [{ name: 'id', aiName: '编号' }] })
+  const rule = await store.createAnalysisRule(src.id, { description: '结算', content: '按已结算统计', scope: table.id })
+  const template = await store.createSqlTemplate(src.id, { name: '计数', code: 'SELECT count(*) FROM transactions', scope: table.id })
+  const globalRule = await store.createAnalysisRule(src.id, { description: '全局约定', content: '只取汇总' })
+  await assert.rejects(store.createAnalysisRule(dst.id, { description: '错误', content: '外部数据表', scope: table.id }), { code: 'NOT_FOUND' })
+  await assert.rejects(store.updateSqlTemplate(src.id, template.id, { scope: 'missing_table' }), { code: 'NOT_FOUND' })
+  await assert.rejects(store.deleteTable(src.id, table.id), { code: 'IN_USE' })
+  await assert.rejects(store.moveTable(src.id, table.id, src.id, true), { code: 'INVALID_INPUT' })
+  assert.deepEqual((await store.moveTable(src.id, table.id, src.id)).table, table)
+
+  const copy = await store.moveTable(src.id, table.id, copyDest.id, true)
+  assert.equal(copy.copied, true)
+  assert.notEqual(copy.table.id, table.id)
+  assert.notEqual(copy.table.fields[0].id, table.fields[0].id)
+  assert.equal(copy.table.fields[0].aiName, '编号')
+  assert.equal(copy.table.tableScope, 'incremental')
+  assert.equal(copy.table.connectionId, conn.id)
+  assert.deepEqual((await store.getLibrary(copyDest.id)).analysisRules, [])
+  await assert.rejects(store.moveTable(src.id, table.id, copyDest.id), { code: 'DUPLICATE' })
+  assert.equal((await store.getLibrary(src.id)).analysisRules.length, 2)
+
+  const moved = await store.moveTable(src.id, table.id, dst.id)
+  assert.equal(moved.table.id, table.id)
+  assert.equal(moved.table.fields[0].id, table.fields[0].id)
+  assert.deepEqual((await store.getLibrary(src.id)).analysisRules.map(item => item.id), [globalRule.id])
+  assert.deepEqual((await store.getLibrary(dst.id)).analysisRules.map(({ id, scope }) => [id, scope]), [[rule.id, table.id]])
+  assert.deepEqual((await store.getLibrary(dst.id)).sqlTemplates.map(({ id, scope }) => [id, scope]), [[template.id, table.id]])
+  await assert.rejects(store.deleteTable(dst.id, table.id), { code: 'IN_USE' })
+  await store.updateAnalysisRule(dst.id, rule.id, { scope: 'all' })
+  await store.deleteSqlTemplate(dst.id, template.id)
+  assert.equal((await store.deleteTable(dst.id, table.id)).deleted, true)
+})
+
+test('durable memory, documents and suggestions preserve text and enforce their limits', async (t) => {
+  const { store, file, cleanup } = await freshStore()
+  t.after(cleanup)
+  const lib = await store.createLibrary({ name: '知识文本' })
+  const text = '    缩进有含义\n\n'
+  assert.equal((await store.saveMemory(lib.id, text)).content, text)
+  const doc = await store.createDocument(lib.id, { name: '说明', content: text })
+  const renamed = await store.updateDocument(lib.id, doc.id, { name: '说明改名' })
+  assert.equal(renamed.size, Buffer.byteLength(text, 'utf8'))
+  assert.equal(renamed.content, text)
+  await assert.rejects(store.saveMemory(lib.id, null), { code: 'INVALID_INPUT' })
+  await assert.rejects(store.saveMemory(lib.id, 'x'.repeat(LIMITS.memory + 1)), { code: 'INVALID_INPUT' })
+  await assert.rejects(store.updateDocument(lib.id, doc.id, { content: 'x'.repeat(LIMITS.documentContent + 1) }), { code: 'INVALID_INPUT' })
+  for (let i = 0; i < MAX_RECOMMENDED_QUESTIONS; i += 1) {
+    await store.createRecommendedQuestion(lib.id, { description: `问题 ${i}`, prompt: `统计 #{日期} 的活跃数 ${i}` })
+  }
+  await assert.rejects(store.createRecommendedQuestion(lib.id, { description: '超出数量', prompt: '提示' }), { code: 'INVALID_INPUT' })
+  const reopened = createStore(file)
+  const saved = await reopened.getLibrary(lib.id)
+  assert.equal(saved.memory.content, text)
+  assert.equal(saved.documents[0].content, text)
+  assert.match(exportMarkdown(saved), /#\{日期\}/)
+  assert.equal((await reopened.saveMemory(lib.id, '')).content, '')
 })

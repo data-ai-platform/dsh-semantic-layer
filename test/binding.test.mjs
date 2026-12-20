@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { createStore } from '../store.js'
 import { createBindingStore } from '../bindings.js'
 import { createSemanticApiHandler } from '../http.js'
-import { buildSessionSemanticContext, SESSION_CONTEXT_NAME } from '../semantic-context.js'
+import { buildSessionSemanticContext, MAX_SESSION_CONTEXT, SESSION_CONTEXT_NAME } from '../semantic-context.js'
 import { apply } from '../index.js'
 
 const OWNER = { principal: { kind: 'owner' } }
@@ -74,6 +74,8 @@ test('prompt context includes library definitions, linked connections and analys
     assert.match(text, new RegExp(conn.id))
     assert.match(text, /SQLite/)
     assert.match(text, /数据库连接：本地订单库/)
+    assert.doesNotMatch(text, /1280\.50|shop\.sqlite/)
+    assert.match(text, /semantic_search/)
     // Another Session is independent.
     assert.equal(await buildSessionSemanticContext({ store: f.store, bindings: f.bindings, sessionId: 'sess-2' }), '')
   } finally { await f.cleanup() }
@@ -91,6 +93,22 @@ test('a bound library without connections still provides definitions, and delete
     await f.store.deleteLibrary(lib.id)
     assert.equal(await buildSessionSemanticContext({ store: f.store, bindings: f.bindings, sessionId: 'sess-x' }), '')
   } finally { await f.cleanup() }
+})
+
+test('bounded automatic semantic context includes small notes and does not inject a full large document', async (t) => {
+  const f = await fixture()
+  t.after(f.cleanup)
+  const lib = await f.store.createLibrary({ name: '有知识的库' })
+  await f.store.createAnalysisRule(lib.id, { description: '规则', content: '按自然日' })
+  await f.store.saveMemory(lib.id, '偏好月度汇总')
+  await f.store.createDocument(lib.id, { name: '短笔记', content: '复核定义' })
+  await f.store.createDocument(lib.id, { name: '大文档', content: `${'大'.repeat(100000)}尾部标记` })
+  await f.bindings.set('sess-1', lib.id)
+  const context = await buildSessionSemanticContext({ store: f.store, bindings: f.bindings, sessionId: 'sess-1' })
+  assert.match(context, /按自然日[\s\S]*偏好月度汇总[\s\S]*复核定义/)
+  assert.match(context, /较长，已截断/)
+  assert.doesNotMatch(context, /尾部标记/)
+  assert.ok(context.length < 20000)
 })
 
 test('HTTP binding API: list, set, clear, validation, unknown library and deletion cleanup', async () => {
@@ -119,6 +137,8 @@ test('HTTP binding API: list, set, clear, validation, unknown library and deleti
     assert.equal((await request('PUT', '/sessions/sess-1/binding', { libraryId: lib.id })).status, 200)
     assert.equal((await request('PUT', '/sessions/sess-1/binding', { libraryId: 'lib_missing' })).status, 404)
     assert.equal((await request('PUT', '/sessions/sess-1/binding', { libraryId: 7 })).status, 400)
+    assert.equal((await request('PUT', '/sessions/sess-1/binding', {})).status, 400)
+    assert.equal((await request('GET', '/sessions/sess-1/binding')).json.binding.libraryId, lib.id)
     assert.equal((await request('PUT', '/sessions/bad%20id/binding', { libraryId: lib.id })).status, 400)
     assert.equal((await request('PUT', '/sessions/sess-1/nope', { libraryId: lib.id })).status, 404)
     // Deleting a library clears bindings that pointed at it.
@@ -154,7 +174,10 @@ test('Host applies the selected library as system-prompt context on each assembl
       webServer: { register(route) { routes.push(route); return () => {} } },
     }
     apply(fakeCtx, { dataDir: dir })
-    assert.equal(tools.length, 9)
+    assert.equal(tools.length, 18)
+    for (const key of ['semantic_search', 'semantic_upsert_metric', 'semantic_upsert_relationship']) {
+      assert.ok(tools.some(tool => tool.name === key), `missing ${key}`)
+    }
     assert.equal(routes.length, 1)
     assert.equal(routes[0].path, '/semantic-layer/api')
     const hook = handlers.get('system-prompt/assemble')
@@ -164,7 +187,7 @@ test('Host applies the selected library as system-prompt context on each assembl
     const assemblyFor = async (sessionId) => {
       const assembly = { sections: [], contexts: [], variables: {} }
       const next = async () => assembly
-      return hook.fn(assembly, { agent: { session: { id: sessionId } } }, next)
+      return hook.fn(assembly, { session: { id: sessionId } }, next)
     }
     const bound = await assemblyFor('sess-bound')
     assert.equal(bound.contexts.length, 1)
@@ -174,6 +197,9 @@ test('Host applies the selected library as system-prompt context on each assembl
     assert.match(bound.contexts[0].text, /成交额口径/)
     assert.match(bound.contexts[0].text, /SQLite 示例/)
     assert.match(bound.contexts[0].text, /semantic_query/)
+    // Prefer the current DSH session over any legacy agent session.
+    const other = await hook.fn({}, { session: { id: 'sess-other' }, agent: { session: { id: 'sess-bound' } } }, async () => ({ contexts: [] }))
+    assert.deepEqual(other.contexts, [])
 
     const unbound = await assemblyFor('sess-other')
     assert.deepEqual(unbound.contexts, [])
@@ -187,4 +213,36 @@ test('Host applies the selected library as system-prompt context on each assembl
     const noSession = await hook.fn({ contexts: [] }, {}, async () => ({ contexts: [] }))
     assert.deepEqual(noSession.contexts, [])
   } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+test('a wide library keeps rules, verified metrics and relationship hints ahead of field details', async () => {
+  const library = {
+    id: 'lib_large', name: '产品', description: '口径说明',
+    tables: Array.from({ length: 100 }, (_, i) => ({
+      id: `tbl_${i}`, name: `表 ${i}`, tableName: `events_${i}`, rowGrain: '一行一次事件', connectionId: 'conn-1',
+      fields: Array.from({ length: 50 }, (_, j) => ({ name: `event_${j}`, description: '宽表字段', example: 'private-sample' })),
+    })),
+    analysisRules: [
+      { scope: 'all', description: '时区', content: '统一使用北京时间' },
+      { scope: 'all', description: '超长规则', content: '未完成的过滤语句' + 'x'.repeat(5000) },
+      { scope: 'all', description: '排除', content: '排除测试设备' },
+      { scope: 'tbl_0', description: '局部', content: '只适用于表零' },
+    ],
+    metrics: [{ name: '活跃用户', status: 'verified', tableId: 'tbl_99' }],
+    relationships: [{ name: '归因渠道', fromTableId: 'tbl_99', toTableId: 'tbl_98', cardinality: 'N:1' }],
+    sqlTemplates: [{ name: '长模板', code: 'SELECT hidden_template' }],
+    documents: [{ name: '文档索引', content: '不可直接注入'.repeat(1000) }],
+  }
+  const data = { libraries: [library], connections: [{ id: 'conn-1', name: '仓库', kind: 'mysql', host: 'private-host', user: 'private-account', port: 3306 }] }
+  const args = { sessionId: 'bound', bindings: { get: async () => library.id }, store: { read: async () => data } }
+  const text = await buildSessionSemanticContext(args)
+  assert.ok(text.length <= MAX_SESSION_CONTEXT)
+  assert.match(text, /北京时间[\s\S]*排除测试设备/)
+  assert.match(text, /活跃用户 \[verified\] → events_99/)
+  assert.match(text, /归因渠道：events_99 → events_98 \(N:1\)/)
+  assert.match(text, /较长，已截断/)
+  assert.doesNotMatch(text, /宽表字段|private-|3306|hidden_template|不可直接注入|只适用于表零|未完成的过滤语句/)
+  assert.ok(text.endsWith('--- 语义库内容结束 ---'))
+  library.metrics[0].name = '更新后的活跃人数'
+  assert.match(await buildSessionSemanticContext(args), /更新后的活跃人数/)
 })

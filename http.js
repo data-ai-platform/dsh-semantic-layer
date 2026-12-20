@@ -5,11 +5,21 @@
  * only the owner principal to these routes. Mutations additionally reject
  * cross-origin browser requests.
  */
-import { SemanticError, exportMarkdown, qualityScore } from './store.js'
+import { LIMITS, SemanticError, exportMarkdown, qualityScore } from './store.js'
 import { assertSessionId } from './bindings.js'
 
 const API_PREFIX = '/semantic-layer/api'
 const MAX_BODY = 1024 * 1024
+// JSON may encode one code unit as six bytes (\uXXXX), including Unicode text.
+const MAX_DOCUMENT_BODY = 6 * (LIMITS.documentContent + LIMITS.documentName) + 1024
+const CHILD_ROUTES = new Map([
+  ['metrics', ['metric', 'createMetric', 'updateMetric', 'deleteMetric']],
+  ['relationships', ['relationship', 'createRelationship', 'updateRelationship', 'deleteRelationship']],
+  ['analysis-rules', ['rule', 'createAnalysisRule', 'updateAnalysisRule', 'deleteAnalysisRule']],
+  ['sql-templates', ['template', 'createSqlTemplate', 'updateSqlTemplate', 'deleteSqlTemplate']],
+  ['documents', ['document', 'createDocument', 'updateDocument', 'deleteDocument']],
+  ['recommended-questions', ['question', 'createRecommendedQuestion', 'updateRecommendedQuestion', 'deleteRecommendedQuestion']],
+])
 
 const STATUS = {
   INVALID_INPUT: 400,
@@ -17,6 +27,7 @@ const STATUS = {
   NOT_FOUND: 404,
   DUPLICATE: 409,
   IN_USE: 409,
+  SOURCE_CHANGED: 409,
   CORRUPT: 500,
   FORBIDDEN: 403,
   PAYLOAD_TOO_LARGE: 413,
@@ -27,6 +38,9 @@ const STATUS = {
   QUERY_FAILED: 400,
   QUERY_TIMEOUT: 504,
   DB_UNAVAILABLE: 502,
+  WORKGROUP_CONFIG: 400,
+  INVALID_RESPONSE: 502,
+  RESPONSE_TOO_LARGE: 413,
   DRIVER_MISSING: 500,
   UNSUPPORTED: 400,
 }
@@ -56,28 +70,37 @@ function sendError(res, error) {
   const payload = { error: { code, message: error instanceof SemanticError ? error.message : '语义层服务内部错误' } }
   if (typeof error?.detail === 'string' && error.detail !== '') payload.error.detail = error.detail.slice(0, 1000)
   if (typeof error?.reason === 'string' && error.reason !== '') payload.error.reason = error.reason
+  if (code === 'IN_USE' && error.reference) {
+    const { kind, name } = error.reference
+    if (['metric', 'relationship', 'table', 'example'].includes(kind) && typeof name === 'string' && name.trim()) {
+      payload.error.reference = { kind, name }
+    }
+  }
   sendJson(res, STATUS[code] ?? 500, payload)
 }
 
-async function readJsonBody(req) {
-  if (req.method === 'DELETE' || req.method === 'GET') return undefined
-  const contentType = String(req.headers['content-type'] ?? '')
-  if (!contentType.toLowerCase().includes('application/json')) {
+async function readJsonBody(req, method, maxBody) {
+  if (method === 'DELETE' || method === 'GET') return undefined
+  const contentType = String(req.headers['content-type'] ?? '').split(';', 1)[0].trim().toLowerCase()
+  if (contentType !== 'application/json') {
     throw new SemanticError('UNSUPPORTED_MEDIA_TYPE', '请求体必须是 application/json')
   }
   const chunks = []
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    if (size > MAX_BODY) throw new SemanticError('PAYLOAD_TOO_LARGE', '请求体过大')
+    if (size > maxBody) throw new SemanticError('PAYLOAD_TOO_LARGE', '请求体过大')
     chunks.push(chunk)
   }
   if (size === 0) throw new SemanticError('INVALID_JSON', '请求体不能为空')
+  let body
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
   } catch {
     throw new SemanticError('INVALID_JSON', '请求体不是有效的 JSON')
   }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new SemanticError('INVALID_INPUT', '请求体必须是 JSON 对象')
+  return body
 }
 
 function sameOrigin(req) {
@@ -124,7 +147,9 @@ export function createSemanticApiHandler(store, options = {}) {
       } catch {
         throw new SemanticError('INVALID_INPUT', '路径编码无效')
       }
-      const body = await readJsonBody(req)
+      const isDocumentWrite = segments[0] === 'libraries' && segments[2] === 'documents' &&
+        ((segments.length === 3 && method === 'POST') || (segments.length === 4 && method === 'PATCH'))
+      const body = await readJsonBody(req, method, isDocumentWrite ? MAX_DOCUMENT_BODY : MAX_BODY)
 
       // Per-Session semantic library binding used by the composer picker.
       if (segments[0] === 'sessions') {
@@ -142,8 +167,8 @@ export function createSemanticApiHandler(store, options = {}) {
           return sendJson(res, 200, { binding: library ? { sessionId, libraryId: library.id, library } : null })
         }
         if (method === 'PUT') {
-          const libraryId = body && typeof body === 'object' && !Array.isArray(body) ? body.libraryId : undefined
-          if (libraryId === null || libraryId === undefined || libraryId === '') {
+          const { libraryId } = body
+          if (libraryId === null || libraryId === '') {
             await bindings.set(sessionId, null)
             return sendJson(res, 200, { binding: null })
           }
@@ -227,6 +252,28 @@ export function createSemanticApiHandler(store, options = {}) {
         }
         return sendJson(res, 200, { markdown: exportMarkdown(library), name: library.name })
       }
+      // Library-scoped model definitions and knowledge assets.
+      const section = segments[2]
+      const childRoute = CHILD_ROUTES.get(section)
+      if (childRoute) {
+        const itemId = segments[3]
+        const [key, create, update, remove] = childRoute
+        if (segments.length === 3 && method === 'POST') {
+          return sendJson(res, 201, { [key]: await store[create](libId, body) })
+        }
+        if (segments.length === 4) {
+          if (method === 'PATCH') return sendJson(res, 200, { [key]: await store[update](libId, itemId, body) })
+          if (method === 'DELETE') return sendJson(res, 200, await store[remove](libId, itemId))
+        }
+        throw new SemanticError('NOT_FOUND', '接口不存在')
+      }
+      if (section === 'memory') {
+        if (segments.length === 3 && method === 'PUT') {
+          if (Object.keys(body).some(key => key !== 'content')) throw new SemanticError('INVALID_INPUT', '库记忆仅支持 content 字段')
+          return sendJson(res, 200, { memory: await store.saveMemory(libId, body.content) })
+        }
+        throw new SemanticError('NOT_FOUND', '接口不存在')
+      }
       if (segments[2] !== 'tables') throw new SemanticError('NOT_FOUND', '接口不存在')
 
       // /libraries/:id/tables
@@ -247,6 +294,32 @@ export function createSemanticApiHandler(store, options = {}) {
         }
         if (method === 'DELETE') {
           return sendJson(res, 200, await store.deleteTable(libId, tableId))
+        }
+        throw new SemanticError('NOT_FOUND', '接口不存在')
+      }
+      // /libraries/:id/tables/:tableId/move
+      if (segments.length === 5 && segments[4] === 'move' && method === 'POST') {
+        const { targetLibraryId, keepOriginal } = body
+        if (Object.keys(body).some(key => key !== 'targetLibraryId' && key !== 'keepOriginal')) throw new SemanticError('INVALID_INPUT', '不支持的移动参数')
+        if (typeof targetLibraryId !== 'string' || targetLibraryId.trim() === '') throw new SemanticError('INVALID_INPUT', '需要目标语义库 id')
+        const moved = await store.moveTable(libId, tableId, targetLibraryId.trim(), keepOriginal)
+        return sendJson(res, 200, { ...moved, table: presentTable(moved.table, await store.listConnections()) })
+      }
+      // /libraries/:id/tables/:tableId/columns
+      if (segments.length === 5 && segments[4] === 'columns') {
+        if (method === 'GET') {
+          return sendJson(res, 200, await requireConnections().listTableColumns(libId, tableId))
+        }
+        if (method === 'POST') {
+          if (Object.keys(body).some(key => key !== 'sampleExamples') ||
+              (Object.hasOwn(body, 'sampleExamples') && typeof body.sampleExamples !== 'boolean')) {
+            throw new SemanticError('INVALID_INPUT', '字段同步仅接受布尔类型的 sampleExamples 参数')
+          }
+          const { table, skippedUnsupported } = await requireConnections().syncTableColumns(libId, tableId, { sampleExamples: body.sampleExamples === true })
+          return sendJson(res, 200, {
+            table: presentTable(table, await store.listConnections()),
+            ...(skippedUnsupported > 0 ? { skippedUnsupported } : {}),
+          })
         }
         throw new SemanticError('NOT_FOUND', '接口不存在')
       }

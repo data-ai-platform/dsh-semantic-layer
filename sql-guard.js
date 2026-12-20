@@ -35,6 +35,7 @@ const CLICKHOUSE_TABLE_FUNCTIONS = [
   'URL', 'FILE', 'S3', 'HDFS', 'JDBC', 'ODBC', 'MYSQL', 'POSTGRESQL', 'CLUSTER', 'REMOTE', 'REMOTE_SECURE',
   'AZURE', 'AZURE_BLOB_STORAGE', 'GCS', 'OSS', 'HUDI', 'DELTA', 'ICEBERG', 'INPUT', 'LOCAL', 'SQLITE', 'MONGODB',
 ]
+const TRINO_DIALECTS = new Set(['trino', 'presto', 'starburst', 'athena'])
 
 function isWhitespace(ch) {
   return ch === ' ' || ch === '\n' || ch === '\r' || ch === '\t' || ch === '\f' || ch === '\v'
@@ -52,7 +53,7 @@ export function scanSql(sql, dialect = 'postgres') {
   let code = ''
   let i = 0
   const n = sql.length
-  const backslashEscapes = dialect === 'mysql' || dialect === 'clickhouse'
+  const backslashEscapes = dialect === 'mysql' || dialect === 'clickhouse' || dialect === 'bigquery'
   const dashNeedsSpace = dialect === 'mysql' || dialect === 'clickhouse'
   const hashComments = dialect === 'mysql'
   while (i < n) {
@@ -101,9 +102,9 @@ export function scanSql(sql, dialect = 'postgres') {
       continue
     }
     // quoted literal or identifier
-    if (ch === "'" || ch === '"' || ch === '`') {
-      const quote = ch
-      executable += quote
+    if (ch === "'" || ch === '"' || ch === '`' || (ch === '[' && dialect === 'mssql')) {
+      const quote = ch === '[' ? ']' : ch
+      executable += ch
       code += ' '
       i += 1
       let closed = false
@@ -124,9 +125,9 @@ export function scanSql(sql, dialect = 'postgres') {
       continue
     }
     // PostgreSQL dollar-quoted string
-    if (ch === '$' && dialect === 'postgres') {
+    if (ch === '$' && (dialect === 'postgres' || dialect === 'snowflake')) {
       const rest = sql.slice(i)
-      const match = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(rest)
+      const match = (dialect === 'snowflake' ? /^\$\$/ : /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/).exec(rest)
       if (match) {
         const tag = match[0]
         const end = sql.indexOf(tag, i + tag.length)
@@ -172,6 +173,21 @@ export function guardReadOnlySql(raw, options = {}) {
     throw new QueryRejectedError('NOT_SELECT', 'WITH 查询必须包含 SELECT')
   }
   const upper = code.toUpperCase()
+  if (['bigquery', 'athena'].includes(dialect) && /\b(?:UNLOAD|EXPORT|IMPORT|EXTERNAL|FUNCTION|PROCEDURE|SESSION)\b/.test(upper)) {
+    throw new QueryRejectedError('FORBIDDEN_KEYWORD', '不允许外部连接、导出、内联函数或会话覆盖')
+  }
+  if (['snowflake', 'databricks'].includes(dialect) && /\b(?:PUT|GET|REMOVE|LIST|UNLOAD|EXPORT|IMPORT|INSTALL)\b|\b(?:READ_FILES|AI_QUERY|REMOTE_QUERY)\s*\(/.test(upper)) {
+    throw new QueryRejectedError('FORBIDDEN_FUNCTION', '云数仓查询不允许文件传输、外部扫描或远程查询操作')
+  }
+  if (dialect === 'mssql' && /\b(?:OPENROWSET|OPENQUERY|OPENDATASOURCE|WAITFOR|OPTION|DECLARE|PRINT|RAISERROR|THROW|BACKUP|RESTORE|DBCC|BULK)\b/.test(upper)) {
+    throw new QueryRejectedError('FORBIDDEN_FUNCTION', 'SQL Server 查询不允许外部数据访问、批处理命令或查询提示')
+  }
+  if (dialect === 'motherduck' && /\b(?:INSTALL|EXPORT|IMPORT|SECRET|CHECKPOINT)\b|\b(?:READ_[A-Z0-9_]+|[A-Z0-9_]+_SCAN|GLOB|GETVARIABLE|QUERY|QUERY_TABLE)\s*\(/.test(upper)) {
+    throw new QueryRejectedError('FORBIDDEN_FUNCTION', 'MotherDuck 只查询已登记数据库，不允许外部扫描函数或动态查询')
+  }
+  if (TRINO_DIALECTS.has(dialect) && /\b(?:FUNCTION|SESSION)\b|\b(?:TABLE|QUERY|SYSTEM_QUERY|RAW_QUERY)\s*\(/.test(upper)) {
+    throw new QueryRejectedError('FORBIDDEN_FUNCTION', '不允许 Trino 系列查询使用内联函数、会话覆盖或连接器透传')
+  }
   for (const bad of FORBIDDEN_KEYWORDS) {
     if (new RegExp(`\\b${bad}\\b`).test(upper)) {
       throw new QueryRejectedError('FORBIDDEN_KEYWORD', `只允许只读查询，检测到不允许的关键字：${bad}`, { keyword: bad })
@@ -183,6 +199,10 @@ export function guardReadOnlySql(raw, options = {}) {
     }
   }
   if (dialect === 'clickhouse') {
+    // Neither per-query configuration nor a response format can override the transport's settings.
+    if (/\b(?:SETTINGS|FORMAT|OUTFILE)\b/.test(upper)) {
+      throw new QueryRejectedError('FORBIDDEN_KEYWORD', 'ClickHouse 不允许查询指定 SETTINGS、FORMAT 或 OUTFILE')
+    }
     for (const fn of CLICKHOUSE_TABLE_FUNCTIONS) {
       if (new RegExp(`\\b${fn}\\s*\\(`).test(upper)) {
         throw new QueryRejectedError('FORBIDDEN_FUNCTION', `出于安全原因不允许使用 ClickHouse 表函数：${fn}`, { keyword: fn })
@@ -192,6 +212,7 @@ export function guardReadOnlySql(raw, options = {}) {
   let statement = scanned.executable.replace(/[\s;]+$/g, '')
   if (statement === '') throw new QueryRejectedError('EMPTY', '请输入 SQL 查询')
   // For MySQL/ClickHouse, strip leading optimizer hint-like comments is already done by scanner.
-  const wrapped = `SELECT * FROM (\n${statement}\n) AS sl_query LIMIT ${maxRows + 1}`
+  // T-SQL has no LIMIT; the driver caps returned rows and cancels when it reaches the sentinel.
+  const wrapped = dialect === 'mssql' ? statement : `SELECT * FROM (\n${statement}\n) AS sl_query LIMIT ${maxRows + 1}`
   return { sql: statement, wrapped, limit: maxRows }
 }

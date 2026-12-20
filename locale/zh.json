@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "语义层",
-    "description": "在左侧导航增加「语义层」入口，沉淀可复用的业务语义知识。为每个语义库填写简介，为数据表记录名称、表名、库名、描述、标签，并为字段补充类型、业务含义、别名和示例值；表的字段数和质量分（标注完整度）自动计算。数据保存在本机 DSH 数据目录，不会同步到 Domery 或团队空间。打开页面后，在弹出的表单中填写并保存即可；也可以让 Agent 调用 semantic_list_libraries、semantic_get_library、semantic_save_library、semantic_upsert_table、semantic_upsert_field 读取和补充同一份知识。右上角可将语义库复制为对话上下文或导出 Markdown / JSON，便于在未启用语义工具的会话里使用。停用插件后页面和工具不再出现，数据文件保留。"
+    "description": "为 DSH Agent 维护数据表、指标口径、关联关系和分析规则。在对话中选择语义库，即可按问题检索定义，并通过已关联的数据库执行只读查询。提供 19 种连接选项，内置离线 Northwind 示例。语义库存储在本机；所选语义及查询结果可能进入模型上下文。"
   }
 }

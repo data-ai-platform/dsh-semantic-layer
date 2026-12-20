@@ -1,0 +1,628 @@
+{
+  "name": "Northwind 示例语义库",
+  "description": "离线零售演示：从订单、客户和商品理解销售口径。示例订单覆盖 2012-07-10 到 2023-10-28；2023 年 10 月仅有部分日期，11–12 月无数据。",
+  "tables": [
+    {
+      "name": "订单",
+      "tableName": "Orders",
+      "database": "main",
+      "description": "订单头，包含下单日期和客户。",
+      "tags": [
+        "Northwind",
+        "示例"
+      ],
+      "timeGranularity": "s",
+      "tableScope": "full",
+      "rowGrain": "一行一笔订单",
+      "uniqueKey": "OrderID",
+      "partitionField": "",
+      "timeField": "OrderDate",
+      "defaultFilter": "",
+      "timezone": "",
+      "usageNotes": "",
+      "fields": [
+        {
+          "name": "OrderID",
+          "type": "INTEGER",
+          "description": "订单编号；统计订单量时用于去重。",
+          "alias": "订单号",
+          "aiName": "订单唯一编号",
+          "enumMap": "",
+          "example": "10248,10249,10250",
+          "unit": "",
+          "semanticType": "标识符"
+        },
+        {
+          "name": "CustomerID",
+          "type": "TEXT",
+          "description": "下单客户编号，关联 Customers.CustomerID。",
+          "alias": "下单客户ID",
+          "aiName": "下单客户编号",
+          "enumMap": "",
+          "example": "VINET,TOMSP,HANAR",
+          "unit": "",
+          "semanticType": "标识符"
+        },
+        {
+          "name": "OrderDate",
+          "type": "DATETIME",
+          "description": "下单时间；按订单发生时间分析时用此字段。",
+          "alias": "下单时间",
+          "aiName": "订单下单时间",
+          "enumMap": "",
+          "example": "2016-07-04,2016-07-05,2016-07-08",
+          "unit": "",
+          "semanticType": "时间"
+        },
+        {
+          "name": "ShipCountry",
+          "type": "TEXT",
+          "description": "收货国家；不一定等同于客户所在国家。",
+          "alias": "收货国家",
+          "aiName": "订单收货国家",
+          "enumMap": "",
+          "example": "France,Germany,Brazil",
+          "unit": "",
+          "semanticType": "地理维度"
+        },
+        {
+          "name": "EmployeeID",
+          "type": "INTEGER",
+          "description": "负责该订单的员工编号，关联 Employees.EmployeeID。",
+          "alias": "负责员工ID",
+          "aiName": "订单负责员工编号",
+          "enumMap": "",
+          "example": "5,6,4",
+          "unit": "",
+          "semanticType": "标识符"
+        },
+        {
+          "name": "RequiredDate",
+          "type": "DATETIME",
+          "description": "订单要求的交付日期，不是实际发货或签收日期。",
+          "alias": "要求交付日期",
+          "aiName": "订单要求交付日期",
+          "enumMap": "",
+          "example": "2016-08-01,2016-08-16,2016-08-05",
+          "unit": "",
+          "semanticType": "时间"
+        },
+        {
+          "name": "ShippedDate",
+          "type": "DATETIME",
+          "description": "实际发货日期；空值表示未记录发货日期，不等同于已确定未发货。",
+          "alias": "发货日期",
+          "aiName": "订单实际发货日期",
+          "enumMap": "",
+          "example": "2016-07-16,2016-07-10,2016-07-12",
+          "unit": "",
+          "semanticType": "时间"
+        },
+        {
+          "name": "ShipVia",
+          "type": "INTEGER",
+          "description": "承运商编号，关联 Shippers.ShipperID，不是运输方式枚举。",
+          "alias": "承运商ID",
+          "aiName": "订单承运商编号",
+          "enumMap": "",
+          "example": "3,1,2",
+          "unit": "",
+          "semanticType": "标识符"
+        },
+        {
+          "name": "Freight",
+          "type": "NUMERIC",
+          "description": "订单头记录的运费，一笔订单只计一次；不纳入折后商品销售额。",
+          "alias": "订单运费",
+          "aiName": "订单级运费",
+          "enumMap": "",
+          "example": "16.75,22.25,25",
+          "unit": "原数据货币单位，币种未注明",
+          "semanticType": "金额"
+        },
+        {
+          "name": "ShipName",
+          "type": "TEXT",
+          "description": "订单收货方名称，可能与下单客户公司名称不同。",
+          "alias": "收货方",
+          "aiName": "订单收货方名称",
+          "enumMap": "",
+          "example": "Vins et alcools Chevalier,Toms Spezialitäten,Hanari Carnes",
+          "unit": "",
+          "semanticType": "名称"
+        },
+        {
+          "name": "ShipAddress",
+          "type": "TEXT",
+          "description": "订单收货街道地址；做地区汇总优先用城市或国家，无需输出明细地址。",
+          "alias": "收货地址",
+          "aiName": "订单收货街道地址",
+          "enumMap": "",
+          "example": "59 rue de l-Abbaye,Luisenstr. 48,\"Rua do Paço, 67\"",
+          "unit": "",
+          "semanticType": "地址"
+        },
+        {
+          "name": "ShipCity",
+          "type": "TEXT",
+          "description": "订单收货城市；跨国分组建议同时使用 ShipCountry。",
+          "alias": "收货城市",
+          "aiName": "订单收货城市",
+          "enumMap": "",
+          "example": "Reims,Münster,Rio de Janeiro",
+          "unit": "",
+          "semanticType": "地理维度"
+        },
+        {
+          "name": "ShipRegion",
+          "type": "TEXT",
+          "description": "源数据记录的收货区域标签，可能是大区而非统一行政层级。",
+          "alias": "收货区域",
+          "aiName": "订单收货区域标签",
+          "enumMap": "",
+          "example": "Western Europe,South America,Central America",
+          "unit": "",
+          "semanticType": "地理维度"
+        },
+        {
+          "name": "ShipPostalCode",
+          "type": "TEXT",
+          "description": "收货邮政编码，按文本使用以保留前导零和连字符。",
+          "alias": "收货邮编",
+          "aiName": "订单收货邮政编码",
+          "enumMap": "",
+          "example": "51100,44087,05454-876",
+          "unit": "",
+          "semanticType": "地理编码"
+        }
+      ]
+    },
+    {
+      "name": "订单明细",
+      "tableName": "Order Details",
+      "database": "main",
+      "description": "订单内商品行，记录成交时的单价、数量和折扣。",
+      "tags": [
+        "Northwind",
+        "示例"
+      ],
+      "timeGranularity": "",
+      "tableScope": "full",
+      "rowGrain": "一行是某个订单中的某个商品",
+      "uniqueKey": "OrderID, ProductID",
+      "partitionField": "",
+      "timeField": "",
+      "defaultFilter": "",
+      "timezone": "",
+      "usageNotes": "按下单时间分析需先关联 Orders；SQLite 中物理表名含空格，应使用双引号。",
+      "fields": [
+        {
+          "name": "OrderID",
+          "type": "INTEGER",
+          "description": "所属订单编号。",
+          "alias": "订单号",
+          "aiName": "明细所属订单编号",
+          "enumMap": "",
+          "example": "10248,10249,10250",
+          "unit": "",
+          "semanticType": "标识符"
+        },
+        {
+          "name": "ProductID",
+          "type": "INTEGER",
+          "description": "商品编号。",
+          "alias": "商品ID",
+          "aiName": "明细商品编号",
+          "enumMap": "",
+          "example": "11,42,72",
+          "unit": "",
+          "semanticType": "标识符"
+        },
+        {
+          "name": "UnitPrice",
+          "type": "NUMERIC",
+          "description": "成交时单价，不使用 Products 中的目录单价。",
+          "alias": "成交单价",
+          "aiName": "订单明细成交单价",
+          "enumMap": "",
+          "example": "14,9.8,34.8",
+          "unit": "原数据货币单位/销售单位",
+          "semanticType": "金额"
+        },
+        {
+          "name": "Quantity",
+          "type": "INTEGER",
+          "description": "下单件数。不把商品包装说明拆成单件后再计数。",
+          "alias": "购买数量",
+          "aiName": "订单明细购买数量",
+          "enumMap": "",
+          "example": "12,10,5",
+          "unit": "销售单位",
+          "semanticType": "数量"
+        },
+        {
+          "name": "Discount",
+          "type": "REAL",
+          "description": "折扣比例，0.1 表示打九折，取值 0 到 1。计算折后金额时乘以 1 - Discount。",
+          "alias": "折扣率",
+          "aiName": "订单明细减免比例",
+          "enumMap": "",
+          "example": "0.0,0.15,0.05",
+          "unit": "小数比例（0–1）",
+          "semanticType": "比例"
+        }
+      ]
+    },
+    {
+      "name": "客户",
+      "tableName": "Customers",
+      "database": "main",
+      "description": "客户主数据，包括公司名称及客户所在国家。",
+      "tags": [
+        "Northwind",
+        "示例"
+      ],
+      "timeGranularity": "",
+      "tableScope": "full",
+      "rowGrain": "一行一位客户",
+      "uniqueKey": "CustomerID",
+      "partitionField": "",
+      "timeField": "",
+      "defaultFilter": "",
+      "timezone": "",
+      "usageNotes": "",
+      "fields": [
+        {
+          "name": "CustomerID",
+          "type": "TEXT",
+          "description": "客户编号。",
+          "alias": "客户ID",
+          "aiName": "客户唯一编号",
+          "enumMap": "",
+          "example": "ALFKI,ANATR,ANTON",
+          "unit": "",
+          "semanticType": "标识符"
+        },
+        {
+          "name": "CompanyName",
+          "type": "TEXT",
+          "description": "客户公司名称。",
+          "alias": "客户公司",
+          "aiName": "客户公司名称",
+          "enumMap": "",
+          "example": "Alfreds Futterkiste,Ana Trujillo Emparedados y helados,Antonio Moreno Taquería",
+          "unit": "",
+          "semanticType": "名称"
+        },
+        {
+          "name": "Country",
+          "type": "TEXT",
+          "description": "客户所在国家，不是订单收货国家。",
+          "alias": "客户国家",
+          "aiName": "客户所在国家",
+          "enumMap": "",
+          "example": "Germany,Mexico,UK",
+          "unit": "",
+          "semanticType": "地理维度"
+        },
+        {
+          "name": "ContactName",
+          "type": "TEXT",
+          "description": "客户公司的联系人姓名，不作为客户唯一键。",
+          "alias": "联系人",
+          "aiName": "客户公司联系人姓名",
+          "enumMap": "",
+          "example": "Maria Anders,Ana Trujillo,Antonio Moreno",
+          "unit": "",
+          "semanticType": "名称"
+        },
+        {
+          "name": "ContactTitle",
+          "type": "TEXT",
+          "description": "联系人在客户公司担任的职务，不是本公司员工职位。",
+          "alias": "联系人职务",
+          "aiName": "客户公司联系人职务",
+          "enumMap": "",
+          "example": "Sales Representative,Owner,Order Administrator",
+          "unit": "",
+          "semanticType": "类别"
+        },
+        {
+          "name": "Address",
+          "type": "TEXT",
+          "description": "客户主数据中的街道地址，不等同于订单的实际收货地址。",
+          "alias": "客户地址",
+          "aiName": "客户街道地址",
+          "enumMap": "",
+          "example": "Obere Str. 57,Avda. de la Constitución 2222,Mataderos  2312",
+          "unit": "",
+          "semanticType": "地址"
+        },
+        {
+          "name": "City",
+          "type": "TEXT",
+          "description": "客户所在城市；跨国分组建议同时使用 Country。",
+          "alias": "客户城市",
+          "aiName": "客户所在城市",
+          "enumMap": "",
+          "example": "Berlin,México D.F.,London",
+          "unit": "",
+          "semanticType": "地理维度"
+        },
+        {
+          "name": "Region",
+          "type": "TEXT",
+          "description": "源数据中的客户区域标签，可能是大区而非统一行政层级。",
+          "alias": "客户区域",
+          "aiName": "客户所在区域标签",
+          "enumMap": "",
+          "example": "Western Europe,Central America,British Isles",
+          "unit": "",
+          "semanticType": "地理维度"
+        },
+        {
+          "name": "PostalCode",
+          "type": "TEXT",
+          "description": "客户主数据邮编，按文本使用以保留前导零。",
+          "alias": "客户邮编",
+          "aiName": "客户邮政编码",
+          "enumMap": "",
+          "example": "12209,05021,05023",
+          "unit": "",
+          "semanticType": "地理编码"
+        },
+        {
+          "name": "Phone",
+          "type": "TEXT",
+          "description": "客户联系电话；按文本存储，不作为客户唯一键，汇总分析一般无需输出。",
+          "alias": "客户电话",
+          "aiName": "客户联系电话",
+          "enumMap": "",
+          "example": "030-0074321,(5) 555-4729,(5) 555-3932",
+          "unit": "",
+          "semanticType": "联系方式"
+        },
+        {
+          "name": "Fax",
+          "type": "TEXT",
+          "description": "客户传真号码；按文本存储，可能为空。",
+          "alias": "客户传真",
+          "aiName": "客户传真号码",
+          "enumMap": "",
+          "example": "030-0076545,(5) 555-3745,(171) 555-6750",
+          "unit": "",
+          "semanticType": "联系方式"
+        }
+      ]
+    },
+    {
+      "name": "商品",
+      "tableName": "Products",
+      "database": "main",
+      "description": "商品目录；目录单价不用于回算历史交易。",
+      "tags": [
+        "Northwind",
+        "示例"
+      ],
+      "timeGranularity": "",
+      "tableScope": "full",
+      "rowGrain": "一行一个商品",
+      "uniqueKey": "ProductID",
+      "partitionField": "",
+      "timeField": "",
+      "defaultFilter": "",
+      "timezone": "",
+      "usageNotes": "",
+      "fields": [
+        {
+          "name": "ProductID",
+          "type": "INTEGER",
+          "description": "商品编号。",
+          "alias": "商品ID",
+          "aiName": "商品唯一编号",
+          "enumMap": "",
+          "example": "1,2,3",
+          "unit": "",
+          "semanticType": "标识符"
+        },
+        {
+          "name": "ProductName",
+          "type": "TEXT",
+          "description": "商品名称。",
+          "alias": "商品名",
+          "aiName": "商品目录名称",
+          "enumMap": "",
+          "example": "Chai,Chang,Aniseed Syrup",
+          "unit": "",
+          "semanticType": "名称"
+        },
+        {
+          "name": "UnitPrice",
+          "type": "NUMERIC",
+          "description": "目录单价；历史销售应使用订单明细的成交单价。",
+          "alias": "目录单价",
+          "aiName": "商品目录单价",
+          "enumMap": "",
+          "example": "18,19,10",
+          "unit": "原数据货币单位/销售单位",
+          "semanticType": "金额"
+        },
+        {
+          "name": "SupplierID",
+          "type": "INTEGER",
+          "description": "供应商编号，关联 Suppliers.SupplierID。",
+          "alias": "供应商ID",
+          "aiName": "商品供应商编号",
+          "enumMap": "",
+          "example": "1",
+          "unit": "",
+          "semanticType": "标识符"
+        },
+        {
+          "name": "CategoryID",
+          "type": "INTEGER",
+          "description": "商品类别编号，关联 Categories.CategoryID。",
+          "alias": "品类ID",
+          "aiName": "商品类别编号",
+          "enumMap": "",
+          "example": "1,2",
+          "unit": "",
+          "semanticType": "标识符"
+        },
+        {
+          "name": "QuantityPerUnit",
+          "type": "TEXT",
+          "description": "销售单位的包装规格说明，混有数量、容积等信息，不可直接当数字汇总。",
+          "alias": "包装规格",
+          "aiName": "每销售单位的包装规格",
+          "enumMap": "",
+          "example": "10 boxes x 20 bags,24 - 12 oz bottles,12 - 550 ml bottles",
+          "unit": "",
+          "semanticType": "规格"
+        },
+        {
+          "name": "UnitsInStock",
+          "type": "INTEGER",
+          "description": "商品目录记录的在库数量；没有快照日期，不能用于推断历史库存。",
+          "alias": "在库数量",
+          "aiName": "商品在库数量",
+          "enumMap": "",
+          "example": "39,17,13",
+          "unit": "销售单位",
+          "semanticType": "数量"
+        },
+        {
+          "name": "UnitsOnOrder",
+          "type": "INTEGER",
+          "description": "已订购但尚未入库的采购数量，不是客户订单购买数量。",
+          "alias": "采购在途量",
+          "aiName": "商品已订购未入库数量",
+          "enumMap": "",
+          "example": "0,40,70",
+          "unit": "销售单位",
+          "semanticType": "数量"
+        },
+        {
+          "name": "ReorderLevel",
+          "type": "INTEGER",
+          "description": "补货参考阈值，不是库存数量。",
+          "alias": "补货点",
+          "aiName": "商品补货阈值",
+          "enumMap": "",
+          "example": "10,25",
+          "unit": "销售单位",
+          "semanticType": "数量"
+        },
+        {
+          "name": "Discontinued",
+          "type": "TEXT",
+          "description": "商品是否停供，库中以文本编码保存。历史销售分析不应因当前停供状态而丢弃旧订单。",
+          "alias": "停供标识",
+          "aiName": "商品停供状态",
+          "enumMap": "0-未停供，1-已停供",
+          "example": "0,1",
+          "unit": "",
+          "semanticType": "枚举"
+        }
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "name": "折后商品销售额",
+      "definition": "订单明细按成交单价乘以件数，再扣除行折扣后求和；不含运费，数据未提供税费或币种字段。",
+      "expression": "SUM(UnitPrice * Quantity * (1 - Discount))",
+      "filter": "",
+      "timeField": "",
+      "unit": "",
+      "aggregationNote": "按日期统计时，关联 Orders 并使用 OrderDate；最终展示时再四舍五入。",
+      "status": "draft",
+      "aliases": [
+        "折后销售额"
+      ],
+      "table": "Order Details"
+    },
+    {
+      "name": "订单量",
+      "definition": "按不同订单编号计数。",
+      "expression": "COUNT(DISTINCT OrderID)",
+      "filter": "",
+      "timeField": "OrderDate",
+      "unit": "单",
+      "aggregationNote": "",
+      "status": "draft",
+      "aliases": [
+        "订单数"
+      ],
+      "table": "Orders"
+    }
+  ],
+  "relationships": [
+    {
+      "name": "Orders → Customers",
+      "fromField": "CustomerID",
+      "toField": "CustomerID",
+      "condition": "",
+      "risk": "保留未匹配客户的订单，可使用 LEFT JOIN。",
+      "joinType": "LEFT",
+      "cardinality": "N:1",
+      "fromTable": "Orders",
+      "toTable": "Customers"
+    },
+    {
+      "name": "Order Details → Orders",
+      "fromField": "OrderID",
+      "toField": "OrderID",
+      "condition": "",
+      "risk": "从订单头反向关联明细时会扩行；订单量应按订单编号去重。",
+      "joinType": "LEFT",
+      "cardinality": "N:1",
+      "fromTable": "Order Details",
+      "toTable": "Orders"
+    },
+    {
+      "name": "Order Details → Products",
+      "fromField": "ProductID",
+      "toField": "ProductID",
+      "condition": "",
+      "risk": "销售额应使用明细的成交单价，不使用商品目录单价。",
+      "joinType": "LEFT",
+      "cardinality": "N:1",
+      "fromTable": "Order Details",
+      "toTable": "Products"
+    }
+  ],
+  "analysisRules": [
+    {
+      "description": "销售日期与明细粒度",
+      "content": "默认按 Orders.OrderDate 统计下单时间。关联订单明细后，订单量要去重。示例订单覆盖 2012-07-10 到 2023-10-28；2023 年 10 月仅有部分日期，11–12 月无数据。",
+      "scope": "all"
+    },
+    {
+      "description": "金额、发货时间与地理维度的使用边界",
+      "content": "折后商品销售额用订单明细的成交单价 × 数量 × (1 − 折扣比例)，不计运费；未提供税费、币种和退款字段，不解读为实收或利润。运费在订单头上按 OrderID 计一次，不要在明细扩行后直接求和。默认按 OrderDate 统计；发货分析单独用 ShippedDate，空值按发货日期未知处理。客户所在地用 Customers.Country，收货目的地用 Orders.ShipCountry。商品库存与停供状态没有快照日期，不能解释历史订单发生时的状态。",
+      "scope": "all"
+    }
+  ],
+  "sqlTemplates": [
+    {
+      "name": "按月汇总折后商品销售额",
+      "description": "",
+      "question": "2023 年各月的折后商品销售额是多少？",
+      "approach": "按订单编号关联明细，以订单头的下单日期筛选，再按月份聚合。",
+      "caveats": "示例订单覆盖 2012-07-10 到 2023-10-28；2023 年 10 月仅有部分日期，11–12 月无数据。",
+      "status": "draft",
+      "code": "SELECT strftime('%Y-%m', o.OrderDate) AS order_month,\n       ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS net_sales\nFROM \"Order Details\" AS d\nJOIN Orders AS o ON o.OrderID = d.OrderID\nWHERE o.OrderDate >= '2023-01-01' AND o.OrderDate < '2024-01-01'\nGROUP BY order_month\nORDER BY order_month",
+      "scope": "all",
+      "metrics": [
+        "折后商品销售额"
+      ]
+    }
+  ],
+  "recommendedQuestions": [
+    {
+      "description": "查看 2023 年月度销售额",
+      "prompt": "2023 年各月的折后商品销售额是多少？"
+    }
+  ]
+}

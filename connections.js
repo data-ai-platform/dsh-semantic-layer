@@ -4,9 +4,9 @@
  * `semantic-layer/<connectionId>`. HTTP routes, agent tools and the SQL
  * console all call this one service.
  */
-import { SemanticError } from './store.js'
+import { SemanticError, CLOUD_IDENTITY_KINDS, WAREHOUSE_KINDS, isImportableColumnName } from './store.js'
 import { guardReadOnlySql, QueryRejectedError } from './sql-guard.js'
-import { DatabaseError, executeSql, listDatabaseTables, testDatabaseConnection } from './db-connections.js'
+import { DatabaseError, executeSql, listDatabaseColumns, listDatabaseTables, sampleDatabaseColumnExamples, testDatabaseConnection } from './db-connections.js'
 
 export const CREDENTIAL_SCOPE = 'semantic-layer'
 export const SECRET_KIND = 'api-key'
@@ -71,6 +71,9 @@ export function createConnectionService({ store, credentials, baseDir, timeouts 
   async function createConnection(input) {
     if (input === null || typeof input !== 'object' || Array.isArray(input)) throw new SemanticError('INVALID_INPUT', '连接配置必须是对象')
     const { password, hasPassword: _ignored, ...metadata } = input
+    if (CLOUD_IDENTITY_KINDS.includes(metadata.kind) && password !== undefined) throw new SemanticError('INVALID_INPUT', '此云服务使用宿主运行环境的云身份，不接收密码或访问密钥')
+    if (['motherduck', ...WAREHOUSE_KINDS].includes(metadata.kind) && (typeof password !== 'string' || !password.trim())) throw new SemanticError('INVALID_INPUT', '需要只读访问令牌')
+    if (metadata.kind === 'mssql' && (typeof password !== 'string' || !password || password.length > 128 || password.includes('\0'))) throw new SemanticError('INVALID_INPUT', 'SQL Server 需要有效的 SQL 登录密码（最多 128 个字符）')
     if (password !== undefined && password !== null && typeof password !== 'string') throw new SemanticError('INVALID_INPUT', '数据库密码必须是文本')
     if (typeof password === 'string' && password !== '' && !hasCredentials) throw new SemanticError('NO_CREDENTIALS', '当前 DSH 未提供凭证服务，无法保存数据库密码')
     const created = await store.createConnection(metadata)
@@ -92,10 +95,17 @@ export function createConnectionService({ store, credentials, baseDir, timeouts 
   async function updateConnection(connectionId, patch) {
     if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) throw new SemanticError('INVALID_INPUT', '连接修改必须是对象')
     const { password, hasPassword: _ignored, ...metadata } = patch
+    const current = await store.getConnection(connectionId)
+    if (CLOUD_IDENTITY_KINDS.includes(current.kind) && password !== undefined) throw new SemanticError('INVALID_INPUT', '此云服务使用宿主运行环境的云身份，不接收密码或访问密钥')
     if (password !== undefined && password !== null && typeof password !== 'string') throw new SemanticError('INVALID_INPUT', '数据库密码必须是文本')
     if (typeof password === 'string' && password.length > 2048) throw new SemanticError('INVALID_INPUT', '数据库密码不能超过 2048 个字符')
     if (typeof password === 'string' && password !== '' && !hasCredentials) throw new SemanticError('NO_CREDENTIALS', '当前 DSH 未提供凭证服务，无法保存数据库密码')
-    await store.getConnection(connectionId)
+    if (['motherduck', ...WAREHOUSE_KINDS].includes(current.kind) && (password === undefined ? !(await readPassword(connectionId)) : typeof password !== 'string' || !password.trim())) {
+      throw new SemanticError('INVALID_INPUT', '需要只读访问令牌')
+    }
+    if (current.kind === 'mssql' && password !== undefined && (typeof password !== 'string' || !password || password.length > 128 || password.includes('\0'))) {
+      throw new SemanticError('INVALID_INPUT', 'SQL Server 需要有效的 SQL 登录密码（最多 128 个字符）')
+    }
     const updated = await store.updateConnection(connectionId, metadata)
     if (password !== undefined) {
       let present
@@ -120,7 +130,7 @@ export function createConnectionService({ store, credentials, baseDir, timeouts 
 
   async function testConnection(connectionId) {
     const connection = await store.getConnection(connectionId)
-    const password = await readPassword(connectionId)
+    const password = CLOUD_IDENTITY_KINDS.includes(connection.kind) ? undefined : await readPassword(connectionId)
     const result = await testDatabaseConnection(connection, password, { baseDir, ...timeouts })
     const updated = await store.recordConnectionTest(connectionId, result.ok ? 'ok' : 'error', result.message)
     return { result, connection: publicConnection(updated, Boolean(password)) }
@@ -137,7 +147,7 @@ export function createConnectionService({ store, credentials, baseDir, timeouts 
     }
     let guarded
     try {
-      guarded = guardReadOnlySql(sql, { maxRows: limit, dialect: connection.kind === 'postgres' ? 'postgres' : connection.kind === 'mysql' ? 'mysql' : 'sqlite' })
+      guarded = guardReadOnlySql(sql, { maxRows: limit, dialect: connection.kind })
     } catch (error) {
       if (error instanceof QueryRejectedError) {
         const mapped = new SemanticError('QUERY_REJECTED', '只允许执行单条只读 SELECT 查询')
@@ -146,17 +156,17 @@ export function createConnectionService({ store, credentials, baseDir, timeouts 
       }
       throw error
     }
-    const password = await readPassword(connection.id)
+    const password = CLOUD_IDENTITY_KINDS.includes(connection.kind) ? undefined : await readPassword(connection.id)
     const started = Date.now()
     let result
     try {
-      result = await executeSql(connection, password, guarded.wrapped, { baseDir, ...timeouts })
+      result = await executeSql(connection, password, guarded.wrapped, { baseDir, ...timeouts, maxRows: limit + 1 })
     } catch (error) {
       throw fromDatabaseError(error)
     }
     const durationMs = Date.now() - started
-    const truncated = result.rows.length > limit
-    const rows = truncated ? result.rows.slice(0, limit) : result.rows
+    const truncated = result.truncated === true || result.rows.length > limit
+    const rows = result.rows.slice(0, limit)
     return {
       connection: { id: connection.id, name: connection.name, kind: connection.kind, database: connection.database },
       columns: result.columns,
@@ -172,7 +182,7 @@ export function createConnectionService({ store, credentials, baseDir, timeouts 
   async function listTables(connectionId) {
     if (typeof connectionId !== 'string' || connectionId.trim() === '') throw new SemanticError('INVALID_INPUT', '需要数据库连接 id')
     const connection = await store.getConnection(connectionId.trim())
-    const password = await readPassword(connection.id)
+    const password = CLOUD_IDENTITY_KINDS.includes(connection.kind) ? undefined : await readPassword(connection.id)
     let tables
     try {
       tables = await listDatabaseTables(connection, password, { baseDir, ...timeouts })
@@ -186,7 +196,50 @@ export function createConnectionService({ store, credentials, baseDir, timeouts 
     }
   }
 
-  return { listConnections, getConnection, createConnection, updateConnection, deleteConnection, testConnection, executeQuery, listTables, readPassword }
+  async function readTableColumns(libId, tableId, sampleExamples = false) {
+    const source = await store.getTableSource(libId, tableId, { includeExampleNames: sampleExamples })
+    const { connection } = source
+    const password = connection.kind === 'sqlite' || CLOUD_IDENTITY_KINDS.includes(connection.kind) ? undefined : await readPassword(connection.id)
+    let columns
+    try {
+      columns = await listDatabaseColumns(connection, password, source, { baseDir, ...timeouts, forSampling: sampleExamples })
+    } catch (error) {
+      throw fromDatabaseError(error)
+    }
+    if (columns.length === 0) throw new SemanticError('NOT_FOUND', '没有找到可读取的物理字段，请检查表名和数据库权限')
+    return { source, password, columns }
+  }
+
+  async function listTableColumns(libId, tableId) {
+    const { columns } = await readTableColumns(libId, tableId)
+    return { columns }
+  }
+
+  async function syncTableColumns(libId, tableId, { sampleExamples = false } = {}) {
+    const { source, password, columns } = await readTableColumns(libId, tableId, sampleExamples)
+    let examples
+    if (sampleExamples) {
+      const alreadyPresent = new Set(source.fieldsWithExamples)
+      const seen = new Set()
+      const candidates = columns.filter(({ name }) => {
+        const key = name.toLowerCase()
+        if (!isImportableColumnName(name) || seen.has(key)) return false
+        seen.add(key)
+        return !alreadyPresent.has(key)
+      })
+      try {
+        examples = await sampleDatabaseColumnExamples(source.connection, password, source, candidates, { baseDir, ...timeouts })
+      } catch (error) {
+        throw fromDatabaseError(error)
+      }
+    }
+    if (source.connection.kind !== 'sqlite' && !CLOUD_IDENTITY_KINDS.includes(source.connection.kind) && await readPassword(source.connection.id) !== password) {
+      throw new SemanticError('SOURCE_CHANGED', '数据库连接凭证已更改，请重新读取字段')
+    }
+    return store.appendTableColumns(libId, tableId, source, columns, examples)
+  }
+
+  return { listConnections, getConnection, createConnection, updateConnection, deleteConnection, testConnection, executeQuery, listTables, listTableColumns, syncTableColumns, readPassword }
 }
 
 export { publicConnection }

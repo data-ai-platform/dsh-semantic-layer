@@ -8,6 +8,7 @@ import { createSemanticApiHandler } from './http.js'
 import { createConnectionService } from './connections.js'
 import { createBindingStore } from './bindings.js'
 import { buildSessionSemanticContext, SESSION_CONTEXT_NAME } from './semantic-context.js'
+import { NORTHWIND_EXAMPLE_KEY, populateNorthwind } from './northwind.js'
 
 export const name = 'semantic-layer'
 
@@ -24,7 +25,13 @@ function resolveDataDir(config) {
 
 export function apply(ctx, config = {}) {
   const dataDir = resolveDataDir(config)
-  const store = createStore(join(dataDir, 'knowledge.json'))
+  const store = createStore(join(dataDir, 'knowledge.json'), {
+    example: {
+      key: NORTHWIND_EXAMPLE_KEY,
+      populate: store => populateNorthwind(store, dataDir),
+      onError: error => ctx.logger?.warn?.('semantic-layer: Northwind example initialization failed', error),
+    },
+  })
   // Resolve the credential service per operation: it may mount after this plugin.
   const credentials = {
     readRecord(key) {
@@ -50,8 +57,8 @@ export function apply(ctx, config = {}) {
   // connections before it decides whether to write SQL.
   ctx.inject(['systemPrompt'], (promptCtx) => {
     promptCtx.effect(() => promptCtx.on('system-prompt/assemble', async (assembly, context, next) => {
-      const agent = context?.agent
-      const sessionId = agent?.session?.id
+      // Current AssembleContext supplies session directly; retain legacy callers.
+      const sessionId = context?.session?.id ?? context?.agent?.session?.id
       if (typeof sessionId !== 'string') return next()
       const result = await next()
       try {

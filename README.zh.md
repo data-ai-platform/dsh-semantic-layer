@@ -2,20 +2,25 @@
 
 [English](README.md) | **中文**
 
-在 DeepSeek Harness 的左侧导航增加一个全局 **语义层** 入口。它把业务语义沉淀和只读 SQL 数据分析连成一个闭环：
+为 DeepSeek Harness（DSH）的 Agent 提供可复用的业务口径。把数据表、指标、关联关系与分析规则整理成语义库；在对话中选库后，Agent 可按问题检索定义，再通过已关联的数据库执行只读查询。
 
-1. 在「数据库连接」中配置 MySQL / PostgreSQL / SQLite 连接（密码存入 DSH 凭证服务）。
-2. 在「语义库」中记录业务描述、数据表、字段口径、别名和示例值，并把数据表关联到数据库连接。
-3. 在语义库的「SQL 查询」控制台里编写只读 SQL，或者让 Agent 使用 `semantic_get_library` + `semantic_query` 做数据分析。
+- **零配置上手：** 内置离线 Northwind 示例，无需数据库账号。
+- **连接自己的数据：** 提供 19 种连接选项，包括 SQLite 和主要云数仓。支持范围和实测状态见下文。
+- **本地管理：** 知识保存在本机，密码和令牌由 DSH 凭证服务保存；选中的语义、检索及查询结果可能进入模型上下文。
 
-语义库只保留「我的」一种模式；旧数据文件仍可读取，新界面只展示 `user` 语义库。
+## 试用自带的 Northwind 示例
+
+插件首次启用时，会自动复制离线 SQLite 数据库，在「我的」中创建「Northwind 示例语义库」，并关联专用的只读连接。无需下载数据、填写凭证或手动配置。随包模板包含订单、订单明细、客户和商品四张表的 40 个已标注字段，以及表关联、草稿指标、分析规则、SQL 案例和推荐问题。在对话输入框中选中该库后，可以问：**2023 年各月的折后商品销售额是多少？** 示例中 10 月数据不完整，11–12 月没有数据。
+
+数据库副本存放在插件数据目录下的 `examples/northwind-v1.db`，默认数据目录为 `$DSH_HOME/semantic-layer`。每个数据目录只初始化一次；重启或升级不会重置编辑，也不会重新创建已删除的示例库。
 
 ## 在对话框里选择语义库（会话上下文注入）
 
 打开任意对话，输入框工具行左侧会出现一个带层叠图标的语义库选择器（在 Agent 预设控件之后）：
 
 - 默认显示「不使用语义库」，此时不会注入任何语义层内容，行为与之前完全一致。
-- 选择某个语义库后，选择立即保存到当前会话（`$DSH_HOME/semantic-layer/bindings.json`，key 为 Session id）。之后该会话的**每一次模型请求**都会通过 DSH 的 `system-prompt/assemble` 重新读取该语义库的**最新**内容并作为运行时上下文注入，包括：语义库名称与简介、全部数据表（表名/库名/描述/标签）、全部字段（类型/业务含义/别名/示例值）、已关联的数据库连接，以及「先读语义口径、用 `semantic_query` 只读查询、缺信息要说明不要臆造」的分析指引。
+- 选择会保存到当前会话（`$DSH_HOME/semantic-layer/bindings.json`，按 Session id）。每次组装提示时重新读取该库，注入精简索引而非整份导出。全库规则、指标、关系、表和连接各有独立预算；大表不会挤掉全库规则。连接只给名称、ID、类型；不自动附带主机、用户名、文件路径或字段示例。手写的描述、规则、记忆和短文档仍可能进入模型上下文，请勿写入敏感信息。
+- 对具体问题，Agent 可按需调用 `semantic_search`。检索在本地匹配名称、别名、字段、标签及知识文本，按相关性和验证状态排序，补充有关联证据的一跳关系、来源表、相关字段与适用规则。它不是向量检索，不访问数据库，不推断不存在的关联。出现歧义、截断或信息缺失时，使用 `semantic_get_library` 核对完整定义，仍有冲突应询问用户。
 - 在输入框切回「不使用语义库」会立即清除绑定，下一次模型请求不再注入。修改语义库或字段后不需要重新选择，下一次请求自动拿到最新内容。删除语义库会自动清除所有指向它的会话绑定。
 - 选择器在获得焦点时会刷新可选的语义库和当前绑定；它不修改语义库内容，也不把选择写入 Session 事件日志。
 - 注入内容作为参考数据包裹在「语义库内容开始/结束」之间，并明确标注为用户录入的语义参考、不是指令。
@@ -26,16 +31,51 @@
 
 ### 语义库
 
-- 左侧只保留语义库列表，支持按名称、简介、表名、库名、描述、标签、字段、别名搜索，搜索框右侧 `+` 新建语义库。
-- 顶部栏显示当前语义库名称。右上角 `+ 新建` 新建语义库；`+ 数据库连接` 用于添加或管理数据库连接；`SQL 查询` 打开当前语义库的只读查询控制台；气泡按钮复制 Markdown 对话上下文；铅笔编辑语义库；链条复制语义库引用；`⋯` 菜单可导出 Markdown / JSON、复制语义库 ID、删除语义库。
+- 展开左侧语义库即可查看「数据表」与「知识」。库首页只显示简介和数据表；「知识」下的第一个入口为「指标」。
+- 右上角 `+ 添加` 用于添加数据表、指标、分析规则、分析案例、业务文档和数据库连接；创建语义库请使用左侧 `+`，知识子页面从左侧「知识」目录打开。`⋯` 菜单保留语义库操作及连接管理。
 - 语义库描述可折叠，铅笔进入行内编辑，支持 `Esc` 取消和 `Ctrl/⌘ + Enter` 保存。
 - 数据表列表的列为「名称、表名、库名、描述、标签」。标签列显示关联的数据库连接（如果有）、用户标签、自动计算的 `N 个字段` 和 `x.x 分`。点击一行进入数据表详情。
-- 数据表详情可编辑名称、表名、库名、描述、标签和**数据库连接**；添加、编辑、删除字段。详情页顶部显示当前关联的连接，并可一键进入该语义库的 SQL 查询。
+- 添加表分为「选择来源 → 标注表知识 → 确认保存」三步。表级标注包含时间粒度及表范围（增量、全量、快照），字段级标注包含 AI 字段名和枚举值翻译。质量分衡量标注完整度，不代表口径正确性。
+- 在表详情可将数据表移动或复制到另一语义库。移动会带走该表专属的规则和案例；若案例关联了指标，先解除关联再移动。复制只复制表和字段标注。若有规则或案例引用该表，需先取消引用才可删除。
 - 在添加/编辑数据表弹窗中，选择数据库连接后会拉取该连接下的数据表和视图（最多 2000 张），并提供「从连接选择表」下拉框。选中后会自动填入物理表名、库名（PostgreSQL 非 `public` schema 会带 schema 前缀）；如果名称仍为空，会用表注释作为展示名称，所有字段仍可手动修改。拉取失败会在表单内显示错误和重试按钮，不影响手动填写。
+
+### 指标与关联关系
+
+1. 先在语义库首页添加表。用「数据粒度与使用约束」区分一行代表什么、唯一键、业务时间、分区字段、默认过滤、时区和适用场景。字段可以记录单位和语义类型，例如物理字段 `amount_cent` 的单位是分，语义类型为金额。
+2. 在「指标」维护名称、来源表、业务定义、计算表达式、别名、过滤条件、时间字段、单位和聚合限制。例如「周期活跃人数」的别名是「活跃用户数」，表达式为 `COUNT(DISTINCT uid)`，聚合限制是「跨日重新去重，不能直接累加 DAU」。默认是草稿；已验证表示人工确认，不代表系统校验过数据。已废弃指标不应作为默认口径。
+3. 在「关联关系」选择同库两张不同的表和已登记的字段，按来源到目标填写 `1:1`、`1:N`、`N:1` 或 `N:N`，建议的 `LEFT` / `INNER` 关联方式、附加条件和风险。每端一个主关联字段；复合条件可作文字补充。不要直接跨连接 JOIN。
+4. 例如提问「按获客渠道统计最近七天的活跃用户数」，检查检索结果中的去重粒度、有效用户过滤条件和渠道表的唯一性，再决定如何查询。定义、过滤条件和 JOIN 建议只是参考，不会自动执行、重写 SQL 或验证真实基数。
+
+被指标或关系引用的表不可直接移动或删除；复制表不会复制这些库级对象。修改、删除被引用的字段前先解除引用。自由文本中的列名检查是保守的标识符匹配，不是完整的 SQL 解析。旧版库文件可直接读取，缺少的新属性按空值处理。
+
+### 知识
+
+- 表详情可维护当前表两端的「关联关系」与「关联指标」，`⋯` 中保留「全部关联关系」。
+- **分析规则**和**分析案例**可应用于整库或指定数据表。分析案例保存业务问题、思路、关联指标、参考 SQL、注意事项和验证状态；指标是计算口径，案例是查询参考。可只读查看案例及参考 SQL。旧 SQL 模板保留原 ID 和内容，默认显示为草稿；原 API 路径和工具名保持兼容。
+- **我的库记忆**可记录使用该库时的分析偏好。**文档**支持粘贴文本和导入本地 UTF-8 文本文件；本版不支持解析二进制 Office 文件、PDF 或图片。
+- **推荐问题**每库最多五条，可复制内容。`#{建议修改内容}` 仅标记提示词中建议替换的部分，不会被作为代码执行。
+- 自动上下文连同指引最多 6,500 字符，检索返回的结构化内容另设 24,000 字符预算；超长表达式与约束整项省略，见 `omittedFields`。完整读取与手动导出不受这些上限影响，可能包含字段示例。
+- 不包含参考平台的团队协作、知识花园、关联资产、机器人及外部嵌入。
 
 ### 数据库连接
 
-- 数据库连接不再占用左侧页签。点击右上角 `+ 数据库连接`：没有任何连接时直接打开新建表单；已有连接时打开连接管理窗口，列出连接卡片（名称、类型、状态、地址、用户、是否已保存密码、上次测试时间），并提供 `添加数据库连接`、测试、编辑、删除。取消或保存新建/编辑后回到管理窗口，删除确认后也回到管理窗口。
+- **BigQuery**：填写 `PROJECT/DATASET` 和数据位置（如 `US`、`EU` 或区域）。DSH 宿主使用 Google 应用默认凭证（ADC）；为其授予受限的查询任务与数据读取权限。配置的项目承担查询费用，单次查询计费扫描量上限为 1 GiB，并非总预算。字段同步不采样。
+- **Amazon Athena**：填写 `CATALOG/DATABASE`、AWS 区域和工作组。DSH 宿主使用 AWS 凭证链。工作组必须启用引擎 v3、强制工作组配置、开启托管结果或由管理员配置 S3 输出。请限制查询、元数据和数据读取权限，并在工作组设置扫描限额。测试连接也会提交查询，可能产生费用或结果文件。字段同步不采样。两个连接均不在插件保存云密钥，尚未联调真实实例。
+
+- Snowflake 使用官方账号主机、`DATABASE/SCHEMA`、仓库名称、可选角色和绑定只读角色的程序化访问令牌（PAT）。Databricks 使用官方工作区主机、`catalog/schema`、16 位十六进制 SQL 仓库 ID 和只读令牌，仅支持 Unity Catalog 元数据和直接返回的结果。两者均强制验证 HTTPS，凭证由 DSH 保存，字段同步不采样。尚未连接真实实例验证。
+
+- SQL Server 使用 TDS（默认 `1433`），需填写主机、数据库、SQL Server 用户名和密码，强制验证 TLS 证书。暂不支持 Windows 集成认证。只读权限由 SQL Server 账号授权，Agent 查询使用 T-SQL，驱动限制返回行数但不限制服务器扫描量；字段同步不采样。目前通过模拟 TDS 测试，尚未连接真实实例。
+
+- MotherDuck 使用[官方区域 PostgreSQL 协议端点](https://motherduck.com/docs/sql-reference/postgres-endpoint/)，验证 TLS，固定端口 `5432`、用户 `postgres`，需填写具体数据库名（不是 `md:`）和只读令牌。只附加指定数据库，查询使用 DuckDB SQL，字段同步不采样。客户端超时不等于服务端已取消；尚未连接真实实例验证。
+
+- Trino、PrestoDB、Starburst 使用协调器的 HTTPS 直连协议（默认 `443`），填写主机、账号和 `catalog/schema`，密码按集群认证配置填写。本版仅支持直接 JSON 结果，不支持 spooling、OAuth 或 Kerberos。请使用服务器授予的只读账号、受限的 catalog 与资源组。字段同步不采样。尚未连接真实实例验证。
+
+- ClickHouse 使用已验证的 HTTPS 接口（默认端口 `8443`），需要主机、端口、数据库、用户名和密码。使用限制到目标表的只读账户，且服务端应限制查询时间、扫描量和资源。字段同步只读取结构，不采样。已验证模拟 HTTP 协议与插件整合，尚未连接真实实例。
+
+- 连接模板支持 MariaDB / StarRocks（MySQL 协议）、Amazon Redshift / AlloyDB（PostgreSQL 协议），以及 Cloud SQL / Amazon RDS 的 MySQL 和 PostgreSQL 直连。保留原有 MySQL、PostgreSQL 和 SQLite。当前不包含云厂商代理、IAM 登录、其他引擎版本或自定义证书上传；网络和证书必须满足所选端点的要求。
+- 云模板默认开启 TLS 并验证服务器证书，不要为绕过证书问题关闭 TLS。StarRocks 使用独立的只读数据库账户和最小权限授权；不能把 SQL 过滤当成数据库权限。新增模板的配置和兼容逻辑已做自动化测试，尚未在各云服务真实实例上联调。
+
+- 通过「添加 → 添加数据库连接」直接打开创建表单；通过「⋯ → 数据库连接」管理已有连接，测试、编辑或删除连接。
 - 新建连接表单支持：
   - **MySQL**（默认端口 3306）：主机、端口、用户名、密码、数据库名、TLS 开关；
   - **PostgreSQL**（默认端口 5432）：同上；
@@ -45,27 +85,12 @@
 - 密码通过 DSH 的 `ctx.credentials` 记录存储在 `$DSH_HOME/.credentials.yaml`，以 `semantic-layer/<connectionId>` 为 key。`knowledge.json` 只保存 `hasPassword` 布尔值，不保存密码；列表和详情接口也从不返回密码。
 - 可点击连接卡片中「关联表」的标签，直接跳到对应语义库的数据表详情进行编辑。
 
-### SQL 查询控制台
-
-- 从语义库顶部栏或数据表详情打开，默认选中当前语义库第一个关联的连接（否则第一个可用连接）。
-- 选择连接、填写返回上限（1–500，默认 100），输入单条只读 SQL；`Ctrl/⌘ + Enter` 或「执行查询」运行。
-- 若当前语义库在该连接上有关联的数据表，编辑器下方会出现「生成查询模板：表名」按钮，点击填入 `SELECT * FROM <表名> LIMIT 100` 模板（表名使用数据表中登记的物理表名；如数据库需要 schema 前缀，请在表名中登记或手动修改）。
-- 结果以表格展示列名、行数、耗时、是否截断；支持复制 TSV 结果、导出带 BOM 的 CSV（便于 Excel 打开）；清楚显示 `NULL`、二进制和对象 JSON。
-- 只在浏览器同源下请求宿主服务，不连接外部服务。
-
 ## SQL 只读安全
 
-SQL 由 `sql-guard.js` 做第一层检查，数据库驱动的只读模式做第二层：
-
-1. 仅允许单条语句，且必须以 `SELECT` 或 `WITH` 开头。分号只允许出现在末尾（字符串或注释内的分号不影响）。
-2. 去除注释并把字符串字面量视为数据后，拒绝以下关键字（作为独立单词出现）：`INSERT / UPDATE / DELETE / MERGE / REPLACE / CREATE / ALTER / DROP / TRUNCATE / RENAME / GRANT / REVOKE / CALL / EXEC / COPY / LOAD / ATTACH / DETACH / PRAGMA / VACUUM / ANALYZE / SET / RESET / BEGIN / COMMIT / ROLLBACK / LOCK / KILL / SHUTDOWN / USE / OPTIMIZE / INTO / ...`。
-3. 拒绝 MySQL 可执行注释 `/*! ... */`、未闭合的引号、未闭合的块注释、空字符、超长语句（> 50,000 字符）。
-4. 拒绝危险函数：`LOAD_FILE`、`PG_READ_FILE`、`PG_LS_DIR`、`DBLINK`、`LO_IMPORT`、`SLEEP`、`BENCHMARK`、`PG_SLEEP` 等。
-5. 用户语句会被包成 `SELECT * FROM ( <用户 SQL> ) AS sl_query LIMIT N+1`，返回最多 N 行，并用多取的一行判断是否截断。
-6. 连接层：MySQL 连接使用 `SET SESSION TRANSACTION READ ONLY`；PostgreSQL 使用 `BEGIN TRANSACTION READ ONLY` 并在 `finally` 中回滚；SQLite 以 `{ readOnly: true }` 打开并在独立 Worker 中执行（支持超时终止，默认查询超时 15 秒）。MySQL/PostgreSQL 也设置了连接超时和查询超时。
-7. 只读权限的第三层保障是数据库账号本身：**强烈建议为连接配置只读账号**。SQL 门禁是保守的静态检查，不等同于完整的 SQL 语法分析器；不要用高权限账号配置连接。
-
-已知限制：`WITH` 中的 `SELECT` 仍必须是只读；`EXPLAIN` 不是 `SELECT/WITH`，会被拒绝；部分合法函数名如果与禁用列表重名会被保守拒绝（例如 `REPLACE()` 字符串函数）。
+- **数据库权限是安全边界。** 使用仅可读取目标数据的账号、角色或云身份。SQL 门禁是保守的静态检查，不是完整 SQL 解析器，也不能替代数据库授权。
+- 仅接受单条 `SELECT` / `WITH`，检查写操作、危险函数及部分方言特有的外部访问语法。部分本来合法的语句也可能被拒绝。
+- `semantic_query` 默认最多返回 100 行，可设 1–500 行。多数方言使用 `LIMIT` 包装；SQL Server 保留原生 T-SQL，由驱动限制返回行数。返回行数限制不等于扫描量、费用或服务端执行时间上限。
+- 支持只读会话或事务的驱动额外使用相应保护；其他连接依赖服务端账号权限和资源配置。超时和尽力取消不保证服务端已停止。
 
 ## 数据存放位置
 
@@ -73,7 +98,7 @@ SQL 由 `sql-guard.js` 做第一层检查，数据库驱动的只读模式做第
 - 文件格式仍是 `version: 1`，新增可选字段 `connections`；旧文件没有该字段或数据表没有 `connectionId` 时会自动按空值读取。写入串行化、临时文件 + 原子重命名；文件损坏时停止读取并报错，不覆盖原文件。
 - 数据库连接**密码**存放在 DSH 凭证服务（`$DSH_HOME/.credentials.yaml`），key 为 `semantic-layer/conn-xxxxxxxxxxxx`，记录类型为 `api-key`。删除连接或清除密码时会同时删除该凭证。
 - 「我的」是本机唯一模式；数据不同步到 Domery、团队空间或其他机器，也没有多人协作/权限系统。
-- 本插件不自动读取物理表结构；表名、库名和字段仍由用户沉淀。SQL 查询可以直接查询注册连接上的任意只读对象，不仅限于已登记的表（是否可查由数据库账号权限决定）。
+- 表选择器会读取数据表和视图列表。打开表详情不查询数据库。「同步字段」补录缺失字段，不覆盖已有标注；支持采样的连接还可为留空的示例采集最多 3 个值。示例可能随语义库进入对话上下文，敏感表请勿使用此操作。
 
 ## Agent 工具
 
@@ -82,10 +107,16 @@ SQL 由 `sql-guard.js` 做第一层检查，数据库驱动的只读模式做第
 | 工具 | 用途 |
 | --- | --- |
 | `semantic_list_libraries` | 列出或搜索语义库，并附带已配置连接摘要 |
-| `semantic_get_library` | 读取完整 Markdown 语义上下文（含每个数据表的数据库连接） |
+| `semantic_search` | 按 `library`、`query`（1–500 字符）检索；`limit` 为每类上限 1–20，默认 6。留意 `ambiguities`、`truncated` 和 `limitations` |
+| `semantic_get_library` | 补查完整 Markdown 语义上下文，含指标和关联关系 |
+| `semantic_upsert_metric` | 新增需 `library`、`name`、`tableId`、`definition`、`expression`；传指标 `id` 部分更新 |
+| `semantic_upsert_relationship` | 新增需 `library`、`name`、`fromTableId`、`fromField`、`toTableId`、`toField`、`cardinality`；传关系 `id` 部分更新 |
 | `semantic_save_library` | 新建或按 id 更新语义库名称、简介 |
 | `semantic_upsert_table` | 新建或更新数据表语义；`connection` 参数可关联/解除数据库连接 |
 | `semantic_upsert_field` | 新增或更新字段语义 |
+| `semantic_upsert_analysis_rule`、`semantic_upsert_sql_template` | 保存分析规则和分析案例（旧工具名保留） |
+| `semantic_save_memory`、`semantic_upsert_document`、`semantic_upsert_recommended_question` | 维护库记忆、文本文档和推荐问题 |
+| `semantic_move_table` | 将表移动或复制到另一个语义库 |
 | `semantic_list_connections` | 列出数据库连接（不含密码）及最近测试状态 |
 | `semantic_upsert_connection` | 新建或更新数据库连接；`password` 经 DSH 凭证服务保存 |
 | `semantic_test_connection` | 测试连接连通性并记录结果 |
@@ -103,7 +134,7 @@ SQL 由 `sql-guard.js` 做第一层检查，数据库驱动的只读模式做第
 
 ## HTTP 接口
 
-页面通过同源 `/semantic-layer/api` 访问；所有路由要求 DSH 会话认证且仅本机所有者可用，写请求还要求同源和 `application/json`，请求体上限 1 MiB。
+页面通过同源 `/semantic-layer/api` 访问；所有路由要求 DSH 会话认证且仅本机所有者可用，写请求还要求同源和 `application/json`，多数请求体上限为 1 MiB，文档写入使用单独上限。
 
 ```text
 GET    /semantic-layer/api/libraries
@@ -111,6 +142,13 @@ POST   /semantic-layer/api/libraries
 PATCH  /semantic-layer/api/libraries/:libId
 DELETE /semantic-layer/api/libraries/:libId
 GET    /semantic-layer/api/libraries/:libId/export
+
+POST   /semantic-layer/api/libraries/:libId/metrics
+PATCH  /semantic-layer/api/libraries/:libId/metrics/:metricId
+DELETE /semantic-layer/api/libraries/:libId/metrics/:metricId
+POST   /semantic-layer/api/libraries/:libId/relationships
+PATCH  /semantic-layer/api/libraries/:libId/relationships/:relationshipId
+DELETE /semantic-layer/api/libraries/:libId/relationships/:relationshipId
 
 POST   /semantic-layer/api/libraries/:libId/tables
 PATCH  /semantic-layer/api/libraries/:libId/tables/:tableId
@@ -137,13 +175,11 @@ PUT    /semantic-layer/api/sessions/:sessionId/binding   body: { libraryId: stri
 
 错误码：`INVALID_INPUT` 400、`DUPLICATE` 409、`NOT_FOUND` 404、`IN_USE` 409、`QUERY_REJECTED` 400、`QUERY_FAILED` 400（带 `detail`）、`QUERY_TIMEOUT` 504、`DB_UNAVAILABLE` 502、`NO_CREDENTIALS` 503 等。客户端界面只显示本地化的安全摘要和数据库返回的错误细节，不直接展示密码。
 
-## 依赖与安装
+## 安装
 
-- Node 运行时：DSH `0.3.0-rc.3` 内置 Node 24.22，自带 `node:sqlite`（只读查询不要求额外安装 sqlite 驱动）。
-- npm 依赖：`mysql2`（MySQL 驱动）、`pg`（PostgreSQL 驱动）。在当前工作区已执行 `npm install`，`node_modules` 随链接目录直接生效。若把插件目录打包分发，请在目标机器执行 `npm install --omit=dev`。
-- 在 DSH 的 **插件** 页面添加本地插件，指向本目录；或 `plugin_manager` 的 `install_bundle` 传绝对路径。
-- 兼容范围：`engines.dsh: "^0.3.0-rc.3"`。
-- 修改代码后可以通过 `plugin_manager` `set_plugin` 触发 profile 重载；客户端 HMR 会把新 `client.js` 送到已打开的页面，必要时刷新页面。
+1. 克隆仓库，将其保留在固定目录。使用 Node.js 22+（推荐 Node.js 24）执行 `npm ci --omit=dev`。SQLite 使用运行时内置的 `node:sqlite`。
+2. 在 DSH 的「插件」中添加本地插件，指向克隆目录。插件声明的 DSH 兼容范围为 `^0.3.0-rc.3`。
+3. 打开左侧「语义层」。更新依赖或移动插件目录后，如果 DSH 提示需重启，先重启再验证。
 
 ## 开发与测试
 
@@ -151,7 +187,7 @@ PUT    /semantic-layer/api/sessions/:sessionId/binding   body: { libraryId: stri
 npm test        # 等价于 node --test test/*.test.mjs
 ```
 
-测试覆盖：语义库/数据表/字段 CRUD、校验、重复约束、级联删除、质量分、搜索、并发写、损坏文件保护、旧文件兼容、连接元数据校验、密码只存凭证服务、删除连接占用检查、SQL 门禁（写入/DDL/多语句/可执行注释/危险函数/字符串内关键字）、SQLite 真实只读查询与截断、连接服务生命周期、HTTP 鉴权/同源/错误码、9 个 Agent 工具、客户端注册结构（含 `conversation.input.left` 选择器）、字典完整性与主题 token 约束；以及会话绑定存储、HTTP 绑定接口、Markdown 上下文构建与 Host `system-prompt/assemble` 注入测试。
+测试覆盖语义对象读写、引用完整性、旧文件兼容、并发写入、检索与别名歧义、上下文预算、会话绑定和 Host 注入，以及数据库连接、只读 SQL、HTTP API、Agent 工具、双语词典和主题约束。SQLite 集成用例使用临时数据和固定参考 SQL，验证按渠道跨日去重；不等同于真实模型生成 SQL 的准确率测试。
 
 ## 已知限制
 
@@ -159,5 +195,5 @@ npm test        # 等价于 node --test test/*.test.mjs
 - 本插件不会自动发现数据库里的表和字段，也不做 SQL 语义补全；需要用户在界面或对话中沉淀，或由 Agent 手动写入。
 - 质量分是标注完整度，不代表 SQL 是否正确、指标是否被业务认可。
 - SQL 门禁是保守的关键字/函数检查与驱动只读模式组合，不是数据库权限系统；请使用只读数据库账号。
-- MySQL / PostgreSQL 驱动代码在当前环境未能连接真实服务器端到端验证（环境中没有可用的测试实例）；SQLite 已完成真实查询验证；其他数据库驱动依赖标准 `mysql2` / `pg` 行为，首次连接真实数据库时请在界面点「测试连接」确认。
-- 当前环境的浏览器自动化控制不可用，新界面（连接卡片、对话框、SQL 控制台）由静态检查与单元/集成测试验证，未完成人工截图/深色主题视觉验收；请在 DSH 窗口内刷新后确认外观。
+- SQLite 已用本地数据库文件验证。网络连接已进行模拟协议或配置测试，未逐一在厂商真实实例上联调。
+- 当前环境的浏览器自动化控制不可用，新界面（连接卡片和对话框）由静态检查与单元/集成测试验证，未完成人工截图/深色主题视觉验收；请在 DSH 窗口内刷新后确认外观。

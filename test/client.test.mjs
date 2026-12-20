@@ -29,6 +29,7 @@ test('client bundle id matches its package name and requires only the host React
 
 test('client contributes a sidebar entry and a keyed main page using locale-bound text', async () => {
   const { plugin } = loadClient()
+  let active = 'zh'
   assert.deepEqual(plugin.inject, ['slots', 'locale'])
   const dictionaries = {}
   const registrations = []
@@ -38,7 +39,7 @@ test('client contributes a sidebar entry and a keyed main page using locale-boun
     locale: {
       register(ns, dicts) { dictionaries[ns] = dicts; return () => {} },
       bind(ns) { return (key, params) => {
-        let text = dictionaries[ns].zh[key] ?? key
+        let text = dictionaries[ns][active][key] ?? key
         if (params) for (const [name, value] of Object.entries(params)) text = text.replaceAll(`{${name}}`, String(value))
         return text
       } },
@@ -63,7 +64,19 @@ test('client contributes a sidebar entry and a keyed main page using locale-boun
   const sourceText = await readFile(new URL('../client.js', import.meta.url), 'utf8')
   assert.equal(/sl-nav-btn|section === 'connections'/.test(sourceText), false, 'database connections are not a sidebar tab')
   assert.match(sourceText, /openConnectionManager/)
+  assert.doesNotMatch(sourceText, /SQLConsole|setSqlOpen|loadIntoSql|linkToQuery|sqlConsole:/, 'client offers no manual SQL query entry point')
   assert.equal(sidebar.options.order, 20)
+  assert.equal(sidebar.options.label(), '语义层')
+  for (const entry of [sidebar, main, seat]) assert.equal(entry.options.locale, 'semanticLayer')
+  const t = ctx.locale.bind('semanticLayer')
+  assert.equal(t('languageTag'), 'zh-CN')
+  assert.deepEqual(['knowledge', 'metrics', 'templateList', 'allRelationships'].map(key => t(key)), ['知识', '指标', '分析案例', '全部关联关系'])
+  active = 'en'
+  assert.equal(sidebar.options.label(), 'Semantic layer')
+  assert.equal(t('languageTag'), 'en')
+  assert.deepEqual(['knowledge', 'metrics', 'templateList', 'allRelationships'].map(key => t(key)), ['Knowledge', 'Metrics', 'Analysis examples', 'All relationships'])
+  assert.equal(t('bindSelectedTitle', { name: '订单' }), 'This conversation uses semantic library “订单”; it is added to the conversation context automatically')
+  active = 'zh'
   assert.equal(sidebar.options.label(), '语义层')
   assert.equal(sidebar.component.name, 'SemanticPanelIcon')
   assert.equal(main.component.name, 'SemanticLayerPage')
@@ -93,6 +106,9 @@ test('Chinese and English dictionaries carry the same keys and cover every liter
   // Keys passed through variables or map tables.
   const dynamic = ['colName', 'colTableName', 'colDbName', 'colDescription', 'colTags', 'colFieldName', 'colFieldType', 'colFieldMeaning', 'colFieldAlias', 'colFieldExample', 'colActions']
   for (const key of dynamic) assert.ok(key in zh && key in en, key)
+  for (const key of ['exampleQuestion', 'exampleApproach', 'exampleCaveats', 'exampleReference', 'relatedMetrics', 'draft', 'verified', 'deprecated']) {
+    assert.ok(zh[key] && en[key], key)
+  }
   // Every interpolation placeholder exists in both languages.
   for (const key of Object.keys(zh)) {
     const a = [...zh[key].matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort()

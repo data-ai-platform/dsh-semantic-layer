@@ -144,9 +144,9 @@ test('tools: agent can create, find, enrich and read back the same knowledge the
     assert.deepEqual(again.data.table.tags, ['dola'])
     assert.equal(again.data.table.description, '一行一个订单行（已校验）')
 
-    const field = await call('semantic_upsert_field', { library: '销售语义库', table: 'dwd_order_detail', name: 'gmv', type: 'decimal(18,2)', description: '支付口径成交金额，不含退款', alias: '成交额', example: '1280.50' })
+    const field = await call('semantic_upsert_field', { library: '销售语义库', table: 'dwd_order_detail', name: 'gmv', type: 'decimal(18,2)', description: '支付口径成交金额，不含退款', alias: '成交额', aiName: '成交额', enumMap: '1-已支付，0-未支付', example: '1280.50' })
     assert.match(field.text, /已新增字段 `gmv`/)
-    assert.equal(field.data.qualityScore, 10)
+    assert.equal(field.data.qualityScore, 8)
     const updatedField = await call('semantic_upsert_field', { library: libId, table: tableId, name: 'gmv', description: '支付口径成交金额' })
     assert.match(updatedField.text, /已更新字段/)
     assert.equal(updatedField.data.created, false)
@@ -169,7 +169,121 @@ test('tools: agent can create, find, enrich and read back the same knowledge the
 
     // Same data through HTTP for the page.
     const httpList = await h.request('GET', '/semantic-layer/api/libraries')
-    assert.equal(httpList.json.libraries[0].tables[0].qualityScore, 10)
+    assert.equal(httpList.json.libraries[0].tables[0].qualityScore, 8)
     assert.equal(httpList.json.libraries[0].tables[0].fields[0].alias, 'GMV')
   } finally { await h.close() }
+})
+
+test('HTTP knowledge CRUD, scoped move/copy, and Markdown export share one store', async (t) => {
+  const h = await harness()
+  t.after(h.close)
+  const root = '/semantic-layer/api/libraries'
+  const source = await h.store.createLibrary({ name: '业务指标' })
+  const target = await h.store.createLibrary({ name: '归档指标' })
+  const path = `${root}/${source.id}`
+  const table = (await h.request('POST', `${path}/tables`, {
+    name: '交易明细', tableName: 'orders', description: '订单行', timeGranularity: 'd', tableScope: 'full',
+    fields: [{ name: 'state', aiName: '订单状态', enumMap: '1|有效', example: '1', description: '结算状态' }],
+  })).json.table
+  assert.equal(table.qualityScore, 10)
+  const tablePath = `${path}/tables/${table.id}`
+  const pairs = [
+    ['analysis-rules', 'rule', { description: '过滤规则', content: '排除未支付', scope: table.id }, { content: '排除无效订单' }],
+    ['sql-templates', 'template', { name: '复用查询', code: 'SELECT status FROM orders', scope: table.id }, { description: '有效订单计数' }],
+    ['documents', 'document', { name: '核对笔记', content: '    三方支付说明\n\n' }, { name: '结算笔记' }],
+    ['recommended-questions', 'question', { description: '统计订单', prompt: '订单量' }, { prompt: '统计 #{日期} 的订单量' }],
+  ]
+  const ids = {}
+  for (const [section, key, body, patch] of pairs) {
+    const created = await h.request('POST', `${path}/${section}`, body)
+    assert.equal(created.status, 201)
+    const id = created.json[key].id
+    ids[section] = id
+    const patched = await h.request('PATCH', `${path}/${section}/${id}`, patch)
+    assert.equal(patched.status, 200)
+    assert.equal(patched.json[key].id, id)
+    for (const [field, value] of Object.entries({ ...body, ...patch })) assert.equal(patched.json[key][field], value)
+    assert.equal((await h.request('PATCH', `${path}/${section}/${id}`, 'null')).status, 400)
+  }
+  const memory = '# 个人口径\n\n按自然日核对'
+  assert.equal((await h.request('PUT', `${path}/memory`, { content: memory })).json.memory.content, memory)
+  for (const body of ['null', [], 1, {}, { content: null }, { content: '', typo: true }]) {
+    assert.equal((await h.request('PUT', `${path}/memory`, body)).status, 400)
+  }
+  assert.equal((await h.request('GET', root)).json.libraries.find(item => item.id === source.id).memory.content, memory)
+  const { markdown } = (await h.request('GET', `${path}/export`)).json
+  for (const value of ['排除无效订单', '适用范围：交易明细', 'SELECT status FROM orders', '自然日核对', '结算笔记', '#{日期}', '订单状态', '1\\|有效']) {
+    assert.ok(markdown.includes(value), `Markdown contains ${value}`)
+  }
+  assert.equal((await h.request('POST', `${tablePath}/move`, { targetLibraryId: target.id, keepOriginal: 'false' })).status, 400)
+  assert.equal((await h.request('DELETE', tablePath)).json.error.code, 'IN_USE')
+  const moved = await h.request('POST', `${tablePath}/move`, { targetLibraryId: target.id })
+  assert.equal(moved.status, 200)
+  assert.equal(moved.json.table.id, table.id)
+  assert.equal(moved.json.copied, false)
+  assert.equal(moved.json.targetLibraryName, target.name)
+  const destination = `${root}/${target.id}`
+  const copied = await h.request('POST', `${destination}/tables/${table.id}/move`, { targetLibraryId: source.id, keepOriginal: true })
+  assert.equal(copied.json.copied, true)
+  assert.notEqual(copied.json.table.id, table.id)
+  assert.equal(copied.json.table.fields[0].enumMap, '1|有效')
+  for (const [section] of pairs) {
+    const home = section === 'analysis-rules' || section === 'sql-templates' ? destination : path
+    const deleted = await h.request('DELETE', `${home}/${section}/${ids[section]}`)
+    assert.equal(deleted.json.deleted, true)
+    assert.equal(deleted.json.id, ids[section])
+  }
+  assert.equal((await h.request('DELETE', `${destination}/tables/${table.id}`)).json.deleted, true)
+  assert.deepEqual(h.errors, [])
+})
+
+test('HTTP can store large Unicode text while enforcing media type and document size', async (t) => {
+  const h = await harness()
+  t.after(h.close)
+  const lib = await h.store.createLibrary({ name: '文档库' })
+  const path = `/semantic-layer/api/libraries/${lib.id}/documents`
+  const content = '文'.repeat(400000)
+  const saved = await h.request('POST', path, { name: '长文档', content }, { 'content-type': 'application/json; charset=utf-8' })
+  assert.equal(saved.status, 201)
+  assert.equal(saved.json.document.size, 1200000)
+  const mime = await h.request('POST', path, { name: '拒绝类型' }, { 'content-type': 'text/application/json' })
+  assert.equal(mime.status, 415)
+  const oversize = await h.request('PATCH', `${path}/${saved.json.document.id}`, { content: `${content}文` })
+  assert.equal(oversize.json.error.code, 'INVALID_INPUT')
+  assert.equal((await h.store.getLibrary(lib.id)).documents[0].content, content)
+})
+
+test('tools use persisted knowledge with scope resolution, annotations, and move validation', async (t) => {
+  const h = await harness()
+  t.after(h.close)
+  const tools = Object.fromEntries(createSemanticTools(h.store).map(tool => [tool.name, tool.execute]))
+  const source = await h.store.createLibrary({ name: '来源' })
+  const dest = await h.store.createLibrary({ name: '目标' })
+  const library = source.name
+  const { data: { table } } = await tools.semantic_upsert_table({ library, name: '明细', tableName: 'events', timeGranularity: 'm', tableScope: 'snapshot' })
+  const { data: { rule } } = await tools.semantic_upsert_analysis_rule({ library, scope: ' EVENTS ', description: '核算规则', content: '已完成事件' })
+  const { data: { template } } = await tools.semantic_upsert_sql_template({ library, scope: '明细', name: '模板', code: 'SELECT count(*) FROM events' })
+  assert.equal(rule.scope, table.id)
+  assert.equal(template.scope, table.id)
+  await assert.rejects(tools.semantic_upsert_analysis_rule({ library, id: rule.id, scope: 'missing_table' }), /NOT_FOUND/)
+  await assert.rejects(tools.semantic_upsert_sql_template({ library, id: template.id, scope: 123 }), /INVALID_INPUT/)
+  await assert.rejects(tools.semantic_save_memory({ library }), /INVALID_INPUT/)
+  await tools.semantic_save_memory({ library, content: '记忆里的偏好' })
+  const { data: { document } } = await tools.semantic_upsert_document({ library, name: '变更记录', content: '数据字典变更点' })
+  assert.equal(Object.hasOwn(document, 'content'), false)
+  await tools.semantic_upsert_document({ library, id: document.id, name: '新变更记录' })
+  await tools.semantic_upsert_recommended_question({ library, description: '查看事件量', prompt: '查询 #{时间段}' })
+  await assert.rejects(tools.semantic_upsert_recommended_question({ library, id: 'q_missing', description: '错误' }), /NOT_FOUND/)
+  const context = await tools.semantic_get_library({ library })
+  for (const value of ['核算规则', '已完成事件', 'SELECT count(*) FROM events', '记忆里的偏好', '数据字典变更点', '#{时间段}']) {
+    assert.ok(context.text.includes(value))
+  }
+  assert.equal(context.data.library.tables[0].timeGranularity, 'm')
+  assert.equal(context.data.library.tables[0].tableScope, 'snapshot')
+  assert.equal(context.data.library.documentCount, 1)
+  assert.equal((await tools.semantic_list_libraries({ query: '数据字典变更点' })).data.libraries[0].id, source.id)
+  await assert.rejects(tools.semantic_move_table({ library, table: table.id, targetLibrary: dest.name, keepOriginal: 'false' }), /INVALID_INPUT/)
+  const moved = await tools.semantic_move_table({ library, table: 'events', targetLibrary: dest.name })
+  assert.deepEqual(moved.data, { tableId: table.id, targetLibraryId: dest.id, copied: false })
+  assert.equal((await h.store.getLibrary(dest.id)).analysisRules[0].id, rule.id)
 })

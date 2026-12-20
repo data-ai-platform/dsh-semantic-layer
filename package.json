@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "在 DSH 左侧增加「语义层」全局页：沉淀业务表、字段口径和业务黑话，并让 Agent 通过工具读取与补充这些知识。",
+  "description": "Local semantic libraries and read-only database access for DeepSeek Harness agents.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -13,6 +13,9 @@
   "files": [
     "index.js",
     "store.js",
+    "northwind.js",
+    "examples/northwind.db",
+    "examples/northwind-semantic.json",
     "tools.js",
     "http.js",
     "client.js",
@@ -22,9 +25,18 @@
     "icon.svg",
     "sql-guard.js",
     "db-connections.js",
+    "clickhouse-driver.js",
+    "trino-driver.js",
+    "motherduck-driver.js",
+    "mssql-driver.js",
+    "databricks-driver.js",
+    "snowflake-driver.js",
+    "bigquery-driver.js",
+    "athena-driver.js",
     "connections.js",
     "bindings.js",
     "semantic-context.js",
+    "search.js",
     "README.zh.md"
   ],
   "engines": {
@@ -49,7 +61,10 @@
     }
   },
   "dependencies": {
+    "@aws-sdk/client-athena": "3.1194.0",
+    "@google-cloud/bigquery": "9.7.2",
     "mysql2": "^3.27.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "tedious": "20.6.0"
   }
 }

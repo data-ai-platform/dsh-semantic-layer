@@ -8,26 +8,41 @@ window.__ModuleLoader__.load({
     const NS = 'semanticLayer'
     const PANEL_ID = 'semantic-layer'
     const MAX_LIB_DESC = 2000
-    const CONNECTION_KINDS = ['mysql', 'postgres', 'sqlite']
+    const TRINO_KINDS = ['trino', 'presto', 'starburst']
+    const WAREHOUSE_KINDS = ['snowflake', 'databricks']
+    const CLOUD_IDENTITY_KINDS = ['bigquery', 'athena']
+    const CONNECTION_KINDS = ['mysql', 'postgres', 'sqlite', 'clickhouse', ...TRINO_KINDS, 'motherduck', 'mssql', ...WAREHOUSE_KINDS, ...CLOUD_IDENTITY_KINDS]
+    const isHttpsKind = kind => kind === 'clickhouse' || TRINO_KINDS.includes(kind) || WAREHOUSE_KINDS.includes(kind)
+    const isMetadataOnly = kind => isHttpsKind(kind) || ['motherduck', 'mssql', ...CLOUD_IDENTITY_KINDS].includes(kind)
+    const CONNECTION_TEMPLATES = {
+      mariadb: { label: 'MariaDB', kinds: ['mysql'] },
+      starrocks: { label: 'StarRocks', kinds: ['mysql'], port: 9030 },
+      redshift: { label: 'Amazon Redshift', kinds: ['postgres'], port: 5439, tls: true },
+      alloydb: { label: 'AlloyDB', kinds: ['postgres'], tls: true },
+      'cloud-sql': { label: 'Cloud SQL', kinds: ['mysql', 'postgres'], tls: true },
+      rds: { label: 'Amazon RDS', kinds: ['mysql', 'postgres'], tls: true },
+    }
+    const connectionTypeName = (connection, t) => CONNECTION_TEMPLATES[connection.provider]?.label
+      ?? ({ mysql: t('dbKindMysql'), postgres: t('dbKindPostgres'), sqlite: t('dbKindSqlite'), clickhouse: 'ClickHouse', trino: 'Trino', presto: 'Presto', starburst: 'Starburst', motherduck: 'MotherDuck', mssql: 'SQL Server', snowflake: 'Snowflake', databricks: 'Databricks', bigquery: 'BigQuery', athena: 'Amazon Athena' }[connection.kind] || connection.kind)
 
     const zh = {
       panel: '语义层', pageTitle: '语义层',
+      languageTag: 'zh-CN', separator: '：',
       bindLabel: '选择语义库（加入对话上下文）', bindNone: '不使用语义库', bindLoading: '加载语义库…', bindErrorLoad: '语义库加载失败', bindSaveFailed: '语义库选择保存失败',
       bindSelectedTitle: '当前会话已选择语义库「{name}」，会自动加入对话上下文', bindHint: '选择一个语义库加入当前对话上下文，辅助模型写 SQL 和做数据分析',
-      scopeUser: '我的',
+      scopeUser: '我的语义库', libraryCountLabel: '语义库数量：{count}',
       searchPlaceholder: '搜索', searchLabel: '搜索语义库', clearSearch: '清空搜索',
-      new: '新建', newLibraryTitle: '新建语义库', newLibraryAria: '新建语义库',
-      copyContext: '复制为对话上下文', copyReference: '复制语义库引用', editLibrary: '编辑语义库',
+      addMenu: '添加', newLibraryTitle: '新建语义库', newLibraryAria: '新建语义库',
       moreActions: '更多操作', menuExportMd: '导出 Markdown', menuExportJson: '导出 JSON',
       menuCopyId: '复制语义库 ID', menuDelete: '删除语义库',
       noDescription: '暂无简介', descTitle: '语义库描述', editDesc: '编辑语义库描述',
       save: '保存', cancel: '取消', saving: '保存中…', delete: '删除', deleting: '删除中…',
       close: '关闭', create: '创建', creating: '创建中…',
-      tables: '数据表', addTable: '添加数据表', addTableShort: '添加数据表',
+      tables: '数据表', addTable: '添加数据表',
       colName: '名称', colTableName: '表名', colDbName: '库名', colDescription: '描述', colTags: '标签',
       fieldCountPill: '{count} 个字段', scorePill: '{score} 分',
       qualityTitle: '质量分：标注完整度，满分 10 分',
-      qualityHint: '质量分 {score} / 10，由标注完整度计算：表描述、标签、库名/表名、字段描述、别名或示例。',
+      qualityHint: '质量分 {score} / 10，按表和字段的标注完整度计算。', detailQuality: '质量分', detailFieldCount: '字段数', fieldPosition: '序号', fieldRemark: '字段备注',
       noTablesTitle: '还没有数据表', noTablesBody: '把常被问到的表沉淀进来，写清粒度、口径和字段含义。',
       emptyTitle: '还没有语义库', emptyBody: '把常用的表、字段口径和业务黑话沉淀成语义库，之后在对话里就能直接引用。',
       emptyTip: '也可以直接对 Agent 说：把刚才确认的口径沉淀到语义层。',
@@ -40,21 +55,21 @@ window.__ModuleLoader__.load({
       nameRequired: '名称不能为空', fieldNameRequired: '字段名不能为空', referenceText: '请参考语义库「{name}」（id: {id}）',
       libraryName: '语义库名称', libraryNamePlaceholder: '例如：销售语义库',
       libraryDesc: '简介', libraryDescPlaceholder: '这个语义库用于回答什么问题？涉及哪些业务黑话、别名和口径约定？',
-      createLibrary: '新建语义库', editLibraryTitle: '编辑语义库',
+      createLibrary: '新建语义库', renameLibrary: '重命名语义库',
       createTableTitle: '添加数据表', editTableTitle: '编辑数据表',
       tableDisplayName: '名称', tableDisplayNamePlaceholder: '例如：订单明细',
       tablePhysicalName: '表名', tablePhysicalNamePlaceholder: '例如：dwd_order_detail',
       tableDatabase: '库名', tableDatabasePlaceholder: '例如：dwd',
       tableDesc: '描述', tableDescPlaceholder: '这张表存什么数据、一行代表什么、适合回答哪些问题？',
       tableTags: '标签', tableTagsPlaceholder: '用逗号分隔，例如 dola、订单、核心表', tableTagsHint: '用逗号分隔，最多 20 个。',
-      addFieldTitle: '添加字段', editFieldTitle: '编辑字段', fieldsTitle: '字段',
+      editFieldTitle: '编辑字段', fieldsTitle: '字段',
       fieldName: '字段名', fieldNamePlaceholder: '例如：gmv',
       fieldType: '类型', fieldTypePlaceholder: '例如：decimal(18,2)',
       fieldDesc: '业务含义', fieldDescPlaceholder: '这个字段怎么算、包含什么、不包含什么？例如：支付口径成交金额，不含退款。',
       fieldAlias: '别名 / 业务黑话', fieldAliasPlaceholder: '例如：成交额、GMV',
       fieldExample: '示例值', fieldExamplePlaceholder: '例如：1280.50',
       backToTables: '返回数据表', editTable: '编辑数据表', deleteTable: '删除数据表',
-      addField: '添加字段', edit: '编辑', editField: '编辑字段',
+      edit: '编辑', editField: '编辑字段',
       colFieldName: '字段名', colFieldType: '类型', colFieldMeaning: '业务含义', colFieldAlias: '别名', colFieldExample: '示例值', colActions: '操作',
       noFieldsTitle: '还没有字段', noFieldsBody: '补全字段的业务含义、别名和示例值，质量分会随之提高。',
       openTableAria: '查看并编辑数据表 {name}', editFieldAria: '编辑字段 {name}', deleteFieldAria: '删除字段 {name}',
@@ -69,7 +84,7 @@ window.__ModuleLoader__.load({
       toastDescSaved: '已保存简介', toastCopiedContext: '已复制语义上下文，可粘贴到对话中', toastCopiedReference: '已复制语义库引用',
       toastCopiedId: '已复制语义库 ID', toastExported: '已导出 {name}', toastCopyFailed: '复制失败，请手动选择文本复制', toastExportFailed: '导出失败：{message}',
       navLibraries: '语义库', navConnections: '数据库连接', connectionsTitle: '数据库连接',
-      connectionsEmptyTitle: '还没有数据库连接', connectionsEmptyBody: '配置一个 MySQL、PostgreSQL 或 SQLite 连接，把数据表关联到语义库后，就可以让 Agent 直接查询，或在 SQL 控制台里自己查。',
+      connectionsEmptyTitle: '还没有数据库连接', connectionsEmptyBody: '配置一个 MySQL、PostgreSQL 或 SQLite 连接并关联数据表后，Agent 即可执行只读查询。',
       connectionsSideHint: '在这里管理数据库连接，再到语义库里关联数据表并查询数据。',
       newConnection: '新建连接', newConnectionTitle: '新建数据库连接', editConnectionTitle: '编辑数据库连接',
       connButton: '数据库连接', connButtonTitle: '添加或管理数据库连接', connManagerHint: '连接配置保存在本机；密码保存在 DSH 凭证服务中，不会回显。', connAdd: '添加数据库连接',
@@ -86,34 +101,45 @@ window.__ModuleLoader__.load({
       toastConnectionCreated: '已创建数据库连接「{name}」', toastConnectionUpdated: '已保存数据库连接修改', toastConnectionDeleted: '已删除数据库连接「{name}」',
       deleteConnectionConfirmTitle: '删除数据库连接', deleteConnectionConfirmBody: '确定删除数据库连接「{name}」吗？连接配置和已保存的密码会一并删除，无法恢复。', deleteConnectionButton: '删除连接',
       errorInUse: '该连接正被数据表使用，请先解除这些数据表的关联', errorNoCredentials: '当前 DSH 未提供凭证服务，无法保存数据库密码', errorQueryRejected: '只允许执行单条只读 SELECT / WITH 查询（禁止写入、DDL、多语句与可执行注释）', errorQueryFailed: '查询失败：{detail}', errorDbUnavailable: '数据库连接失败：{detail}', errorQueryTimeout: '查询超时，请缩小查询范围或添加过滤条件后重试', errorNoDriver: '数据库驱动不可用：{detail}',
-      tableConnection: '数据库连接', tableConnectionHint: '选择执行 SQL 时使用的连接；保存后可在数据表详情或 SQL 控制台中查询这张表。', tableNoConnection: '暂不关联', tableConnectionNone: '未关联数据库连接', linkToQuery: '查询数据',
+      tableConnection: '数据库连接', tableConnectionHint: '选择 Agent 对这张表执行只读查询时使用的连接。', tableNoConnection: '暂不关联', tableConnectionNone: '未关联数据库连接',
       pickTableFromConnection: '从连接选择表', pickTablePlaceholder: '选择要添加的数据表或视图', pickTableLoading: '正在拉取数据表…', pickTableEmpty: '该连接下没有可用的数据表或视图', pickTableError: '拉取数据表失败：{message}', pickTableRetry: '重试', pickTableHint: '已从连接拉取 {count} 张表/视图，选择后会自动填入表名；仍可手动修改。', pickTableViewSuffix: '视图',
-      sqlConsole: 'SQL 查询', sqlConsoleTitle: 'SQL 查询', sqlBack: '返回语义库', sqlConsoleHint: '使用当前语义库沉淀的表和字段口径，编写只读 SQL 做数据分析。查询在服务端执行，最多返回 500 行。',
-      sqlConnection: '数据库连接', sqlConnectionPlaceholder: '选择数据库连接', sqlMaxRows: '返回上限', sqlEditorLabel: '只读 SQL', sqlPlaceholder: 'SELECT * FROM ... LIMIT 100', sqlRun: '执行查询', sqlRunning: '查询中…', sqlNoConnection: '请先选择数据库连接', sqlNoSql: '请输入 SQL 查询',
-      sqlNoConnectionsTitle: '还没有可用的数据库连接', sqlNoConnectionsBody: '先配置一个数据库连接，就可以在这里执行只读 SQL 查询。', sqlNoLinkedTables: '当前语义库还没有关联到这个连接的数据表。', sqlLinkedTables: '当前语义库在此连接上的数据表', sqlUseTable: '生成查询模板：{name}',
-      sqlReadOnlyNote: '只读 · 单条 SELECT / WITH · 最多 500 行 · 超时 15 秒', sqlResultTitle: '查询结果', sqlResultMeta: '{rows} 行 · {ms} ms', sqlResultTruncated: '结果超过上限，只展示前 {limit} 行', sqlResultEmpty: '查询成功，没有返回数据行。', sqlResultColumns: '{count} 列',
-      sqlCopyResult: '复制结果', sqlExportCsv: '导出 CSV', sqlCopied: '已复制查询结果', sqlNoResult: '执行查询后，结果会显示在这里。', sqlRowLimitError: '返回上限必须是 1 到 500 的整数', sqlReadOnlyBadge: '只读', sqlResultRows: '{count} 行',
       dbKindMysql: 'MySQL', dbKindPostgres: 'PostgreSQL', dbKindSqlite: 'SQLite',
+      connectionTemplate: '连接模板', connectionProtocol: '数据库协议', cloudConnectionTls: '使用 TLS 并验证服务器证书',
+      mssqlHint: '使用 SQL Server 登录名、密码和只读账号。默认端口 1433。命名实例请填写主机和实际 TCP 端口，不填实例名。必须验证 TLS 证书；不支持 Windows 集成认证。',
+      mssqlPasswordRequired: '请输入 SQL Server 登录密码。',
+      warehouseName: '计算仓库名称', warehouseIdLabel: 'SQL 仓库 ID', warehouseInvalid: '请填写有效的仓库名称或 ID。', snowRole: '角色（可选）', snowDbSchema: '数据库 / 模式', warehouseTokenRequired: '请输入此连接的只读访问令牌。',
+      snowflakeHint: '填写 Snowflake 官方账号主机名，使用限定为只读角色的程序化访问令牌（PAT）。数据库、模式、仓库和角色区分大小写。',
+      databricksHint: '填写 Databricks 官方工作区主机名、SQL 仓库 ID 和只读访问令牌。仅支持直接返回的查询结果。',
+      bigqueryScope: '项目 / 数据集', athenaScope: '目录 / 数据库', cloudLocation: '位置或区域', athenaWorkgroup: '工作组', bigqueryScopeInvalid: '请输入项目 ID/数据集，例如 my-project/analytics。', athenaScopeInvalid: '请输入目录/数据库，例如 AwsDataCatalog/analytics。', cloudLocationInvalid: '请输入有效的数据位置或区域。', athenaWorkgroupInvalid: '请输入有效的 Athena 工作组名。',
+      bigqueryTestNote: '测试会提交查询任务。', athenaTestNote: '测试会提交查询，可能产生费用和结果文件。',
+      bigqueryHint: '使用运行 DSH 的 Google 应用默认凭证，不在此处粘贴密钥。测试连接也会提交查询任务，单次计费扫描上限为 1 GiB。', athenaHint: '使用运行 DSH 的 AWS 凭证链。选择启用了引擎 v3、强制工作组配置且已配置查询结果的工作组。测试连接也会提交查询任务，可能产生费用和结果文件。', cloudIdentityLabel: '宿主云身份',
+      warehouseHostInvalid: '请输入该服务的官方主机名，不含 https:// 或路径。', warehouseDatabaseInvalid: '用 / 分隔数据库或目录与模式，两部分都不要加引号。', snowRoleInvalid: '角色名称不要加引号。',
+      cloudCaHint: '若端点使用私有或云厂商专用 CA，请先在运行 DSH 的环境中配置信任，再测试连接。',
+      clickhouseHint: '填写 ClickHouse HTTPS 接口（默认端口 8443），并使用仅有 SELECT 权限的账号。该类型同步字段时不会采集示例值。',
+      accessToken: '访问令牌', tokenRequired: '请输入 MotherDuck 只读访问令牌。', motherduckHint: '填写 MotherDuck 官方区域端点和具体数据库名。固定使用端口 5432、用户 postgres，并验证 TLS 证书。请使用只读令牌。',
+      motherduckHostInvalid: '请输入官方区域主机名，例如 pg.us-east-1-aws.motherduck.com。', tokenSaved: '令牌已保存在 DSH 凭证服务中。',
+      clickhouseHostHint: '只填主机名或 IP，不含协议、端口和路径。', syncMetadataHint: '只同步字段结构，不采集示例值。',
+      catalogSchema: '目录 / 模式', catalogSchemaRequired: '请输入 catalog/schema（例如 hive/default）。', trinoHint: '使用 HTTPS（默认端口 443）和只读账号。支持无认证或用户名/密码（Basic），不支持 SSO 或令牌。',
       charCount: '{count} / 2000',
     }
     const en = {
       panel: 'Semantic layer', pageTitle: 'Semantic layer',
+      languageTag: 'en', separator: ': ',
       bindLabel: 'Choose semantic library (adds to conversation context)', bindNone: 'No semantic library', bindLoading: 'Loading libraries…', bindErrorLoad: 'Could not load libraries', bindSaveFailed: 'Could not save the library selection',
       bindSelectedTitle: 'This conversation uses semantic library “{name}”; it is added to the conversation context automatically', bindHint: 'Choose a semantic library for this conversation to guide SQL and data analysis',
-      scopeUser: 'Mine',
+      scopeUser: 'My libraries', libraryCountLabel: 'Library count: {count}',
       searchPlaceholder: 'Search', searchLabel: 'Search semantic libraries', clearSearch: 'Clear search',
-      new: 'New', newLibraryTitle: 'New semantic library', newLibraryAria: 'New semantic library',
-      copyContext: 'Copy as conversation context', copyReference: 'Copy semantic library reference', editLibrary: 'Edit semantic library',
+      addMenu: 'Add', newLibraryTitle: 'New semantic library', newLibraryAria: 'New semantic library',
       moreActions: 'More actions', menuExportMd: 'Export Markdown', menuExportJson: 'Export JSON',
       menuCopyId: 'Copy library ID', menuDelete: 'Delete semantic library',
       noDescription: 'No description yet', descTitle: 'Library description', editDesc: 'Edit library description',
       save: 'Save', cancel: 'Cancel', saving: 'Saving…', delete: 'Delete', deleting: 'Deleting…',
       close: 'Close', create: 'Create', creating: 'Creating…',
-      tables: 'Tables', addTable: 'Add table', addTableShort: 'Add table',
+      tables: 'Tables', addTable: 'Add table',
       colName: 'Name', colTableName: 'Table name', colDbName: 'Database', colDescription: 'Description', colTags: 'Tags',
       fieldCountPill: '{count} fields', scorePill: '{score} pts',
       qualityTitle: 'Quality score: annotation completeness, out of 10',
-      qualityHint: 'Quality score {score} / 10 measures annotation completeness: table description, tags, database/table name, field descriptions, and aliases or examples.',
+      qualityHint: 'Quality score {score} / 10 measures table and field annotation completeness.', detailQuality: 'Quality score', detailFieldCount: 'Field count', fieldPosition: 'No.', fieldRemark: 'Field notes',
       noTablesTitle: 'No tables yet', noTablesBody: 'Capture the tables people ask about, with their grain, definitions and field meanings.',
       emptyTitle: 'No semantic libraries yet', emptyBody: 'Capture commonly used tables, field definitions and business slang in a semantic library, then reference it in conversation.',
       emptyTip: 'You can also tell the agent: save the definitions we just confirmed to the semantic layer.',
@@ -126,21 +152,21 @@ window.__ModuleLoader__.load({
       nameRequired: 'Name is required', fieldNameRequired: 'Field name is required', referenceText: 'Refer to semantic library “{name}” (id: {id})',
       libraryName: 'Library name', libraryNamePlaceholder: 'e.g. Sales semantic library',
       libraryDesc: 'Description', libraryDescPlaceholder: 'What questions is this library for? Which business slang, aliases and definitions does it cover?',
-      createLibrary: 'New semantic library', editLibraryTitle: 'Edit semantic library',
+      createLibrary: 'New semantic library', renameLibrary: 'Rename semantic library',
       createTableTitle: 'Add table', editTableTitle: 'Edit table',
       tableDisplayName: 'Name', tableDisplayNamePlaceholder: 'e.g. Order details',
       tablePhysicalName: 'Table name', tablePhysicalNamePlaceholder: 'e.g. dwd_order_detail',
       tableDatabase: 'Database', tableDatabasePlaceholder: 'e.g. dwd',
       tableDesc: 'Description', tableDescPlaceholder: 'What does this table store, what is one row, and which questions is it good for?',
       tableTags: 'Tags', tableTagsPlaceholder: 'Comma-separated, e.g. dola, orders, core', tableTagsHint: 'Separate with commas; up to 20 tags.',
-      addFieldTitle: 'Add field', editFieldTitle: 'Edit field', fieldsTitle: 'Fields',
+      editFieldTitle: 'Edit field', fieldsTitle: 'Fields',
       fieldName: 'Field name', fieldNamePlaceholder: 'e.g. gmv',
       fieldType: 'Type', fieldTypePlaceholder: 'e.g. decimal(18,2)',
       fieldDesc: 'Business meaning', fieldDescPlaceholder: 'How is it calculated, what is included or excluded? e.g. Paid GMV, excluding refunds.',
       fieldAlias: 'Alias / business slang', fieldAliasPlaceholder: 'e.g. GMV, turnover',
       fieldExample: 'Example value', fieldExamplePlaceholder: 'e.g. 1280.50',
       backToTables: 'Back to tables', editTable: 'Edit table', deleteTable: 'Delete table',
-      addField: 'Add field', edit: 'Edit', editField: 'Edit field',
+      edit: 'Edit', editField: 'Edit field',
       colFieldName: 'Field', colFieldType: 'Type', colFieldMeaning: 'Business meaning', colFieldAlias: 'Alias', colFieldExample: 'Example', colActions: 'Actions',
       noFieldsTitle: 'No fields yet', noFieldsBody: 'Document the business meaning, alias and example value to raise the quality score.',
       openTableAria: 'View and edit table {name}', editFieldAria: 'Edit field {name}', deleteFieldAria: 'Delete field {name}',
@@ -155,7 +181,7 @@ window.__ModuleLoader__.load({
       toastDescSaved: 'Description saved', toastCopiedContext: 'Semantic context copied. Paste it into the conversation.', toastCopiedReference: 'Semantic library reference copied',
       toastCopiedId: 'Library ID copied', toastExported: 'Exported {name}', toastCopyFailed: 'Copy failed. Select the text and copy it manually.', toastExportFailed: 'Export failed: {message}',
       navLibraries: 'Semantic libraries', navConnections: 'Database connections', connectionsTitle: 'Database connections',
-      connectionsEmptyTitle: 'No database connections yet', connectionsEmptyBody: 'Configure a MySQL, PostgreSQL or SQLite connection, link tables to a semantic library, then let the agent query them or run read-only SQL yourself.',
+      connectionsEmptyTitle: 'No database connections yet', connectionsEmptyBody: 'Configure a MySQL, PostgreSQL or SQLite connection and link tables so the agent can run read-only queries.',
       connectionsSideHint: 'Manage database connections here, then link tables in a semantic library and query the data.',
       newConnection: 'New connection', newConnectionTitle: 'New database connection', editConnectionTitle: 'Edit database connection',
       connButton: 'Database connections', connButtonTitle: 'Add or manage database connections', connManagerHint: 'Connection settings stay on this machine; passwords are kept in the DSH credential service and never shown.', connAdd: 'Add database connection',
@@ -172,32 +198,157 @@ window.__ModuleLoader__.load({
       toastConnectionCreated: 'Created database connection “{name}”', toastConnectionUpdated: 'Database connection changes saved', toastConnectionDeleted: 'Deleted database connection “{name}”',
       deleteConnectionConfirmTitle: 'Delete database connection', deleteConnectionConfirmBody: 'Delete database connection “{name}”? Its configuration and saved password will be permanently removed.', deleteConnectionButton: 'Delete connection',
       errorInUse: 'This connection is used by one or more tables. Unlink those tables first.', errorNoCredentials: 'This DSH installation does not provide a credential service, so the database password cannot be saved.', errorQueryRejected: 'Only one read-only SELECT or WITH query is allowed. Writes, DDL, multiple statements and executable comments are rejected.', errorQueryFailed: 'Query failed: {detail}', errorDbUnavailable: 'Could not connect to the database: {detail}', errorQueryTimeout: 'The query timed out. Narrow its scope or add filters and try again.', errorNoDriver: 'Database driver unavailable: {detail}',
-      tableConnection: 'Database connection', tableConnectionHint: 'Choose the connection used for SQL queries; after saving, query this table from its detail page or the SQL console.', tableNoConnection: 'Not linked for now', tableConnectionNone: 'No database connection linked', linkToQuery: 'Query data',
+      tableConnection: 'Database connection', tableConnectionHint: 'Choose the connection the agent uses for read-only queries on this table.', tableNoConnection: 'Not linked for now', tableConnectionNone: 'No database connection linked',
       pickTableFromConnection: 'Pick a table from the connection', pickTablePlaceholder: 'Choose a table or view to add', pickTableLoading: 'Fetching tables…', pickTableEmpty: 'No tables or views found on this connection', pickTableError: 'Could not fetch tables: {message}', pickTableRetry: 'Retry', pickTableHint: '{count} tables/views fetched. Choosing one fills the table name; you can still edit it.', pickTableViewSuffix: 'view',
-      sqlConsole: 'SQL query', sqlConsoleTitle: 'SQL query', sqlBack: 'Back to semantic library', sqlConsoleHint: 'Use the tables and field definitions captured in this semantic library to write read-only SQL for analysis. Queries run on the server and return at most 500 rows.',
-      sqlConnection: 'Database connection', sqlConnectionPlaceholder: 'Choose a database connection', sqlMaxRows: 'Row limit', sqlEditorLabel: 'Read-only SQL', sqlPlaceholder: 'SELECT * FROM ... LIMIT 100', sqlRun: 'Run query', sqlRunning: 'Running…', sqlNoConnection: 'Choose a database connection first', sqlNoSql: 'Enter a SQL query',
-      sqlNoConnectionsTitle: 'No database connections available', sqlNoConnectionsBody: 'Configure a database connection first, then run read-only SQL queries here.', sqlNoLinkedTables: 'This semantic library has no tables linked to this connection yet.', sqlLinkedTables: 'Tables in this library on this connection', sqlUseTable: 'Use query template: {name}',
-      sqlReadOnlyNote: 'Read-only · single SELECT / WITH · up to 500 rows · 15s timeout', sqlResultTitle: 'Results', sqlResultMeta: '{rows} rows · {ms} ms', sqlResultTruncated: 'Result exceeded the limit; showing the first {limit} rows only', sqlResultEmpty: 'Query succeeded and returned no rows.', sqlResultColumns: '{count} columns',
-      sqlCopyResult: 'Copy results', sqlExportCsv: 'Export CSV', sqlCopied: 'Query results copied', sqlNoResult: 'Run a query to see results here.', sqlRowLimitError: 'The row limit must be an integer from 1 to 500', sqlReadOnlyBadge: 'Read-only', sqlResultRows: '{count} rows',
       dbKindMysql: 'MySQL', dbKindPostgres: 'PostgreSQL', dbKindSqlite: 'SQLite',
+      connectionTemplate: 'Connection template', connectionProtocol: 'Database protocol', cloudConnectionTls: 'Use TLS and verify the server certificate',
+      mssqlHint: 'Use SQL Server login credentials and a read-only account. Default port 1433. For named instances, enter the host and actual TCP port, not the instance name. Verified TLS is required; Windows integrated authentication is not supported.',
+      mssqlPasswordRequired: 'Enter the SQL Server login password.',
+      warehouseName: 'Warehouse name', warehouseIdLabel: 'SQL warehouse ID', warehouseInvalid: 'Enter a valid warehouse name or ID.', snowRole: 'Role (optional)', snowDbSchema: 'Database / schema', warehouseTokenRequired: 'Enter a read-only access token for this connection.',
+      snowflakeHint: 'Enter your Snowflake account host and a programmatic access token (PAT) restricted to a read-only role. Database, schema, warehouse and role names are case-sensitive.',
+      databricksHint: 'Enter the official Databricks workspace host, SQL warehouse ID and a read-only access token. Direct query results only.',
+      bigqueryScope: 'Project / dataset', athenaScope: 'Catalog / database', cloudLocation: 'Location or region', athenaWorkgroup: 'Workgroup', bigqueryScopeInvalid: 'Enter project ID/dataset, e.g. my-project/analytics.', athenaScopeInvalid: 'Enter catalog/database, e.g. AwsDataCatalog/analytics.', cloudLocationInvalid: 'Enter a valid data location or region.', athenaWorkgroupInvalid: 'Enter a valid Athena workgroup name.',
+      bigqueryTestNote: 'Testing submits a query job.', athenaTestNote: 'Testing submits a query and may incur charges or create result files.',
+      bigqueryHint: 'Uses Google Application Default Credentials from the DSH runtime. Do not paste keys here. Connection tests also submit a job. Each query is capped at 1 GiB billed.', athenaHint: 'Uses the AWS credential chain from the DSH runtime. Select an engine v3 workgroup with enforced configuration and query results configured. Connection tests also submit a query, which may incur charges and create result files.', cloudIdentityLabel: 'Runtime cloud identity',
+      warehouseHostInvalid: 'Enter the official service hostname, without https:// or a path.', warehouseDatabaseInvalid: 'Separate the database or catalog and schema with /. Do not quote either name.', snowRoleInvalid: 'Enter an unquoted role name.',
+      cloudCaHint: 'If the endpoint uses a private or provider-specific CA, configure trust in the DSH runtime before testing the connection.',
+      clickhouseHint: 'Use a ClickHouse HTTPS endpoint (default port 8443) and a SELECT-only account. Field sync does not collect sample values for this connection type.',
+      accessToken: 'Access token', tokenRequired: 'Enter a read-only MotherDuck access token.', motherduckHint: 'Enter the official regional MotherDuck host and a named database. Uses port 5432, user postgres and verified TLS. Use a read-only token.',
+      motherduckHostInvalid: 'Enter an official regional host, e.g. pg.us-east-1-aws.motherduck.com.', tokenSaved: 'The token is stored in the DSH credential service.',
+      clickhouseHostHint: 'Enter only the hostname or IP, without a protocol, port or path.', syncMetadataHint: 'Sync field metadata without collecting sample values.',
+      catalogSchema: 'Catalog / schema', catalogSchemaRequired: 'Enter catalog/schema (e.g. hive/default).', trinoHint: 'Use HTTPS (port 443 by default) and a read-only account. Supports no authentication or HTTP Basic; SSO and tokens are not supported.',
       charCount: '{count} / 2000',
     }
 
+    Object.assign(zh, {
+      knowledge: '知识', addDocument: '添加业务文档', addRule: '添加分析规则', addQuestion: '添加推荐问题', ruleList: '分析规则', templateList: '分析案例', memoryTitle: '我的库记忆', docList: '业务文档', questionList: '推荐问题',
+      ruleHelp: '记录分析规范、取数口径和输出要求。', templateHelp: '记录业务问题、分析方法与参考 SQL；参考 SQL 不会自动执行。',
+      exampleQuestion: '业务问题', exampleApproach: '分析思路', exampleCaveats: '注意事项', relatedMetrics: '关联指标', allRelationships: '全部关联关系',
+      exampleReference: '请先检查分析案例「{name}」的适用范围和关联指标，解除相关引用后重试。', exampleReview: '案例内容已修改，已切回草稿。复核后可重新选择「已验证」。',
+      metricLimit: '最多关联 20 个指标。', noMetricOptions: '尚无指标，可稍后在「知识 → 指标」中添加。', addExample: '添加分析案例',
+      memoryHelp: '记录此语义库的个人分析偏好。选择此库的会话可参考这些内容。', docHelp: '整理 Markdown 或纯文本文档，作为分析参考。',
+      questionHelp: '每个库最多保存 5 个推荐问题。可用 #{建议修改内容} 标出待替换的部分。',
+      emptyKnowledge: '暂无内容', scopeAllTables: '库内全部数据表',
+      scopeTable: '适用范围', updated: '更新时间',
+      knowledgeContent: '内容', documentFile: '从本地文件导入', documentFileError: '请选用不超过 900 KB 的 UTF-8 文本文件。',
+      sqlCode: 'SQL 代码', questionPrompt: '问题内容', editKnowledge: '编辑：{name}', deleteKnowledge: '删除「{name}」？',
+      knowledgeSaved: '已保存', knowledgeDeleted: '已删除', knowledgeCopied: '已复制问题内容', knowledgeCopyFailed: '无法复制问题内容', copyQuestion: '复制问题内容',
+      moveTable: '移动或复制数据表', moveTarget: '目标语义库', moveKeep: '在原语义库保留副本', movedTable: '已移至「{name}」', copiedTable: '已复制至「{name}」',
+      tableGrain: '时间粒度', tableCoverage: '表范围', notConfigured: '未配置',
+      grain_s: '秒', grain_mi: '分钟', grain_h: '小时', grain_d: '天', grain_w: '周', grain_m: '月', grain_q: '季度', grain_y: '年', grain_none: '无时间粒度',
+      coverage_incremental: '增量表', coverage_full: '全量表', coverage_snapshot: '快照表', fieldAiName: 'AI 字段名', fieldEnumMap: '枚举值翻译',
+      sourceStep: '选择来源', annotateStep: '标注表知识', reviewStep: '确认保存', previousStep: '上一步', nextStep: '下一步',
+      copyTableAction: '复制表', moveTableAction: '移动表', moveHelp: '移动会一并转移该表专属的规则和分析案例。请先解除跨库引用；复制只复制表及字段标注。',
+      syncColumns: '同步字段', syncingColumns: '正在同步…', syncColumnsFailed: '无法同步字段：{message}',
+      columnsSynced: '字段已同步，已有标注保留', syncEmptyHint: '点击「同步字段」从数据库导入字段。',
+      linkTableToSync: '编辑数据表，填写物理表名并关联数据库连接后即可同步字段。', editAiField: '编辑 {name} 的 AI 字段名', addAiFieldLabel: '填写 AI 字段名',
+      editFieldEnums: '编辑 {name} 的枚举翻译', enterFieldEnums: '录入', fieldEnumsHint: '建议每行填写一组原值和含义，例如：1 = 有效。清空后保存可删除翻译。',
+      syncColumnsHint: '同步字段结构，并为留空的示例采集最多 3 个值。示例可能进入对话上下文。',
+      columnsSkipped: '已有标注保留；{count} 个字段因名称不兼容未导入', columnSourceChanged: '同步期间表或连接配置发生变化，请刷新后重试。',
+      columnsNotFound: '没有找到可读取的字段，请检查表名、库名和数据库账号权限。',
+    })
+    Object.assign(en, {
+      knowledge: 'Knowledge', addDocument: 'Add business document', addRule: 'Add analysis rule', addQuestion: 'Add recommended question', ruleList: 'Analysis rules', templateList: 'Analysis examples', memoryTitle: 'My library memory', docList: 'Business documents', questionList: 'Recommended questions',
+      ruleHelp: 'Capture analysis conventions, metric definitions, and output requirements.', templateHelp: 'Save a business question, approach and reference SQL. Examples do not run automatically.',
+      exampleQuestion: 'Business question', exampleApproach: 'Approach', exampleCaveats: 'Caveats', relatedMetrics: 'Related metrics', allRelationships: 'All relationships',
+      exampleReference: 'Check the scope and metric links in the analysis example “{name}”. Remove the relevant reference first.', exampleReview: 'Example changed. Status reset to Draft. Select Verified again after review.',
+      metricLimit: 'Link up to 20 metrics.', noMetricOptions: 'No metrics yet. You can add them later in Knowledge → Metrics.', addExample: 'Add analysis example',
+      memoryHelp: 'Record your analysis preferences for this library. Conversations using this library can refer to them.', docHelp: 'Keep Markdown or plain-text documents as references for analysis.',
+      questionHelp: 'Save up to 5 questions per library. Use #{suggested text} to mark parts to replace.',
+      emptyKnowledge: 'Nothing here yet', scopeAllTables: 'All tables in this library',
+      scopeTable: 'Scope', updated: 'Last updated',
+      knowledgeContent: 'Content', documentFile: 'Import a local file', documentFileError: 'Choose a UTF-8 text file no larger than 900 KB.',
+      sqlCode: 'SQL code', questionPrompt: 'Question prompt', editKnowledge: 'Edit: {name}', deleteKnowledge: 'Delete “{name}”?',
+      knowledgeSaved: 'Saved', knowledgeDeleted: 'Deleted', knowledgeCopied: 'Question prompt copied', knowledgeCopyFailed: 'Could not copy the question prompt', copyQuestion: 'Copy question prompt',
+      moveTable: 'Move or copy table', moveTarget: 'Destination library', moveKeep: 'Keep the table in the original library', movedTable: 'Moved to “{name}”', copiedTable: 'Copied to “{name}”',
+      tableGrain: 'Time granularity', tableCoverage: 'Table coverage', notConfigured: 'Not configured',
+      grain_s: 'Second', grain_mi: 'Minute', grain_h: 'Hour', grain_d: 'Day', grain_w: 'Week', grain_m: 'Month', grain_q: 'Quarter', grain_y: 'Year', grain_none: 'No time granularity',
+      coverage_incremental: 'Incremental', coverage_full: 'Full', coverage_snapshot: 'Snapshot', fieldAiName: 'AI field label', fieldEnumMap: 'Enum translations',
+      sourceStep: 'Choose source', annotateStep: 'Annotate table', reviewStep: 'Review and save', previousStep: 'Back', nextStep: 'Next',
+      copyTableAction: 'Copy table', moveTableAction: 'Move table', moveHelp: 'Moving transfers table-scoped rules and examples. Remove cross-library references first. Copying only copies the table and field annotations.',
+      syncColumns: 'Sync fields', syncingColumns: 'Syncing…', syncColumnsFailed: 'Could not sync fields: {message}',
+      columnsSynced: 'Fields synced. Existing annotations kept.', syncEmptyHint: 'Select Sync fields to import columns from the database.',
+      linkTableToSync: 'Edit the table to set its physical name and link a database connection before syncing.', editAiField: 'Edit AI field label for {name}', addAiFieldLabel: 'Set AI field label',
+      editFieldEnums: 'Edit enum translations for {name}', enterFieldEnums: 'Enter', fieldEnumsHint: 'Use one value and meaning per line, for example: 1 = Active. Save an empty field to clear its translations.',
+      syncColumnsHint: 'Sync field metadata and fill blank examples with up to 3 values. Saved examples can appear in conversation context.',
+      columnsSkipped: 'Existing annotations kept; {count} fields were skipped because their names are unsupported.', columnSourceChanged: 'The table or connection changed during sync. Refresh and try again.',
+      columnsNotFound: 'No readable columns found. Check the table name, database name, and account permissions.',
+    })
+    Object.assign(zh, {
+      metrics: '指标', relationships: '关联关系', addMetric: '添加指标', addRelationship: '添加关联关系',
+      aliasLimit: '最多 20 个别名，每个不超过 80 个字符。', chooseCardinality: '选择关联基数', offlineFields: '关联数据库并填写物理表名后，即可同步字段。',
+      metricHelp: '定义业务口径、来源表和计算方式。表达式仅作为分析参考，不会自动执行。',
+      relationshipHelp: '按来源表到目标表的方向定义关联字段、基数及重复计算风险。',
+      needMetricTable: '请先在库中添加一张数据表，再定义指标。', needRelationshipTables: '请先添加两张不同的数据表，并同步两张表的字段。',
+      noMetrics: '还没有指标', noRelationships: '还没有关联关系', assetDetails: '查看详情',
+      tableId: '来源表', definition: '业务定义', expression: '计算表达式', aliases: '别名（逗号分隔）', filter: '指标过滤条件', unit: '单位',
+      aggregationNote: '聚合限制', status: '状态', draft: '草稿', verified: '已验证', deprecated: '已废弃',
+      fromTableId: '来源表', toTableId: '目标表', fromField: '来源字段', toField: '目标字段', cardinality: '关联基数（来源 : 目标）', joinType: '关联方式', condition: '附加条件', risk: '关联风险',
+      tableConstraints: '数据粒度与使用约束', rowGrain: '一行代表什么', uniqueKey: '唯一键', partitionField: '分区字段', timeField: '业务时间字段', defaultFilter: '默认过滤条件', timezone: '时区', usageNotes: '适用场景与注意事项', semanticType: '语义类型',
+      rowGrainHint: '例如：每个用户每天一行', semanticTypeHint: '例如：金额、标识符、维度', unitHint: '例如：元、秒、人', aggregationHint: '例如：跨天需重新去重',
+      chooseTable: '选择数据表', chooseField: '选择字段', inputRequired: '请填写「{label}」', assetInUse: '存在引用。请检查数据表约束、关联关系、指标、规则和案例后重试。',
+      completeTableFields: '前往「{name}」同步字段', missingFieldOptions: '仅列出已登记字段的数据表。',
+      metricNeedsReview: '口径已变更，已切回草稿。复核后可重新选择「已验证」。',
+      backToMetrics: '返回指标', backToRelationships: '返回关联关系',
+      metricReference: '指标「{name}」仍在使用该项，请先修改指标定义。', relationshipReference: '关联关系「{name}」仍在使用该项，请先调整关联关系。', tableReference: '数据表「{name}」仍在使用该项，请先修改表约束。',
+    })
+    Object.assign(en, {
+      metrics: 'Metrics', relationships: 'Relationships', addMetric: 'Add metric', addRelationship: 'Add relationship',
+      aliasLimit: 'Up to 20 aliases, each at most 80 characters.', chooseCardinality: 'Choose cardinality', offlineFields: 'Link a database and enter the physical table name to sync fields.',
+      metricHelp: 'Define the business meaning, source table and calculation. Expressions are references, not executable queries.',
+      relationshipHelp: 'Specify join keys, cardinality and risks of double counting, from source to target.',
+      needMetricTable: 'Add a table to this library before defining a metric.', needRelationshipTables: 'Add two different tables and sync their fields before linking them.',
+      noMetrics: 'No metrics yet', noRelationships: 'No relationships yet', assetDetails: 'View details',
+      tableId: 'Source table', definition: 'Business definition', expression: 'Calculation expression', aliases: 'Aliases (comma-separated)', filter: 'Metric filter', unit: 'Unit',
+      aggregationNote: 'Aggregation constraints', status: 'Status', draft: 'Draft', verified: 'Verified', deprecated: 'Deprecated',
+      fromTableId: 'Source table', toTableId: 'Target table', fromField: 'Source field', toField: 'Target field', cardinality: 'Cardinality (source : target)', joinType: 'Join type', condition: 'Additional condition', risk: 'Join risks',
+      tableConstraints: 'Row grain and usage constraints', rowGrain: 'What each row represents', uniqueKey: 'Unique key', partitionField: 'Partition field', timeField: 'Business time field', defaultFilter: 'Default filter', timezone: 'Time zone', usageNotes: 'When to use this table and caveats', semanticType: 'Semantic type',
+      rowGrainHint: 'e.g. One row per user per day', semanticTypeHint: 'e.g. Amount, identifier, dimension', unitHint: 'e.g. USD, seconds, users', aggregationHint: 'e.g. Deduplicate across days',
+      chooseTable: 'Choose a table', chooseField: 'Choose a field', inputRequired: 'Enter a value for “{label}”.', assetInUse: 'This item is in use. Check table constraints, relationships, metrics, rules and examples before retrying.',
+      completeTableFields: 'Go to “{name}” to sync fields', missingFieldOptions: 'Only tables with documented fields are listed.',
+      metricNeedsReview: 'Definition changed. Status reset to Draft. Select Verified again after review.',
+      backToMetrics: 'Back to metrics', backToRelationships: 'Back to relationships',
+      metricReference: 'This item is used by the metric “{name}”. Update its definition first.', relationshipReference: 'This item is used by the relationship “{name}”. Update the relationship first.', tableReference: 'This item is used by the table “{name}”. Update its constraints first.',
+    })
+    const ASSET_SECTIONS = ['metrics', 'relationships']
+    const METRIC_DEFINITION_KEYS = ['tableId', 'definition', 'expression', 'filter', 'timeField', 'unit', 'aggregationNote']
+    const TABLE_NOTES = ['rowGrain', 'uniqueKey', 'partitionField', 'timeField', 'timezone', 'defaultFilter', 'usageNotes']
+    function formatTime(value, t) {
+      if (!value) return ''
+      const date = new Date(value)
+      return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString(t('languageTag'))
+    }
+    const KNOWLEDGE = {
+      'analysis-rules': ['analysisRules', 'ruleList', 'ruleHelp', 'description', 'content', 500, 8000, 'addRule'],
+      'sql-templates': ['sqlTemplates', 'templateList', 'templateHelp', 'name', 'code', 120, 20000, 'addExample'],
+      documents: ['documents', 'docList', 'docHelp', 'name', 'content', 200, 400000, 'addDocument'],
+      'recommended-questions': ['recommendedQuestions', 'questionList', 'questionHelp', 'description', 'prompt', 500, 5000, 'addQuestion'],
+    }
+    const KNOWLEDGE_NAV = [
+      ['metrics', 'metrics', 'metrics'],
+      ...Object.entries(KNOWLEDGE).map(([section, [key, label]]) => [section, label, key]),
+      ['memory', 'memoryTitle', null],
+    ]
+    const GRAINS = ['s', 'mi', 'h', 'd', 'w', 'm', 'q', 'y', 'none']
+    const COVERAGES = ['incremental', 'full', 'snapshot']
     const CSS = `
-.sl-page { height:100%; min-height:0; display:flex; overflow:hidden; position:relative; box-sizing:border-box;
+.sl-page { --sl-gutter:clamp(20px, 3cqi, 42px); --sl-content-width:1450px;
+  height:100%; min-height:0; display:flex; overflow:hidden; position:relative; box-sizing:border-box;
   background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary);
   font-family:inherit; font-size:14px; line-height:1.5; font-weight:400; -webkit-font-smoothing:antialiased; }
 .sl-page *, .sl-page *::before, .sl-page *::after { box-sizing:border-box; }
+.sl-layout { display:flex; flex:1; min-width:0; min-height:0; }
 .sl-page button, .sl-page input, .sl-page textarea, .sl-modal button, .sl-modal input, .sl-modal textarea { font-family:inherit; }
 .sl-page button:focus-visible, .sl-modal button:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; }
 .sl-page input:focus-visible, .sl-page textarea:focus-visible, .sl-modal input:focus-visible, .sl-modal textarea:focus-visible { outline:none; }
 
 /* inner sidebar */
-.sl-side { width:256px; flex:none; min-height:0; display:flex; flex-direction:column; overflow:hidden; border-right:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-base); }
-.sl-side-search { display:flex; align-items:center; gap:8px; padding:12px 14px 8px; flex:none; }
+.sl-side { width:244px; flex:none; min-height:0; display:flex; flex-direction:column; overflow:hidden; border-right:1px solid var(--dsw-alias-border-l1); }
+.sl-side-search { display:flex; align-items:center; gap:6px; padding:14px 13px 12px; flex:none; }
+.sl-side-caption { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 16px; font-size:12px; color:var(--dsw-alias-label-secondary); }
 .sl-search { position:relative; flex:1; min-width:0; }
 .sl-search-icon { position:absolute; left:9px; top:50%; transform:translateY(-50%); color:var(--dsw-alias-label-secondary); pointer-events:none; }
-.sl-search input { width:100%; height:34px; padding:0 28px 0 31px; border:1px solid var(--dsw-alias-border-l2); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font-size:13px; line-height:20px; outline:none; }
+.sl-search input { width:100%; height:34px; padding:0 28px 0 31px; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font-size:13px; line-height:20px; outline:none; }
 .sl-search input::placeholder { color:var(--dsw-alias-label-secondary); opacity:.82; }
 .sl-search input:focus { border-color:var(--dsw-alias-brand-primary); box-shadow:0 0 0 1px var(--dsw-alias-brand-primary); }
 .sl-search input::-webkit-search-cancel-button { -webkit-appearance:none; display:none; }
@@ -206,9 +357,10 @@ window.__ModuleLoader__.load({
 .sl-square-btn { flex:none; width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--dsw-alias-border-l2); border-radius:8px; background:transparent; color:var(--dsw-alias-label-primary); cursor:pointer; }
 .sl-square-btn:hover { background:var(--dsw-alias-bg-layer-2); }
 .sl-lib-list { flex:1; min-height:0; overflow-y:auto; padding:4px 10px 16px; display:flex; flex-direction:column; gap:2px; }
-.sl-lib { width:100%; height:38px; flex:none; display:flex; align-items:center; gap:7px; padding:0 10px; border:0; border-radius:8px; background:transparent; color:var(--dsw-alias-label-primary); text-align:left; font-size:14px; line-height:20px; cursor:pointer; }
+.sl-lib { width:100%; height:36px; flex:none; display:flex; align-items:center; gap:7px; padding:0 9px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--dsw-alias-label-primary); text-align:start; font-size:13px; line-height:20px; cursor:pointer; }
 .sl-lib:hover { background:var(--dsw-alias-bg-layer-2); }
-.sl-lib[aria-current="true"] { background:color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, var(--dsw-alias-bg-base)); font-weight:600; }
+.sl-lib:is([aria-current="true"], [data-active-library]) { position:relative; font-weight:500; }
+.sl-lib:is([aria-current="true"], [data-active-library])::before { content:''; position:absolute; inset-inline-start:0; top:25%; height:50%; width:2px; border-radius:2px; background:var(--dsw-alias-brand-primary); }
 .sl-lib-chevron { color:var(--dsw-alias-label-secondary); }
 .sl-lib[aria-current="true"] .sl-lib-chevron { color:var(--dsw-alias-label-primary); }
 .sl-lib-glyph { color:var(--dsw-alias-label-secondary); }
@@ -217,35 +369,38 @@ window.__ModuleLoader__.load({
 
 /* main column */
 .sl-main { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; overflow:hidden; background:var(--dsw-alias-bg-base); }
-.sl-topbar { flex:none; display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:18px 28px 10px; position:relative; z-index:20; }
-.sl-title { margin:0; padding-top:3px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:20px; line-height:28px; font-weight:600; color:var(--dsw-alias-label-primary); }
-.sl-topbar-actions { flex:none; display:flex; align-items:center; gap:4px; }
-.sl-new-btn { height:32px; display:inline-flex; align-items:center; gap:4px; padding:0 12px 0 9px; margin-right:5px; border:1px solid var(--dsw-alias-border-l2); border-radius:8px; background:transparent; color:var(--dsw-alias-label-primary); font-size:13px; line-height:20px; font-weight:500; cursor:pointer; white-space:nowrap; }
-.sl-new-btn:hover { background:var(--dsw-alias-bg-layer-2); }
+.sl-topbar { flex:none; border-bottom:1px solid var(--dsw-alias-border-l1); position:relative; z-index:20; }
+.sl-topbar-inner { max-width:var(--sl-content-width); margin-inline:auto; display:flex; align-items:center; justify-content:space-between; gap:10px 20px; padding:16px var(--sl-gutter); }
+.sl-title { margin:0; min-width:0; overflow-wrap:anywhere; font-size:16px; line-height:24px; font-weight:500; color:var(--dsw-alias-label-primary); }
+.sl-topbar-actions { flex:0 0 auto; max-width:100%; display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.sl-action-group { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:2px; margin-inline-start:auto; }
+.sl-topbar-actions .sl-icon-btn--danger:hover { color:var(--dsw-alias-state-error-primary); }
 .sl-icon-btn { width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; padding:0; border:0; border-radius:7px; background:transparent; color:var(--dsw-alias-label-secondary); cursor:pointer; }
 .sl-icon-btn:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
 .sl-icon-btn:disabled { opacity:.45; cursor:default; }
 .sl-menu-wrap { position:relative; display:inline-flex; }
-.sl-menu { position:absolute; top:calc(100% + 6px); right:0; min-width:180px; padding:6px; border:1px solid var(--dsw-alias-border-l2); border-radius:10px; background:var(--dsw-alias-bg-overlay); z-index:40; }
-.sl-menu-item { width:100%; display:flex; align-items:center; gap:8px; padding:8px 10px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-primary); font-size:13px; line-height:18px; text-align:left; white-space:nowrap; cursor:pointer; }
+.sl-menu { position:absolute; top:calc(100% + 6px); inset-inline-end:0; width:max-content; min-width:min(168px, 100cqi - 2 * var(--sl-gutter)); max-width:calc(100cqi - 2 * var(--sl-gutter)); max-height:min(60dvh, 420px); overflow:auto; padding:5px; border:1px solid var(--dsw-alias-border-l2); border-radius:10px; background:var(--dsw-alias-bg-overlay); box-shadow:0 8px 24px color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent); z-index:40; }
+.sl-menu-item > svg { stroke-width:1.35; }
+.sl-menu-item { width:100%; display:flex; align-items:center; gap:8px; padding:8px 10px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-primary); font-size:13px; line-height:18px; text-align:start; cursor:pointer; }
 .sl-menu-item:hover, .sl-menu-item:focus-visible { background:var(--dsw-alias-bg-layer-2); outline:none; }
 .sl-menu-item--danger { color:var(--dsw-alias-state-error-primary); }
 .sl-menu-sep { height:1px; margin:5px 4px; background:var(--dsw-alias-border-l2); }
-.sl-content { flex:1; min-height:0; overflow-y:auto; padding:6px 28px 52px; }
+.sl-content { flex:1; min-height:0; overflow-y:auto; scrollbar-gutter:stable; padding:22px max(var(--sl-gutter), calc((100% - var(--sl-content-width)) / 2 + var(--sl-gutter))) 48px; }
 
 /* sections */
-.sl-section { margin-bottom:22px; }
+.sl-section { margin-bottom:26px; }
 .sl-section-head { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:32px; margin-bottom:10px; }
 .sl-section-left { display:flex; align-items:center; gap:2px; min-width:0; }
-.sl-section-toggle { display:inline-flex; align-items:center; gap:7px; padding:4px 6px 4px 2px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-primary); font-size:14px; line-height:20px; font-weight:600; cursor:pointer; }
+.sl-section-toggle { display:inline-flex; align-items:center; gap:7px; padding:4px 6px 4px 2px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-primary); font-size:14px; line-height:20px; font-weight:500; cursor:pointer; }
 .sl-section-toggle:hover { background:var(--dsw-alias-bg-layer-2); }
 .sl-section-toggle .sl-chevron { color:var(--dsw-alias-label-secondary); }
-.sl-section-count { color:var(--dsw-alias-label-secondary); font-weight:500; }
+.sl-section-count { color:var(--dsw-alias-label-secondary); font-size:12px; line-height:16px; font-weight:400; font-variant-numeric:tabular-nums; }
 .sl-inline-edit { width:26px; height:26px; }
 .sl-link-btn { display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 8px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:18px; font-weight:500; cursor:pointer; white-space:nowrap; }
 .sl-link-btn:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
-.sl-overview { min-height:52px; padding:13px 16px; border:1px solid var(--dsw-alias-border-l2); border-radius:12px; background:var(--dsw-alias-bg-base); }
-.sl-overview p { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; line-height:22px; color:var(--dsw-alias-label-primary); }
+.sl-section > .sl-overview:not(.sl-desc-edit) { padding-inline-start:24px; }
+.sl-desc-edit { padding:12px 14px; border:1px solid var(--dsw-alias-border-l2); border-radius:8px; }
+.sl-overview p { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:13.5px; line-height:22px; color:var(--dsw-alias-label-primary); }
 .sl-overview p.sl-placeholder { color:var(--dsw-alias-label-secondary); }
 .sl-desc-edit:focus-within { border-color:var(--dsw-alias-brand-primary); box-shadow:0 0 0 1px var(--dsw-alias-brand-primary); }
 .sl-desc-edit textarea { display:block; width:100%; min-height:96px; padding:0; border:0; background:transparent; color:var(--dsw-alias-label-primary); font-size:14px; line-height:22px; resize:vertical; outline:none; }
@@ -256,12 +411,15 @@ window.__ModuleLoader__.load({
 .sl-inline-btns { display:flex; align-items:center; gap:8px; }
 
 /* buttons */
-.sl-btn { height:34px; display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:0 14px; border:1px solid transparent; border-radius:8px; font-size:13.5px; line-height:20px; font-weight:500; white-space:nowrap; cursor:pointer; }
+.sl-btn { height:34px; display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:0 14px; border:1px solid transparent; border-radius:7px; font-size:13px; line-height:20px; font-weight:400; white-space:nowrap; cursor:pointer; }
 .sl-btn:disabled { opacity:.5; cursor:default; }
 .sl-btn--primary { background:var(--dsw-alias-brand-primary); color:var(--dsw-alias-bg-base); }
 .sl-btn--primary:hover:not(:disabled) { opacity:.88; }
 .sl-btn--secondary { background:transparent; border-color:var(--dsw-alias-border-l2); color:var(--dsw-alias-label-primary); }
 .sl-btn--secondary:hover:not(:disabled) { background:var(--dsw-alias-bg-layer-2); }
+.sl-topbar-actions .sl-btn--primary { background:transparent; color:var(--dsw-alias-label-primary); border-color:var(--dsw-alias-border-l2); }
+.sl-topbar-actions .sl-btn--primary:hover { background:var(--dsw-alias-bg-layer-2); }
+.sl-topbar-actions .sl-btn--secondary { border-color:transparent; }
 .sl-btn--ghost-danger { background:transparent; color:var(--dsw-alias-state-error-primary); }
 .sl-btn--ghost-danger:hover:not(:disabled) { background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); }
 .sl-btn--danger { background:var(--dsw-alias-state-error-primary); color:var(--dsw-alias-bg-base); }
@@ -269,36 +427,42 @@ window.__ModuleLoader__.load({
 .sl-btn--small { height:30px; padding:0 11px; font-size:13px; }
 
 /* table list */
-.sl-table-scroll { overflow-x:auto; }
-.sl-table { --sl-cols: minmax(160px,1.2fr) minmax(140px,1fr) minmax(100px,.8fr) minmax(190px,1.5fr) minmax(160px,auto); min-width:780px; }
-.sl-table-head, .sl-table-row { display:grid; grid-template-columns:var(--sl-cols); column-gap:16px; align-items:center; padding:0 16px; }
-.sl-table-head { min-height:40px; border-radius:8px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); font-size:13px; line-height:18px; font-weight:500; }
+.sl-table-scroll { overflow-x:auto; border-bottom:1px solid var(--dsw-alias-border-l1); }
+.sl-table-scroll:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; }
+.sl-overview-table { --sl-cols: minmax(116px,1.1fr) minmax(112px,1fr) minmax(72px,.62fr) minmax(128px,1.5fr) minmax(135px,1.15fr); min-width:646px; }
+.sl-table-head, .sl-table-row { display:grid; grid-template-columns:var(--sl-cols); column-gap:12px; align-items:center; padding:0 16px; }
+.sl-table-head { min-height:36px; border-bottom:1px solid var(--dsw-alias-border-l1); color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; font-weight:400; }
 .sl-table-row { width:100%; min-height:64px; padding-top:12px; padding-bottom:12px; border:0; border-bottom:1px solid var(--dsw-alias-border-l1); border-radius:0; background:transparent; color:var(--dsw-alias-label-primary); text-align:left; font-size:13.5px; line-height:20px; cursor:pointer; }
+.sl-table-row:last-child { border-bottom:0; }
 .sl-table-row:hover { background:color-mix(in srgb, var(--dsw-alias-bg-layer-2) 65%, transparent); }
 .sl-table-row:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:-2px; border-radius:8px; }
-.sl-cell-name { display:flex; align-items:center; gap:8px; min-width:0; font-weight:500; }
+.sl-cell-name { display:flex; align-items:center; gap:7px; min-width:0; font-weight:400; }
 .sl-cell-name span { min-width:0; overflow-wrap:anywhere; }
-.sl-cell-icon { color:var(--dsw-alias-label-secondary); }
+.sl-cell-icon { flex:none; color:var(--dsw-alias-label-secondary); }
 .sl-cell-mono { font-family:var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size:12.5px; line-height:19px; color:var(--dsw-alias-label-secondary); overflow-wrap:anywhere; }
 .sl-cell-desc { color:var(--dsw-alias-label-secondary); overflow-wrap:anywhere; }
 .sl-cell-desc.sl-empty-val, .sl-cell-mono.sl-empty-val { color:var(--dsw-alias-label-secondary); opacity:.65; }
-.sl-cell-tags { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0; }
-.sl-pill { display:inline-flex; align-items:center; height:24px; padding:0 9px; border-radius:6px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; font-weight:500; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.sl-cell-tags { display:flex; flex-wrap:wrap; align-items:center; gap:3px 10px; min-width:0; }
+.sl-pill { display:inline-flex; align-items:center; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; font-weight:400; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.sl-cell-tags .sl-pill { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 .sl-pill--score[data-warn="true"] { color:var(--dsw-alias-state-warn-primary); }
 .sl-empty-inline { display:flex; flex-direction:column; align-items:center; text-align:center; padding:32px 20px; border:1px dashed var(--dsw-alias-border-l2); border-radius:12px; }
-.sl-empty-inline-icon { display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px; margin-bottom:10px; border-radius:12px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); }
-.sl-empty-inline h3 { margin:0 0 4px; font-size:14px; line-height:22px; font-weight:600; color:var(--dsw-alias-label-primary); }
+.sl-empty-inline-icon { display:inline-flex; margin-bottom:10px; color:var(--dsw-alias-label-secondary); }
+.sl-empty-inline h3 { margin:0 0 4px; font-size:14px; line-height:22px; font-weight:500; color:var(--dsw-alias-label-primary); }
 .sl-empty-inline p { margin:0 0 14px; max-width:420px; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:20px; }
 
 /* detail view */
 .sl-back { display:inline-flex; align-items:center; gap:5px; height:28px; margin:0 0 6px -6px; padding:0 8px 0 5px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:18px; cursor:pointer; }
 .sl-back:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
-.sl-detail-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:16px; }
-.sl-detail-titleline { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; }
-.sl-detail-titleline h2 { margin:0 4px 0 0; font-size:19px; line-height:28px; font-weight:600; overflow-wrap:anywhere; }
-.sl-detail-titleline h2:focus { outline:none; }
-.sl-detail-sub { margin:8px 0 0; color:var(--dsw-alias-label-secondary); font-size:12.5px; line-height:19px; }
-.sl-detail-actions { display:flex; align-items:center; gap:6px; flex:none; }
+.sl-detail-heading { min-width:0; }
+.sl-detail-heading .sl-back { margin-bottom:2px; }
+.sl-detail-heading .sl-title { white-space:normal; overflow-wrap:anywhere; }
+.sl-detail-heading .sl-title:focus { outline:none; }
+.sl-detail-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-inline-start:auto; padding-block:4px; }
+.sl-detail-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 185px),1fr)); gap:12px 20px; margin:0 0 20px; padding-bottom:20px; border-bottom:1px solid var(--dsw-alias-border-l1); }
+.sl-detail-meta .sl-meta-item { background:transparent; padding:0; }
+.sl-detail-meta .sl-meta-item dt { margin:0 0 3px; }
+.sl-detail-meta .sl-meta-item dd { min-width:0; }
 .sl-meta-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1px; margin-bottom:24px; border:1px solid var(--dsw-alias-border-l2); border-radius:12px; overflow:hidden; background:var(--dsw-alias-border-l2); }
 .sl-meta-item { min-width:0; padding:12px 15px; background:var(--dsw-alias-bg-base); }
 .sl-meta-item--wide { grid-column:1 / -1; }
@@ -307,14 +471,83 @@ window.__ModuleLoader__.load({
 .sl-meta-item dd.sl-meta-empty { color:var(--dsw-alias-label-secondary); }
 .sl-meta-code { font-family:var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size:12.5px; }
 .sl-meta-tags { display:flex; flex-wrap:wrap; gap:6px; }
-.sl-fields-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
-.sl-fields-head h3 { margin:0; font-size:14px; line-height:20px; font-weight:600; }
-.sl-fields-head .sl-section-count { margin-left:5px; font-weight:500; }
-.sl-field-table { --sl-cols: minmax(140px,.9fr) minmax(105px,.7fr) minmax(210px,1.7fr) minmax(100px,.7fr) minmax(110px,.8fr) 64px; min-width:830px; }
-.sl-field-table .sl-table-row { cursor:default; min-height:56px; }
+.sl-field-table { --sl-cols: 34px minmax(112px,1fr) minmax(76px,.65fr) minmax(95px,1fr) minmax(145px,1.65fr) minmax(100px,.85fr) minmax(130px,1.5fr) 60px; min-width:850px; }
+.sl-field-table .sl-table-head, .sl-field-table .sl-table-row { column-gap:10px; padding-inline:10px; }
+.sl-field-table .sl-table-head { min-height:32px; }
+.sl-field-position { color:var(--dsw-alias-label-secondary); font-variant-numeric:tabular-nums; text-align:center; }
+.sl-field-annotation { min-width:0; overflow-wrap:anywhere; white-space:pre-wrap; }
+.sl-field-alias { display:block; font-size:12px; color:var(--dsw-alias-label-secondary); }
+.sl-tree-row { display:flex; align-items:center; }
+.sl-tree-row .sl-lib { flex:1; min-width:0; }
+.sl-tree-row > .sl-icon-btn { flex:none; width:24px; }
+.sl-tree-children { margin-inline-start:11px; padding-inline-start:7px; border-inline-start:1px solid var(--dsw-alias-border-l1); }
+.sl-tree-children .sl-lib { height:32px; font-size:13px; }
+.sl-tree-count { flex:none; margin-inline-start:auto; color:var(--dsw-alias-label-secondary); font-size:11px; font-variant-numeric:tabular-nums; }
+.sl-knowledge-help { margin:0 0 14px; }
+.sl-page { container:sl-workspace / inline-size; }
+.sl-main { container:sl-main / inline-size; }
+.sl-main { --sl-gutter:clamp(18px, 3.2cqi, 42px); }
+@container sl-workspace (max-width: 760px) {
+  .sl-side { width:194px; }
+}
+@container sl-main (max-width: 650px) {
+  .sl-topbar-inner { flex-wrap:wrap; }
+  .sl-topbar-actions { flex:1 1 100%; }
+  .sl-menu-wrap--leading .sl-menu { inset-inline:0 auto; }
+}
+@container sl-workspace (max-width: 500px) {
+  .sl-layout { flex-direction:column; }
+  .sl-side { width:100%; max-height:min(32%, 185px); border-right:0; border-bottom:1px solid var(--dsw-alias-border-l1); }
+  .sl-side-search { padding-top:9px; padding-bottom:4px; }
+  .sl-main { --sl-gutter:14px; }
+  .sl-topbar-inner { padding-block:12px; }
+  .sl-content { padding-top:16px; }
+}
+.sl-knowledge-grid { --sl-cols: minmax(112px,1fr) minmax(144px,2fr) minmax(146px,.9fr) 88px; min-width:558px; }
+.sl-knowledge-grid--scoped { --sl-cols: minmax(112px,1fr) minmax(144px,2fr) minmax(104px,.85fr) minmax(146px,.9fr) 80px; min-width:680px; }
+.sl-knowledge-grid .sl-table-row { cursor:default; }
+.sl-knowledge-grid .sl-row-actions { justify-content:center; }
+.sl-knowledge-actions-head { text-align:center; }
+.sl-knowledge-grid [role="cell"] { min-width:0; overflow-wrap:anywhere; }
+.sl-knowledge-grid .sl-field-name { font-family:inherit; }
+.sl-knowledge-updated { font-size:12px; color:var(--dsw-alias-label-secondary); font-variant-numeric:tabular-nums; }
+.sl-knowledge-text { white-space:pre-wrap; overflow-wrap:anywhere; }
+.sl-table-nav { display:flex; flex-wrap:wrap; align-items:center; gap:2px 20px; margin:-6px 0 16px; border-bottom:1px solid var(--dsw-alias-border-l1); }
+.sl-table-nav > button { display:inline-flex; align-items:center; gap:6px; padding:8px 0; background:transparent; border:0; border-bottom:1px solid transparent; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:20px; cursor:pointer; }
+.sl-table-nav > button:hover, .sl-table-nav > button[aria-current] { color:var(--dsw-alias-label-primary); }
+.sl-table-nav > button[aria-current] { border-bottom-color:currentColor; }
+.sl-asset-head { display:flex; align-items:center; justify-content:flex-end; gap:6px 12px; flex-wrap:wrap; margin:0 0 8px; }
+.sl-asset-head h2, .sl-asset-head .sl-link-btn { margin-inline-end:auto; }
+.sl-link-btn.sl-complete-fields { min-height:28px; height:auto; white-space:normal; overflow-wrap:anywhere; }
+.sl-asset-row { display:flex; align-items:flex-start; gap:12px; padding-block:14px; border-bottom:1px solid var(--dsw-alias-border-l1); }
+.sl-asset-row details, .sl-asset-plain { min-width:0; flex:1; font-size:13px; overflow-wrap:anywhere; }
+.sl-asset-plain { line-height:26px; }
+.sl-asset-row summary { cursor:pointer; line-height:26px; }
+.sl-asset-row summary::marker { color:var(--dsw-alias-label-secondary); }
+.sl-asset-row summary span, .sl-asset-plain span { margin-inline-start:10px; color:var(--dsw-alias-label-secondary); font-size:12px; }
+.sl-asset-row .sl-detail-meta { padding:10px 0 0 14px; margin:0; border:0; }
+.sl-advanced { margin-bottom:14px; }
+.sl-advanced summary { cursor:pointer; font-size:13px; line-height:26px; color:var(--dsw-alias-label-secondary); }
+.sl-advanced[open] summary { margin-bottom:10px; }
+.sl-example-metrics { margin:0 0 14px; padding:0; border:0; min-width:0; }
+.sl-example-metrics legend { padding:0; margin-bottom:6px; font-size:13px; }
+.sl-example-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:4px 12px; max-height:128px; overflow:auto; padding:3px; }
+.sl-example-options label { overflow-wrap:anywhere; cursor:pointer; }
+.sl-example-options input { flex:none; }
+.sl-example-meta { display:block; font:inherit; font-size:12px; color:var(--dsw-alias-label-secondary); overflow-wrap:anywhere; margin-top:4px; }
+.sl-advanced summary:focus-visible, .sl-asset-row summary:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; }
+.sl-asset-form textarea { min-height:60px; }
+.sl-asset-form .sl-mono { font-family:var(--dsw-font-mono, ui-monospace, monospace); font-size:13px; }
+.sl-knowledge-preview { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; white-space:pre-wrap; }
+.sl-steps { display:flex; flex-wrap:wrap; gap:8px 16px; margin:0 0 16px; padding:0; list-style:none; color:var(--dsw-alias-label-secondary); }
+.sl-steps [aria-current="step"] { color:var(--dsw-alias-label-primary); font-weight:500; }
+.sl-field-table .sl-table-row { cursor:default; min-height:42px; padding-block:6px; }
 .sl-field-table .sl-table-row:hover { background:color-mix(in srgb, var(--dsw-alias-bg-layer-2) 45%, transparent); }
-.sl-field-name { padding:0; border:0; background:transparent; color:var(--dsw-alias-label-primary); font-family:var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size:12.5px; line-height:19px; font-weight:600; text-align:left; cursor:pointer; overflow-wrap:anywhere; }
+.sl-field-name { padding:0; border:0; background:transparent; color:var(--dsw-alias-label-primary); font-family:var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size:12.5px; line-height:19px; font-weight:500; text-align:left; cursor:pointer; overflow-wrap:anywhere; }
 .sl-field-name:hover { text-decoration:underline; text-underline-offset:3px; }
+.sl-ai-field-button { font-family:inherit; font-weight:500; }
+.sl-ai-field-button[data-empty="true"] { color:var(--dsw-alias-label-secondary); text-decoration:underline; text-underline-offset:3px; }
+.sl-ai-field-button:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; }
 .sl-field-type { font-family:var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size:12px; line-height:18px; color:var(--dsw-alias-label-secondary); overflow-wrap:anywhere; }
 .sl-field-meaning { color:var(--dsw-alias-label-primary); white-space:pre-wrap; overflow-wrap:anywhere; }
 .sl-row-actions { display:flex; align-items:center; justify-content:flex-end; gap:1px; }
@@ -322,9 +555,9 @@ window.__ModuleLoader__.load({
 .sl-row-actions .sl-icon-btn--danger:hover { color:var(--dsw-alias-state-error-primary); background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 9%, transparent); }
 
 /* empty / loading / error states */
-.sl-center-state { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:28px 28px 64px; }
+.sl-center-state { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; align-items:center; justify-content:safe center; text-align:center; padding:28px var(--sl-gutter) 48px; }
 .sl-empty-art { margin-bottom:16px; color:var(--dsw-alias-label-secondary); }
-.sl-center-state h2 { margin:0 0 6px; font-size:17px; line-height:26px; font-weight:600; color:var(--dsw-alias-label-primary); }
+.sl-center-state h2 { margin:0 0 8px; font-size:15px; line-height:22px; font-weight:500; color:var(--dsw-alias-label-primary); }
 .sl-center-state p { margin:0 0 18px; max-width:420px; color:var(--dsw-alias-label-secondary); font-size:13.5px; line-height:22px; }
 .sl-empty-tip { margin:18px 0 0 !important; font-size:12.5px !important; color:var(--dsw-alias-label-secondary) !important; opacity:.9; max-width:460px !important; }
 .sl-state-error { color:var(--dsw-alias-state-error-primary); }
@@ -338,12 +571,12 @@ window.__ModuleLoader__.load({
 /* modal (portalled) */
 .sl-modal-overlay { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:24px 16px; background:color-mix(in srgb, var(--dsw-alias-bg-base) 68%, transparent); backdrop-filter:blur(3px); }
 .sl-modal.sl-modal--wide { width:min(680px, 100%); }
-.sl-conn-manager-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.sl-conn-manager-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
 .sl-conn-manager-head p { margin:0; color:var(--dsw-alias-label-secondary); font-size:12.5px; line-height:19px; }
 .sl-modal { width:min(500px, 100%); max-height:calc(100vh - 48px); overflow-y:auto; padding:22px 24px 20px; border:1px solid var(--dsw-alias-border-l2); border-radius:14px; background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); box-sizing:border-box; }
 .sl-modal * { box-sizing:border-box; }
 .sl-modal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
-.sl-modal-head h2 { margin:0; font-size:17px; line-height:24px; font-weight:600; }
+.sl-modal-head h2, .sl-section-head h2, .sl-asset-head h2, .sl-conn-detail-title h2 { margin-block:0; font-size:15px; line-height:22px; font-weight:500; overflow-wrap:anywhere; }
 .sl-modal-close { width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; padding:0; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-secondary); cursor:pointer; }
 .sl-modal-close:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
 .sl-modal p.sl-modal-text { margin:0 0 18px; color:var(--dsw-alias-label-secondary); font-size:13.5px; line-height:22px; overflow-wrap:anywhere; }
@@ -370,7 +603,7 @@ window.__ModuleLoader__.load({
 .sl-seg { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px; padding:3px; border-radius:10px; background:var(--dsw-alias-bg-layer-2); }
 .sl-seg-btn { height:30px; padding:0 6px; border:1px solid transparent; border-radius:7px; background:transparent; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:18px; font-weight:500; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .sl-seg-btn:hover { color:var(--dsw-alias-label-primary); }
-.sl-seg-btn[aria-checked="true"] { background:var(--dsw-alias-bg-base); border-color:var(--dsw-alias-border-l2); color:var(--dsw-alias-label-primary); font-weight:600; }
+.sl-seg-btn[aria-checked="true"] { background:var(--dsw-alias-bg-base); border-color:var(--dsw-alias-border-l2); color:var(--dsw-alias-label-primary); font-weight:500; }
 
 /* toast */
 .sl-toast { position:absolute; left:50%; bottom:26px; transform:translateX(-50%); z-index:100; max-width:min(520px, 78%); padding:9px 16px; border-radius:999px; background:var(--dsw-alias-brand-primary); color:var(--dsw-alias-bg-base); font-size:13px; line-height:19px; font-weight:500; text-align:center; animation:sl-toast-in .18s ease-out; pointer-events:none; }
@@ -382,8 +615,8 @@ window.__ModuleLoader__.load({
 .sl-conn-list { display:flex; flex-direction:column; gap:10px; }
 .sl-conn-card { border:1px solid var(--dsw-alias-border-l2); border-radius:12px; background:var(--dsw-alias-bg-base); padding:14px 16px; }
 .sl-conn-card[aria-current="true"] { border-color:var(--dsw-alias-brand-primary); }
-.sl-conn-card-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.sl-conn-card-name { display:flex; align-items:center; gap:8px; min-width:0; font-size:14px; line-height:22px; font-weight:600; color:var(--dsw-alias-label-primary); }
+.sl-conn-card-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 14px; }
+.sl-conn-card-name { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; min-width:0; font-size:14px; line-height:22px; font-weight:500; color:var(--dsw-alias-label-primary); }
 .sl-conn-card-name span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .sl-conn-card-meta { margin:4px 0 0; color:var(--dsw-alias-label-secondary); font-size:12.5px; line-height:19px; overflow-wrap:anywhere; }
 .sl-conn-card-actions { display:flex; align-items:center; gap:6px; flex:none; }
@@ -398,77 +631,30 @@ window.__ModuleLoader__.load({
 .sl-conn-detail { margin-bottom:18px; }
 .sl-conn-detail-head { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
 .sl-conn-detail-title { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; }
-.sl-conn-detail-title h2 { margin:0; font-size:19px; line-height:28px; font-weight:600; overflow-wrap:anywhere; }
 .sl-conn-detail-desc { margin:4px 0 0; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:20px; overflow-wrap:anywhere; }
 .sl-conn-detail-actions { display:flex; align-items:center; gap:6px; flex:none; flex-wrap:wrap; }
 .sl-conn-error { margin:0 0 12px; padding:9px 11px; border:1px solid var(--dsw-alias-state-error-primary); border-radius:8px; background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); color:var(--dsw-alias-state-error-primary); font-size:12.5px; line-height:19px; overflow-wrap:anywhere; }
 .sl-conn-linked { margin-top:6px; }
-.sl-conn-linked h3 { margin:0 0 8px; font-size:13.5px; line-height:20px; font-weight:600; color:var(--dsw-alias-label-primary); }
+.sl-conn-linked h3 { margin:0 0 8px; font-size:13.5px; line-height:20px; font-weight:500; color:var(--dsw-alias-label-primary); }
 .sl-conn-linked .sl-section-count { font-weight:500; }
 .sl-linked-table { display:inline-flex; align-items:center; gap:6px; height:28px; margin:0 6px 6px 0; padding:0 9px; border:1px solid var(--dsw-alias-border-l2); border-radius:7px; background:transparent; color:var(--dsw-alias-label-primary); font-size:12.5px; line-height:18px; cursor:pointer; }
 .sl-linked-table:hover { background:var(--dsw-alias-bg-layer-2); }
 .sl-linked-table em { font-style:normal; color:var(--dsw-alias-label-secondary); }
-.sl-pill--conn { gap:4px; color:var(--dsw-alias-label-primary); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, var(--dsw-alias-bg-base)); border:1px solid var(--dsw-alias-border-l2); }
+.sl-pill--conn { gap:4px; }
 .sl-check { display:flex; align-items:center; gap:8px; font-size:13px; line-height:20px; color:var(--dsw-alias-label-primary); }
 .sl-check input { width:15px; height:15px; margin:0; accent-color:var(--dsw-alias-brand-primary); }
 .sl-kind-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
 .sl-kind-btn { height:34px; padding:0 6px; border:1px solid var(--dsw-alias-border-l2); border-radius:8px; background:transparent; color:var(--dsw-alias-label-secondary); font-size:13px; font-weight:500; cursor:pointer; }
 .sl-kind-btn:hover:not(:disabled) { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
-.sl-kind-btn[aria-checked="true"] { border-color:var(--dsw-alias-brand-primary); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, var(--dsw-alias-bg-base)); color:var(--dsw-alias-label-primary); font-weight:600; }
+.sl-kind-btn[aria-checked="true"] { border-color:var(--dsw-alias-brand-primary); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, var(--dsw-alias-bg-base)); color:var(--dsw-alias-label-primary); font-weight:500; }
 .sl-kind-btn:disabled { opacity:.55; cursor:default; }
 .sl-kind-btn[aria-checked="true"]:disabled { opacity:1; }
 .sl-clear-secret { display:inline-flex; align-items:center; gap:6px; color:var(--dsw-alias-label-secondary); font-size:12.5px; cursor:pointer; }
 
-/* SQL console */
-.sl-sql-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:4px; }
-.sl-sql-title { display:flex; align-items:center; gap:8px; }
-.sl-sql-title h2 { margin:0; font-size:19px; line-height:28px; font-weight:600; }
-.sl-sql-hint { margin:0 0 14px; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:20px; }
-.sl-sql-card { padding:14px 16px; border:1px solid var(--dsw-alias-border-l2); border-radius:12px; background:var(--dsw-alias-bg-base); margin-bottom:16px; }
-.sl-sql-controls { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin-bottom:12px; }
-.sl-sql-control { display:flex; flex-direction:column; gap:5px; min-width:0; }
-.sl-sql-control--grow { flex:1 1 240px; }
-.sl-sql-control--rows { width:108px; flex:none; }
-.sl-sql-control label { color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; font-weight:500; }
-.sl-sql-control select, .sl-sql-control input { height:34px; width:100%; padding:0 9px; border:1px solid var(--dsw-alias-border-l2); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font-size:13px; line-height:20px; outline:none; }
-.sl-sql-control select:focus, .sl-sql-control input:focus { border-color:var(--dsw-alias-brand-primary); box-shadow:0 0 0 1px var(--dsw-alias-brand-primary); }
-.sl-sql-editor { display:block; width:100%; min-height:170px; padding:11px 12px; border:1px solid var(--dsw-alias-border-l2); border-radius:10px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); font-family:var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size:12.5px; line-height:20px; resize:vertical; outline:none; tab-size:2; }
-.sl-sql-editor:focus { border-color:var(--dsw-alias-brand-primary); box-shadow:0 0 0 1px var(--dsw-alias-brand-primary); }
-.sl-sql-editor::placeholder { color:var(--dsw-alias-label-secondary); opacity:.72; }
-.sl-sql-templates { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:10px 0 0; }
-.sl-sql-templates-label { color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; margin-right:2px; }
-.sl-sql-template { height:26px; padding:0 8px; border:1px solid var(--dsw-alias-border-l2); border-radius:6px; background:transparent; color:var(--dsw-alias-label-primary); font-size:12px; line-height:18px; cursor:pointer; }
-.sl-sql-template:hover { background:var(--dsw-alias-bg-layer-2); }
-.sl-sql-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; }
-.sl-sql-note { display:inline-flex; align-items:center; gap:6px; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
-.sl-sql-error { margin:0 0 14px; padding:9px 11px; border:1px solid var(--dsw-alias-state-error-primary); border-radius:8px; background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); color:var(--dsw-alias-state-error-primary); font-size:12.5px; line-height:19px; overflow-wrap:anywhere; white-space:pre-wrap; }
-.sl-result { border:1px solid var(--dsw-alias-border-l2); border-radius:12px; overflow:hidden; background:var(--dsw-alias-bg-base); }
-.sl-result-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:11px 14px; border-bottom:1px solid var(--dsw-alias-border-l1); }
-.sl-result-title { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13.5px; font-weight:600; color:var(--dsw-alias-label-primary); }
-.sl-result-meta { color:var(--dsw-alias-label-secondary); font-size:12px; font-weight:400; font-variant-numeric:tabular-nums; }
-.sl-result-actions { display:flex; align-items:center; gap:6px; }
-.sl-result-warn { padding:8px 14px; color:var(--dsw-alias-state-warn-primary); font-size:12.5px; line-height:19px; border-bottom:1px solid var(--dsw-alias-border-l1); background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent); }
-.sl-result-scroll { max-height:420px; overflow:auto; }
-.sl-result-table { width:max-content; min-width:100%; border-collapse:collapse; font-size:12.5px; line-height:19px; }
-.sl-result-table th { position:sticky; top:0; z-index:1; padding:8px 12px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); text-align:left; font-weight:600; white-space:nowrap; border-bottom:1px solid var(--dsw-alias-border-l2); }
-.sl-result-table th .sl-result-col-type { display:block; color:var(--dsw-alias-label-secondary); font-weight:400; font-size:11px; opacity:.78; }
-.sl-result-table td { padding:7px 12px; border-bottom:1px solid var(--dsw-alias-border-l1); color:var(--dsw-alias-label-primary); vertical-align:top; max-width:420px; white-space:pre-wrap; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
-.sl-result-table tr:last-child td { border-bottom:0; }
-.sl-result-table tbody tr:hover td { background:color-mix(in srgb, var(--dsw-alias-bg-layer-2) 45%, transparent); }
-.sl-result-null { color:var(--dsw-alias-label-secondary); font-style:italic; }
-.sl-sql-placeholder { display:flex; flex-direction:column; align-items:center; text-align:center; padding:30px 20px; border:1px dashed var(--dsw-alias-border-l2); border-radius:12px; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:20px; }
-.sl-sql-placeholder .sl-empty-inline-icon { margin-bottom:8px; }
-.sl-sql-running { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.sl-conn-testing { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
 
-@media (max-width: 780px) {
-  .sl-side { width:212px; }
-  .sl-topbar { padding:16px 18px 8px; }
-  .sl-content { padding:6px 18px 44px; }
-}
 @media (max-width: 560px) {
-  .sl-side { width:168px; }
   .sl-field-row { grid-template-columns:1fr; gap:0; }
-  .sl-detail-head { flex-direction:column; }
   .sl-meta-grid { grid-template-columns:1fr; }
 }
 `
@@ -501,6 +687,18 @@ window.__ModuleLoader__.load({
       }
       let children
       switch (name) {
+        case 'metrics': children = h('path', { d: 'M2 13.5h12M3.5 10V7.5M8 10V2.5M12.5 10V5' }); break
+        case 'relationships': children = h('path', { d: 'M2 2h4v4H2zM10 10h4v4h-4zM6 4h4a2 2 0 0 1 2 2v4' }); break
+        case 'analysis-rules': children = h('path', { d: 'm2 4.4 1.3 1.3 2.5-2.8M8.3 4.4H14M2 10.9l1.3 1.3 2.5-2.8M8.3 10.9H14' }); break
+        case 'sql-templates': children = h('path', { d: 'm5 4.8-3.2 3.2L5 11.2m6-6.4 3.2 3.2-3.2 3.2M9.4 2.4 6.6 13.6' }); break
+        case 'documents': children = h('path', { d: 'M9 1.8H4.4c-.8 0-1.3.5-1.3 1.3v9.8c0 .8.5 1.3 1.3 1.3h7.2c.8 0 1.3-.5 1.3-1.3V5.7L9 1.8Zm0 0v3.9h3.9M5.8 8.4h4.4m-4.4 2.7h3' }); break
+        case 'recommended-questions': children = [
+          h('path', { key: 'bubble', d: 'M8 1.9c3.5 0 6.2 2.4 6.2 5.6S11.5 13.1 8 13.1a7 7 0 0 1-2.5-.5l-3.3 1.3.9-3.2a5.2 5.2 0 0 1-1.3-3.2C1.8 4.3 4.5 1.9 8 1.9Z' }),
+          h('path', { key: 'question', d: 'M6.5 5.9a1.55 1.55 0 1 1 2.4 1.5c-.6.4-.9.6-.9 1.1M8 10.6v.05' }),
+        ]; break
+        case 'memory': children = h('path', { d: 'M4 13.8V3.4A1.4 1.4 0 0 1 5.4 2h5.2A1.4 1.4 0 0 1 12 3.4v10.4L8 11l-4 2.8Z' }); break
+        case 'markdown': children = h('path', { d: 'M2 11.2V4.8l2.8 3.6 2.8-3.6v6.4m4.4-6.4v6.4M9.9 9.1l2.1 2.1 2.1-2.1' }); break
+        case 'json': children = h('path', { d: 'M6 2.1c-1.6 0-2.1.7-2.1 2.1v1.7c0 1.3-.6 2.1-2 2.1 1.4 0 2 .8 2 2.1v1.7c0 1.4.5 2.1 2.1 2.1m4-11.8c1.6 0 2.1.7 2.1 2.1v1.7c0 1.3.6 2.1 2 2.1-1.4 0-2 .8-2 2.1v1.7c0 1.4-.5 2.1-2.1 2.1' }); break
         case 'plus': children = [h('path', { key: 'p', d: 'M8 3.2v9.6M3.2 8h9.6' })]; break
         case 'search': children = [h('circle', { key: 'c', cx: 7, cy: 7, r: 4.1 }), h('path', { key: 'p', d: 'M10.1 10.1L13.2 13.2' })]; break
         case 'chevronRight': children = [h('path', { key: 'p', d: 'M6 3.8L10.2 8 6 12.2' })]; break
@@ -540,20 +738,17 @@ window.__ModuleLoader__.load({
       h('circle', { cx: 12, cy: 7.6, r: 1.45, fill: 'currentColor', stroke: 'none' }))
     }
 
-    function EmptyArt() {
-      return h('svg', { width: 104, height: 84, viewBox: '0 0 104 84', fill: 'none', 'aria-hidden': true, className: 'sl-empty-art' },
-        h('rect', { x: 14, y: 18, width: 76, height: 52, rx: 12, fill: 'var(--dsw-alias-bg-layer-2)', stroke: 'var(--dsw-alias-border-l2)', strokeWidth: 1.5 }),
-        h('path', { d: 'M32 36h40M32 45h28M32 54h18', stroke: 'var(--dsw-alias-label-secondary)', strokeWidth: 2, strokeLinecap: 'round', opacity: .55 }),
-        h('circle', { cx: 76, cy: 52, r: 14, fill: 'var(--dsw-alias-bg-base)', stroke: 'var(--dsw-alias-border-l2)', strokeWidth: 1.5 }),
-        h('path', { d: 'M76 46v12M70 52h12', stroke: 'var(--dsw-alias-label-primary)', strokeWidth: 2, strokeLinecap: 'round' }))
+    function EmptyArt({ search = false }) {
+      return h('span', { className: 'sl-empty-art' }, search ? h(Icon, { name: 'search', size: 22 }) : h(SemanticPanelIcon, { size: 24 }))
     }
 
     /* ------------------------------------------------------------------ */
     /* small utilities                                                     */
     /* ------------------------------------------------------------------ */
     class ApiError extends Error {
-      constructor(message, status, code, detail, reason) {
+      constructor(message, status, code, detail, reason, reference) {
         super(message); this.name = 'ApiError'; this.status = status; this.code = code; this.detail = detail; this.reason = reason
+        this.reference = reference
       }
     }
 
@@ -577,7 +772,7 @@ window.__ModuleLoader__.load({
         const message = payload && payload.error && typeof payload.error.message === 'string' ? payload.error.message : ''
         const detail = payload && payload.error && typeof payload.error.detail === 'string' ? payload.error.detail : ''
         const reason = payload && payload.error && typeof payload.error.reason === 'string' ? payload.error.reason : ''
-        throw new ApiError(message, res.status, code, detail, reason)
+        throw new ApiError(message, res.status, code, detail, reason, payload?.error?.reference)
       }
       if (payload === undefined) throw new ApiError('', res.status, 'BAD_RESPONSE')
       return payload
@@ -587,7 +782,7 @@ window.__ModuleLoader__.load({
       INVALID_INPUT: 'errorInvalidInput', INVALID_JSON: 'errorInvalidInput',
       DUPLICATE: 'errorDuplicate', NOT_FOUND: 'errorNotFound', CORRUPT: 'errorCorrupt',
       PAYLOAD_TOO_LARGE: 'errorPayloadTooLarge', UNSUPPORTED_MEDIA_TYPE: 'errorUnsupportedMediaType',
-      FORBIDDEN: 'errorForbidden', IN_USE: 'errorInUse', NO_CREDENTIALS: 'errorNoCredentials',
+      FORBIDDEN: 'errorForbidden', IN_USE: 'assetInUse', NO_CREDENTIALS: 'errorNoCredentials',
       QUERY_REJECTED: 'errorQueryRejected',
     }
 
@@ -598,6 +793,10 @@ window.__ModuleLoader__.load({
         if (error.code === 'DB_UNAVAILABLE') return t('errorDbUnavailable', { detail: error.detail || error.message })
         if (error.code === 'QUERY_TIMEOUT') return t('errorQueryTimeout')
         if (error.code === 'DRIVER_MISSING') return t('errorNoDriver', { detail: error.detail || error.message })
+        if (error.code === 'SOURCE_CHANGED') return t('columnSourceChanged')
+        if (error.code === 'IN_USE' && error.reference?.name && ['metric', 'relationship', 'table', 'example'].includes(error.reference.kind)) {
+          return t(error.reference.kind + 'Reference', { name: error.reference.name })
+        }
         if (ERROR_KEYS[error.code]) return t(ERROR_KEYS[error.code])
         if (error.status === 401 || error.status === 403) return t('errorUnauthorized')
         if (error.status) return t('errorRequest', { status: error.status })
@@ -623,10 +822,16 @@ window.__ModuleLoader__.load({
     function matchesQuery(lib, query) {
       const needle = query.trim().toLowerCase()
       if (needle === '') return true
-      const hay = [lib.name, lib.description]
+      const hay = [lib.name, lib.description, lib.memory?.content]
+      for (const section of ASSET_SECTIONS) {
+        for (const item of lib[section] || []) hay.push(...Object.values(item))
+      }
+      for (const [key, , , nameKey, contentKey] of Object.values(KNOWLEDGE)) {
+        for (const item of lib[key] || []) hay.push(item[nameKey], item[contentKey], item.description, item.question, item.approach, item.caveats)
+      }
       for (const table of lib.tables) {
-        hay.push(table.name, table.tableName, table.database, table.description, ...(table.tags || []))
-        for (const field of table.fields || []) hay.push(field.name, field.type, field.description, field.alias, field.example)
+        hay.push(table.name, table.tableName, table.database, table.description, ...(table.tags || []), ...TABLE_NOTES.map(key => table[key]))
+        for (const field of table.fields || []) hay.push(field.name, field.type, field.description, field.alias, field.example, field.aiName, field.enumMap, field.unit, field.semanticType)
       }
       return hay.some(value => String(value ?? '').toLowerCase().includes(needle))
     }
@@ -722,7 +927,7 @@ window.__ModuleLoader__.load({
         }
       }, [])
       return h('div', {
-        className: 'sl-modal-overlay',
+        className: 'sl-modal-overlay', lang: t('languageTag'),
         onMouseDown: (event) => { if (event.target === event.currentTarget) closeRef.current && closeRef.current() },
       },
       h('div', {
@@ -741,6 +946,293 @@ window.__ModuleLoader__.load({
         hint ? h('span', { className: 'sl-hint' }, hint) : null)
     }
 
+    function AssetDialog({ t, section, initial, tables, contextTable, onSubmit, onClose }) {
+      const prefix = useId()
+      const metric = section === 'metrics'
+      const [needsReview, setNeedsReview] = useState(false)
+      const [statusChosen, setStatusChosen] = useState(false)
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState('')
+      const [draft, setDraft] = useState(() => {
+        const defaults = metric
+          ? { name: '', tableId: contextTable?.id || (tables.length === 1 ? tables[0].id : ''), definition: '', expression: '', aliases: '', filter: '', timeField: '', unit: '', aggregationNote: '', status: 'draft' }
+          : { name: '', fromTableId: contextTable?.id || '', toTableId: '', fromField: '', toField: '', cardinality: '', joinType: 'LEFT', condition: '', risk: '' }
+        return Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key,
+          key === 'aliases' ? (initial?.aliases || []).join(', ') : initial?.[key] ?? value]))
+      })
+      const close = () => { if (!busy) onClose() }
+      const linkable = tables.filter(table => table.fields?.length)
+      const options = list => list.map(item => [item.id, item.tableName ? `${item.name} · ${item.tableName}` : item.name])
+      const fields = id => (tables.find(table => table.id === id)?.fields || []).map(field => [field.name, field.name])
+      const row = (...children) => h('div', { className: 'sl-field-row' }, ...children)
+      function field(key, { choices, placeholder, hint, rows, maxLength = 2000, required = false, code = false } = {}) {
+        const id = prefix + '-' + key
+        const label = t(key === 'name' ? 'colName' : key)
+        function change(event) {
+          const value = event.target.value
+          const reset = { tableId: 'timeField', fromTableId: 'fromField', toTableId: 'toField' }[key]
+          const patch = { [key]: value }
+          if (reset) patch[reset] = ''
+          if (metric && initial && draft.status === 'verified' && METRIC_DEFINITION_KEYS.includes(key) && value !== draft[key]) {
+            patch.status = 'draft'
+            setNeedsReview(true)
+            setStatusChosen(false)
+          } else if (key === 'status') {
+            setNeedsReview(false)
+            setStatusChosen(true)
+          }
+          setDraft(prev => ({ ...prev, ...patch }))
+        }
+        const control = { id, value: draft[key], onChange: change, required, disabled: busy, 'data-autofocus': key === 'name' ? 'true' : undefined }
+        const anchored = contextTable && ['tableId', 'fromTableId', 'toTableId'].includes(key) && draft[key] === contextTable.id
+        return h(FormField, { id, label, required, hint }, choices
+          ? h('select', { ...control, className: 'sl-select', disabled: busy || !choices.length || Boolean(anchored) },
+            placeholder ? h('option', { value: '' }, placeholder) : null,
+            choices.map(([value, text]) => h('option', { key: value, value }, text)))
+          : h(rows ? 'textarea' : 'input', { ...control, rows, maxLength, placeholder, className: code ? 'sl-mono' : undefined }))
+      }
+      async function submit(event) {
+        event.preventDefault()
+        if (busy) return
+        const values = Object.fromEntries(Object.entries(draft).map(([key, value]) => [key, value.trim()]))
+        const required = metric ? ['name', 'tableId', 'definition', 'expression'] : ['name', 'fromTableId', 'fromField', 'toTableId', 'toField', 'cardinality', 'joinType']
+        const missing = required.find(key => !values[key])
+        if (missing) { setError(t('inputRequired', { label: t(missing === 'name' ? 'colName' : missing) })); return }
+        if (metric) {
+          values.aliases = initial?.aliases && draft.aliases === initial.aliases.join(', ') ? initial.aliases : parseTags(values.aliases)
+          if (values.aliases.length > 20 || values.aliases.some(alias => alias.length > 80)) { setError(t('aliasLimit')); return }
+          if (initial && !needsReview && !statusChosen) delete values.status
+        }
+        setBusy(true); setError('')
+        try { await onSubmit(values) } catch (err) { setError(messageFor(err, t)); setBusy(false) }
+      }
+      const title = initial ? t('editKnowledge', { name: initial.name }) : t(metric ? 'addMetric' : 'addRelationship')
+      return h(Modal, { t, title, wide: true, onClose: close },
+        h('form', { className: 'sl-asset-form', onSubmit: submit },
+          row(field('name', { maxLength: 120, required: true }), metric
+            ? field('status', { choices: ['draft', 'verified', 'deprecated'].map(value => [value, t(value)]),
+              hint: needsReview ? h('span', { role: 'status' }, t('metricNeedsReview')) : null })
+            : field('joinType', { choices: [['LEFT', 'LEFT JOIN'], ['INNER', 'INNER JOIN']] })),
+          metric ? h(React.Fragment, null,
+            row(field('tableId', { choices: options(tables), required: true, placeholder: t('chooseTable') }), field('timeField', { choices: fields(draft.tableId), placeholder: t('notConfigured') })),
+            field('definition', { rows: 2, required: true }),
+            field('expression', { rows: 2, code: true, maxLength: 8000, placeholder: 'COUNT(DISTINCT user_id)', required: true }),
+            row(field('aliases', { hint: t('aliasLimit') }), field('unit', { maxLength: 64, placeholder: t('unitHint') })),
+            field('filter', { rows: 2, code: true }), field('aggregationNote', { rows: 2, placeholder: t('aggregationHint') }))
+          : h(React.Fragment, null,
+            linkable.length !== tables.length ? h('p', { className: 'sl-hint' }, t('missingFieldOptions')) : null,
+            row(field('fromTableId', { choices: options(linkable.filter(table => table.id !== draft.toTableId)), required: true, placeholder: t('chooseTable') }),
+              field('fromField', { choices: fields(draft.fromTableId), required: true, placeholder: t('chooseField') })),
+            row(field('toTableId', { choices: options(linkable.filter(table => table.id !== draft.fromTableId)), required: true, placeholder: t('chooseTable') }),
+              field('toField', { choices: fields(draft.toTableId), required: true, placeholder: t('chooseField') })),
+            field('cardinality', { choices: ['1:1', '1:N', 'N:1', 'N:N'].map(value => [value, value]), required: true, placeholder: t('chooseCardinality') }),
+            field('condition', { rows: 2, code: true }), field('risk', { rows: 2 })),
+          error ? h('p', { className: 'sl-form-error', role: 'alert' }, error) : null,
+          h('div', { className: 'sl-modal-foot' },
+            h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', onClick: close, disabled: busy }, t('cancel')),
+            h('button', { type: 'submit', className: 'sl-btn sl-btn--primary', disabled: busy }, t(busy ? 'saving' : 'save')))))
+    }
+
+    function tableAssets(library, section, table) {
+      const items = library[section] || []
+      if (!table) return items
+      return items.filter(item => section === 'metrics' ? item.tableId === table.id : item.fromTableId === table.id || item.toTableId === table.id)
+    }
+
+    function AssetList({ t, library, section, contextTable, onAdd, onEdit, onDelete, onNewTable, onTable, onAll }) {
+      const metric = section === 'metrics'
+      const items = tableAssets(library, section, contextTable)
+      const needsFields = !metric && contextTable && !contextTable.fields.length
+      const ready = metric ? library.tables.length > 0 : !needsFields && library.tables.filter(table => table.fields?.length).length >= 2
+      const tableNames = new Map(library.tables.map(table => [table.id, table.name]))
+      const title = metric ? 'metrics' : 'allRelationships'
+      const showAdd = ready || (!needsFields && library.tables.length < 2)
+      function renderItem(item) {
+        const source = metric ? tableNames.get(item.tableId) : [tableNames.get(item.fromTableId), item.fromField].join('.')
+        const target = metric ? t(item.status || 'draft') : [tableNames.get(item.toTableId), item.toField].join('.')
+        const summary = metric ? `${source} · ${target}` : `${source} → ${target} · ${item.cardinality} · ${item.joinType} JOIN`
+        const labels = metric ? ['definition', 'expression', 'aliases', 'unit', 'timeField', 'filter', 'aggregationNote'] : ['condition', 'risk']
+        const details = labels.filter(key => item[key]?.length).map(key => h('div', { key, className: 'sl-meta-item sl-meta-item--wide' },
+          h('dt', null, t(key === 'aliases' ? 'colFieldAlias' : key)), h('dd', { className: ['expression', 'filter', 'condition'].includes(key) ? 'sl-meta-code' : undefined }, key === 'aliases' ? item.aliases.join(', ') : item[key])))
+        const caption = h(React.Fragment, null, item.name, h('span', null, summary))
+        return h('div', { className: 'sl-asset-row', key: item.id },
+          details.length ? h('details', null, h('summary', { title: t('assetDetails') }, caption), h('dl', { className: 'sl-detail-meta' }, details))
+            : h('div', { className: 'sl-asset-plain' }, caption),
+          h('div', { className: 'sl-row-actions' },
+            h('button', { type: 'button', className: 'sl-icon-btn', title: t('editKnowledge', { name: item.name }), onClick: () => onEdit(item) }, h(Icon, { name: 'pencil', size: 15 })),
+            h('button', { type: 'button', className: 'sl-icon-btn sl-icon-btn--danger', title: t('deleteKnowledge', { name: item.name }), onClick: () => onDelete(item) }, h(Icon, { name: 'trash', size: 15 }))))
+      }
+      return h('section', { 'aria-label': t(contextTable ? section : title) },
+        !contextTable || !metric || showAdd ? h('div', { className: 'sl-asset-head' },
+          contextTable ? null : h('h2', null, t(title)),
+          contextTable && !metric ? h('button', { type: 'button', className: 'sl-link-btn', onClick: onAll }, t('allRelationships'), h(Icon, { name: 'chevronRight', size: 12 })) : null,
+          showAdd ? h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: ready ? onAdd : onNewTable }, h(Icon, { name: 'plus', size: 14 }), t(!ready ? 'addTable' : metric ? 'addMetric' : 'addRelationship')) : null) : null,
+        h('p', { className: 'sl-hint sl-knowledge-help' }, t(metric ? 'metricHelp' : 'relationshipHelp')),
+        items.length ? items.map(renderItem) : h('div', { className: 'sl-empty-inline' },
+          h('span', { className: 'sl-empty-inline-icon' }, h(Icon, { name: section, size: 20 })),
+          h('h3', null, t(metric ? 'noMetrics' : 'noRelationships')),
+          !ready ? h('p', null, t(metric ? 'needMetricTable' : 'needRelationshipTables')) : null,
+          !ready && !metric ? (needsFields ? [contextTable] : library.tables.filter(table => !table.fields?.length)).map(table =>
+            h('button', { type: 'button', className: 'sl-link-btn sl-complete-fields', key: table.id, onClick: () => onTable(table) }, t('completeTableFields', { name: table.name }))) : null))
+    }
+
+    function KnowledgeDialog({ t, section, initial, tables, metrics = [], onSubmit, onClose }) {
+      const [, , , nameKey, contentKey, nameLimit, contentLimit, addLabel] = KNOWLEDGE[section]
+      const formId = useId()
+      const [name, setName] = useState(initial?.[nameKey] ?? '')
+      const [content, setContent] = useState(initial?.[contentKey] ?? '')
+      const [description, setDescription] = useState(initial?.description ?? '')
+      const [scope, setScope] = useState(initial?.scope ?? 'all')
+      const example = section === 'sql-templates'
+      const [question, setQuestion] = useState(initial?.question || '')
+      const [approach, setApproach] = useState(initial?.approach || '')
+      const [caveats, setCaveats] = useState(initial?.caveats || '')
+      const [metricIds, setMetricIds] = useState(initial?.metricIds || [])
+      const [review, setReview] = useState(initial?.status || 'draft')
+      const [statusChanged, setStatusChanged] = useState(false)
+      const [needsReview, setNeedsReview] = useState(false)
+      function revise(setter, value) {
+        setter(value)
+        if (example && review === 'verified') {
+          setReview('draft'); setStatusChanged(true); setNeedsReview(true)
+        }
+      }
+      const [busy, setBusy] = useState(false)
+      const [reading, setReading] = useState(false)
+      const [error, setError] = useState('')
+      const scoped = section === 'analysis-rules' || section === 'sql-templates'
+      const close = () => { if (!busy) onClose() }
+      async function importFile(event) {
+        const file = event.target.files?.[0]
+        event.target.value = ''
+        if (!file) return
+        setReading(true); setError('')
+        try {
+          if (file.size > 900000) throw new Error()
+          const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+          if (text.includes('\u0000') || text.length > contentLimit) throw new Error()
+          setName(file.name.slice(0, nameLimit)); setContent(text)
+        } catch { setError(t('documentFileError')) } finally { setReading(false) }
+      }
+      async function submit(event) {
+        event.preventDefault()
+        if (busy || reading) return
+        setBusy(true); setError('')
+        try {
+          const values = { [nameKey]: name, [contentKey]: content }
+          if (scoped) values.scope = scope
+          if (example) {
+            Object.assign(values, { description, question, approach, caveats, metricIds })
+            if (!initial || statusChanged) values.status = review
+          }
+          await onSubmit(values)
+        } catch (error) { setError(messageFor(error, t)); setBusy(false) }
+      }
+      const exampleText = (key, value, setter, maxLength) => h(FormField, { id: formId + key, label: t(key) },
+        h('textarea', { id: formId + key, rows: 2, value, maxLength, disabled: busy, onChange: e => revise(setter, e.target.value) }))
+      return h(Modal, { title: initial ? t('editKnowledge', { name: initial[nameKey] }) : t(addLabel), t, onClose: close, wide: true },
+        h('form', { onSubmit: submit, className: example ? 'sl-asset-form' : undefined },
+          error ? h('p', { className: 'sl-form-error', role: 'alert' }, error) : null,
+          section === 'documents' ? h(FormField, { id: formId + '-file', label: t('documentFile') },
+            h('input', { id: formId + '-file', type: 'file', accept: '.md,.txt,.csv,.tsv,.json,.sql,text/*', disabled: busy || reading, onChange: importFile })) : null,
+          h(FormField, { id: formId + '-name', label: t(nameKey === 'name' ? 'colName' : 'colDescription'), required: true },
+            h('input', { id: formId + '-name', value: name, maxLength: nameLimit, required: true, disabled: busy || reading, onChange: e => setName(e.target.value) })),
+          scoped ? h(FormField, { id: formId + '-scope', label: t('scopeTable') },
+            h('select', { id: formId + '-scope', className: 'sl-select', value: scope, disabled: busy, onChange: e => revise(setScope, e.target.value) },
+              h('option', { value: 'all' }, t('scopeAllTables')), tables.map(table => h('option', { key: table.id, value: table.id }, table.name)))) : null,
+          example ? h(React.Fragment, null,
+            exampleText('exampleQuestion', question, setQuestion, 2000),
+            h('fieldset', { className: 'sl-example-metrics', disabled: busy },
+              h('legend', null, t('relatedMetrics'), ' · ', metricIds.length, ' / 20'),
+              metrics.length ? h('div', { className: 'sl-example-options' }, metrics.map(metric => {
+                const checked = metricIds.includes(metric.id)
+                return h('label', { key: metric.id, className: 'sl-check' },
+                  h('input', { type: 'checkbox', checked, disabled: !checked && metricIds.length >= 20,
+                    onChange: () => revise(setMetricIds, checked ? metricIds.filter(id => id !== metric.id) : [...metricIds, metric.id]) }),
+                  metric.name, h('span', { className: 'sl-hint' }, t(metric.status || 'draft')))
+              })) : h('span', { className: 'sl-hint' }, t('noMetricOptions')),
+              metricIds.length >= 20 ? h('span', { className: 'sl-hint', role: 'status' }, t('metricLimit')) : null),
+            exampleText('exampleApproach', approach, setApproach, 4000)) : null,
+          h(FormField, { id: formId + '-content', label: t(contentKey === 'code' ? 'sqlCode' : contentKey === 'prompt' ? 'questionPrompt' : 'knowledgeContent'), required: section !== 'documents' },
+            h('textarea', { id: formId + '-content', className: contentKey === 'code' ? 'sl-mono' : undefined, rows: example ? 5 : 9, value: content, maxLength: contentLimit, required: section !== 'documents', disabled: busy || reading, onChange: e => revise(setContent, e.target.value) })),
+          example ? h(React.Fragment, null,
+            exampleText('exampleCaveats', caveats, setCaveats, 2000),
+            initial?.description ? exampleText('colDescription', description, setDescription, 2000)
+              : h('details', { className: 'sl-advanced' }, h('summary', null, t('colDescription')), exampleText('colDescription', description, setDescription, 2000)),
+            h(FormField, { id: formId + '-status', label: t('status'), hint: needsReview ? h('span', { role: 'status' }, t('exampleReview')) : null },
+              h('select', { className: 'sl-select', id: formId + '-status', value: review, disabled: busy,
+                onChange: e => { setReview(e.target.value); setStatusChanged(true); setNeedsReview(false) } },
+                ['draft', 'verified', 'deprecated'].map(value => h('option', { key: value, value }, t(value)))))) : null,
+          h('div', { className: 'sl-modal-foot' },
+            h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', onClick: close, disabled: busy }, t('cancel')),
+            h('button', { type: 'submit', className: 'sl-btn sl-btn--primary', disabled: busy || reading }, t(busy ? 'saving' : 'save')))))
+    }
+
+    function ExamplePreview({ t, item, library, onClose }) {
+      const names = new Map((library.metrics || []).map(metric => [metric.id, metric.name]))
+      const rows = [
+        ['status', t(item.status || 'draft')],
+        ['scopeTable', !item.scope || item.scope === 'all' ? t('scopeAllTables') : library.tables.find(table => table.id === item.scope)?.name || item.scope],
+        ['exampleQuestion', item.question],
+        ['relatedMetrics', (item.metricIds || []).map(id => names.get(id) || id).join(', ')],
+        ['exampleApproach', item.approach], ['sqlCode', item.code], ['exampleCaveats', item.caveats], ['colDescription', item.description],
+      ]
+      return h(Modal, { t, title: item.name, wide: true, onClose },
+        h('dl', { className: 'sl-detail-meta' }, rows.filter(([, value]) => value).map(([key, value]) =>
+          h('div', { key, className: 'sl-meta-item sl-meta-item--wide' },
+            h('dt', null, t(key)), h('dd', { className: key === 'sqlCode' ? 'sl-meta-code' : undefined }, value)))),
+        h('div', { className: 'sl-modal-foot' },
+          h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', onClick: onClose }, t('close'))))
+    }
+
+    function KnowledgePage({ t, library, section, onAdd, onEdit, onPreview, onDelete, onUse, onBack }) {
+      const [memory, setMemory] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState('')
+      const isMemory = section === 'memory'
+      const example = section === 'sql-templates'
+      const metricNames = new Map((library.metrics || []).map(metric => [metric.id, metric.name]))
+      const linkedNames = item => (item.metricIds || []).map(id => metricNames.get(id) || id).join(', ')
+      const [key, title, help, nameKey, contentKey, , , addLabel] = KNOWLEDGE[section] || ['', 'memoryTitle', 'memoryHelp']
+      const items = library[key] || []
+      const scoped = section === 'analysis-rules' || section === 'sql-templates'
+      const currentMemory = library.memory?.content ?? ''
+      async function saveMemory() {
+        setBusy(true); setError('')
+        try { await onUse({ content: memory }); setMemory(null) }
+        catch (error) { setError(messageFor(error, t)) }
+        finally { setBusy(false) }
+      }
+      return h('section', { className: 'sl-content' },
+        h('button', { type: 'button', className: 'sl-back', onClick: onBack }, h(Icon, { name: 'arrowLeft', size: 14 }), library.name),
+        h('div', { className: 'sl-section-head' }, h('h2', null, t(title)),
+          isMemory
+            ? memory === null ? h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: () => setMemory(currentMemory) }, t('edit')) : null
+            : h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', disabled: section === 'recommended-questions' && items.length >= 5, onClick: onAdd }, h(Icon, { name: 'plus', size: 14 }), t(addLabel))),
+        h('p', { className: 'sl-hint sl-knowledge-help' }, t(help)),
+        error ? h('p', { role: 'alert', className: 'sl-form-error' }, error) : null,
+        isMemory ? memory === null ? h('div', { className: 'sl-overview sl-knowledge-text' }, currentMemory || t('emptyKnowledge'))
+          : h('div', { className: 'sl-overview sl-desc-edit' },
+            h('textarea', { value: memory, rows: 12, maxLength: 50000, disabled: busy, 'aria-label': t('memoryTitle'), onChange: e => setMemory(e.target.value) }),
+            h('div', { className: 'sl-modal-foot' },
+              h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', disabled: busy, onClick: () => { setMemory(null); setError('') } }, t('cancel')),
+              h('button', { type: 'button', className: 'sl-btn sl-btn--primary', disabled: busy, onClick: saveMemory }, t(busy ? 'saving' : 'save'))))
+           : items.length === 0 ? h('div', { className: 'sl-empty-inline' }, h('p', null, t('emptyKnowledge')))
+               : h('div', { className: 'sl-table-scroll' }, h('div', { className: 'sl-table sl-knowledge-grid' + (scoped ? ' sl-knowledge-grid--scoped' : ''), role: 'table', 'aria-label': t(title) },
+                 h('div', { className: 'sl-table-head', role: 'row' }, ['colName', 'knowledgeContent', ...(scoped ? ['scopeTable'] : []), 'updated', 'colActions'].map(label => h('span', { key: label, role: 'columnheader', className: label === 'colActions' ? 'sl-knowledge-actions-head' : undefined }, t(label)))),
+                 items.map(item => h('div', { key: item.id, className: 'sl-table-row', role: 'row' },
+                  h('span', { role: 'cell' }, h('button', { type: 'button', className: 'sl-field-name', onClick: () => example ? onPreview(item) : onEdit(item) }, item[nameKey]),
+                    example ? h('small', { className: 'sl-example-meta' }, t(item.status || 'draft')) : null),
+                  h('span', { role: 'cell' }, h('span', { className: 'sl-knowledge-preview' }, example ? item.question || item.description || item.approach || item.code : item[contentKey]),
+                    example && item.metricIds?.length ? h('small', { className: 'sl-example-meta' }, t('relatedMetrics'), t('separator'), linkedNames(item)) : null),
+                   scoped ? h('span', { role: 'cell' }, !item.scope || item.scope === 'all' ? t('scopeAllTables') : library.tables.find(table => table.id === item.scope)?.name || item.scope) : null,
+                   h('span', { role: 'cell', className: 'sl-knowledge-updated' }, formatTime(item.updatedAt, t) || '—'),
+                  h('span', { role: 'cell', className: 'sl-row-actions' },
+                    section === 'recommended-questions' ? h('button', { type: 'button', className: 'sl-icon-btn', title: t('copyQuestion'), 'aria-label': t('copyQuestion'), onClick: () => onUse(item) }, h(Icon, { name: 'copy', size: 14 })) : null,
+                     h('button', { type: 'button', className: 'sl-icon-btn', 'aria-label': t('editKnowledge', { name: item[nameKey] }), title: t('edit'), onClick: () => onEdit(item) }, h(Icon, { name: 'pencil', size: 14 })),
+                     h('button', { type: 'button', className: 'sl-icon-btn sl-icon-btn--danger', title: t('delete'), 'aria-label': t('deleteKnowledge', { name: item[nameKey] }), onClick: () => onDelete(item) }, h(Icon, { name: 'trash', size: 14 }))))))))
+    }
+
     function LibraryDialog({ t, mode, initial, onSubmit, onClose }) {
       const ids = { name: useId(), desc: useId() }
       const [name, setName] = useState(initial ? initial.name : '')
@@ -756,30 +1248,50 @@ window.__ModuleLoader__.load({
         if (trimmed === '') { setError(t('nameRequired')); return }
         setBusy(true); setError('')
         try {
-          await onSubmit({ name: trimmed, description })
+          await onSubmit(mode === 'create' ? { name: trimmed, description } : { name: trimmed })
         } catch (err) {
           setError(messageFor(err, t)); setBusy(false)
         }
       }
-      return h(Modal, { title: mode === 'create' ? t('createLibrary') : t('editLibraryTitle'), onClose: close, t },
+      return h(Modal, { title: t(mode === 'create' ? 'createLibrary' : 'renameLibrary'), onClose: close, t },
         h('form', { onSubmit: submit, noValidate: true },
           error ? h('p', { className: 'sl-form-error', role: 'alert' }, error) : null,
           h(FormField, { id: ids.name, label: t('libraryName'), required: true },
             h('input', { id: ids.name, value: name, onChange: e => setName(e.target.value), maxLength: 120, placeholder: t('libraryNamePlaceholder'), 'data-autofocus': 'true', autoComplete: 'off', disabled: busy, 'aria-required': 'true' })),
-          h(FormField, { id: ids.desc, label: t('libraryDesc') },
-            h('textarea', { id: ids.desc, value: description, onChange: e => setDescription(e.target.value), maxLength: MAX_LIB_DESC, rows: 4, placeholder: t('libraryDescPlaceholder'), disabled: busy })),
+          mode === 'create' ? h(FormField, { id: ids.desc, label: t('libraryDesc') },
+            h('textarea', { id: ids.desc, value: description, onChange: e => setDescription(e.target.value), maxLength: MAX_LIB_DESC, rows: 4, placeholder: t('libraryDescPlaceholder'), disabled: busy })) : null,
           h('div', { className: 'sl-modal-foot' },
             h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', onClick: close, disabled: busy }, t('cancel')),
             h('button', { type: 'submit', className: 'sl-btn sl-btn--primary', disabled: busy }, busy ? (mode === 'create' ? t('creating') : t('saving')) : (mode === 'create' ? t('create') : t('save'))))))
     }
 
     function TableDialog({ t, mode, initial, connections, onSubmit, onClose }) {
-      const ids = { name: useId(), tableName: useId(), database: useId(), description: useId(), tags: useId(), connection: useId(), remoteTable: useId() }
+      const notesId = useId()
+      const [notes, setNotes] = useState(() => Object.fromEntries(TABLE_NOTES.map(key => [key, initial?.[key] || ''])))
+      const noteLimits = { rowGrain: 500, uniqueKey: 500, partitionField: 128, timeField: 128, timezone: 64, defaultFilter: 2000, usageNotes: 2000 }
+      function note(key, placeholder) {
+        const id = notesId + '-' + key
+        const long = ['defaultFilter', 'usageNotes'].includes(key)
+        return h(FormField, { id, label: t(key) }, h(long ? 'textarea' : 'input', {
+          id, value: notes[key], placeholder, maxLength: noteLimits[key], rows: long ? 2 : undefined, disabled: busy,
+          onChange: event => { const value = event.target.value; setNotes(prev => ({ ...prev, [key]: value })) },
+        }))
+      }
+      const ids = { name: useId(), tableName: useId(), database: useId(), description: useId(), tags: useId(), connection: useId(), remoteTable: useId(), grain: useId(), coverage: useId() }
       const [name, setName] = useState(initial ? initial.name : '')
       const [tableName, setTableName] = useState(initial ? initial.tableName : '')
       const [database, setDatabase] = useState(initial ? initial.database : '')
       const [description, setDescription] = useState(initial ? initial.description : '')
       const [tags, setTags] = useState(initial ? (initial.tags || []).join('，') : '')
+      const [timeGranularity, setGrain] = useState(initial?.timeGranularity ?? '')
+      const [tableScope, setCoverage] = useState(initial?.tableScope ?? '')
+      const [step, setStep] = useState(mode === 'create' ? 0 : 1)
+      const stepRef = useRef(null)
+      const initialStep = useRef(step)
+      useEffect(() => {
+        if (step !== initialStep.current) stepRef.current?.focus()
+        initialStep.current = step
+      }, [step])
       const [connectionId, setConnectionId] = useState(initial && initial.connectionId ? initial.connectionId : '')
       const [remoteTables, setRemoteTables] = useState([])
       const [tablesStatus, setTablesStatus] = useState('idle')
@@ -849,22 +1361,24 @@ window.__ModuleLoader__.load({
       const submit = async (event) => {
         event.preventDefault()
         if (busy) return
+        if (step === 0) { setStep(1); return }
         const trimmed = name.trim()
         if (trimmed === '') { setError(t('nameRequired')); return }
+        if (step === 1) { setError(''); setStep(2); return }
         setBusy(true); setError('')
         try {
-          await onSubmit({ name: trimmed, tableName: tableName.trim(), database: database.trim(), description, tags: parseTags(tags), connectionId })
+          await onSubmit({ name: trimmed, tableName: tableName.trim(), database: database.trim(), description, tags: parseTags(tags), connectionId, timeGranularity, tableScope, ...notes })
         } catch (err) {
           setError(messageFor(err, t)); setBusy(false)
         }
       }
-      const kindLabel = kind => kind === 'mysql' ? t('dbKindMysql') : kind === 'postgres' ? t('dbKindPostgres') : kind === 'sqlite' ? t('dbKindSqlite') : kind
       const connectionOptions = connections || []
       const currentMissing = connectionId !== '' && !connectionOptions.some(item => item.id === connectionId)
       const selectedConnection = connectionOptions.find(item => item.id === connectionId) || null
       const remoteKey = item => (item.schema || '') + '\u0000' + item.name
       const remoteDisplay = (item) => {
-        const qualified = selectedConnection && selectedConnection.kind === 'postgres' && item.schema && item.schema !== 'public'
+        const defaultSchema = selectedConnection?.kind === 'motherduck' ? 'main' : 'public'
+         const qualified = ['postgres', 'motherduck', 'mssql'].includes(selectedConnection?.kind) && item.schema && item.schema !== defaultSchema
           ? item.schema + '.' + item.name
           : item.name
         const view = item.type === 'view' ? ' · ' + t('pickTableViewSuffix') : ''
@@ -874,13 +1388,14 @@ window.__ModuleLoader__.load({
         setRemotePick(key)
         const item = remoteTables.find(candidate => remoteKey(candidate) === key)
         if (!item) return
-        const qualified = selectedConnection && selectedConnection.kind === 'postgres' && item.schema && item.schema !== 'public'
+        const defaultSchema = selectedConnection?.kind === 'motherduck' ? 'main' : 'public'
+         const qualified = ['postgres', 'motherduck'].includes(selectedConnection?.kind) && item.schema && item.schema !== defaultSchema
           ? item.schema + '.' + item.name
           : item.name
-        setTableName(qualified)
+        setTableName(selectedConnection?.kind === 'mssql' ? [item.schema || 'dbo', item.name].map(part => '[' + part.replaceAll(']', ']]') + ']').join('.') : qualified)
         if (selectedConnection) {
-          if (selectedConnection.kind === 'mysql') setDatabase(item.schema || selectedConnection.database || '')
-          else if (selectedConnection.kind === 'postgres') setDatabase(selectedConnection.database || '')
+            if (selectedConnection.kind === 'mysql' || selectedConnection.kind === 'clickhouse' || TRINO_KINDS.includes(selectedConnection.kind) || WAREHOUSE_KINDS.includes(selectedConnection.kind) || CLOUD_IDENTITY_KINDS.includes(selectedConnection.kind)) setDatabase(item.schema || selectedConnection.database || '')
+          else if (['postgres', 'motherduck', 'mssql'].includes(selectedConnection.kind)) setDatabase(selectedConnection.database || '')
         }
         if (name.trim() === '') setName((item.comment || '').trim() || item.name)
         setError('')
@@ -900,11 +1415,14 @@ window.__ModuleLoader__.load({
                   h('option', { value: '' }, t('pickTablePlaceholder')),
                   remoteTables.map(item => h('option', { key: remoteKey(item), value: remoteKey(item) }, remoteDisplay(item)))),
                 h('span', { className: 'sl-hint' }, t('pickTableHint', { count: remoteTables.length }))))
-      return h(Modal, { title: mode === 'create' ? t('createTableTitle') : t('editTableTitle'), onClose: close, t },
+      return h(Modal, { title: mode === 'create' ? t('createTableTitle') : t('editTableTitle'), onClose: close, t, wide: true },
         h('form', { onSubmit: submit, noValidate: true },
+          h('ol', { className: 'sl-steps' }, ['sourceStep', 'annotateStep', 'reviewStep'].map((key, index) =>
+            h('li', { key, ref: index === step ? stepRef : undefined, tabIndex: index === step ? -1 : undefined, 'aria-current': index === step ? 'step' : undefined }, `${index + 1}. ${t(key)}`))),
           error ? h('p', { className: 'sl-form-error', role: 'alert' }, error) : null,
+          h('div', { hidden: step !== 1 },
           h(FormField, { id: ids.name, label: t('tableDisplayName'), required: true },
-            h('input', { id: ids.name, value: name, onChange: e => setName(e.target.value), maxLength: 120, placeholder: t('tableDisplayNamePlaceholder'), 'data-autofocus': 'true', autoComplete: 'off', disabled: busy, 'aria-required': 'true' })),
+            h('input', { id: ids.name, value: name, onChange: e => setName(e.target.value), maxLength: 120, placeholder: t('tableDisplayNamePlaceholder'), 'data-autofocus': step === 1 ? 'true' : undefined, autoComplete: 'off', disabled: busy, 'aria-required': 'true' })),
           h('div', { className: 'sl-field-row' },
             h(FormField, { id: ids.tableName, label: t('tablePhysicalName') },
               h('input', { id: ids.tableName, className: 'sl-mono', value: tableName, onChange: e => setTableName(e.target.value), maxLength: 160, placeholder: t('tablePhysicalNamePlaceholder'), autoComplete: 'off', spellCheck: false, disabled: busy })),
@@ -914,24 +1432,51 @@ window.__ModuleLoader__.load({
             h('textarea', { id: ids.description, value: description, onChange: e => setDescription(e.target.value), maxLength: 2000, rows: 3, placeholder: t('tableDescPlaceholder'), disabled: busy })),
           h(FormField, { id: ids.tags, label: t('tableTags'), hint: t('tableTagsHint') },
             h('input', { id: ids.tags, value: tags, onChange: e => setTags(e.target.value), placeholder: t('tableTagsPlaceholder'), autoComplete: 'off', disabled: busy })),
+          h('div', { className: 'sl-field-row' },
+            h(FormField, { id: ids.grain, label: t('tableGrain') }, h('select', { id: ids.grain, className: 'sl-select', value: timeGranularity, onChange: e => setGrain(e.target.value) },
+              h('option', { value: '' }, t('notConfigured')), GRAINS.map(value => h('option', { key: value, value }, t(`grain_${value}`))))),
+            h(FormField, { id: ids.coverage, label: t('tableCoverage') }, h('select', { id: ids.coverage, className: 'sl-select', value: tableScope, onChange: e => setCoverage(e.target.value) },
+              h('option', { value: '' }, t('notConfigured')), COVERAGES.map(value => h('option', { key: value, value }, t(`coverage_${value}`)))))),
+          h('details', { className: 'sl-advanced' },
+            h('summary', null, t('tableConstraints')),
+            note('rowGrain', t('rowGrainHint')),
+            h('div', { className: 'sl-field-row' }, note('uniqueKey', 'dt, user_id'), note('partitionField', 'dt')),
+            h('div', { className: 'sl-field-row' }, note('timeField', 'event_time'), note('timezone', 'Asia/Shanghai')),
+            note('defaultFilter', 'is_test = 0'), note('usageNotes'))),
+          h('div', { hidden: step !== 0 },
           h(FormField, { id: ids.connection, label: t('tableConnection'), hint: t('tableConnectionHint') },
             h('select', { id: ids.connection, className: 'sl-select', value: connectionId, onChange: e => setConnectionId(e.target.value), disabled: busy },
               h('option', { value: '' }, t('tableNoConnection')),
               currentMissing ? h('option', { value: connectionId }, connectionId) : null,
-              connectionOptions.map(item => h('option', { key: item.id, value: item.id }, `${item.name} · ${kindLabel(item.kind)}`)))),
-          remotePicker,
+               connectionOptions.map(item => h('option', { key: item.id, value: item.id }, `${item.name} · ${connectionTypeName(item, t)}`)))),
+          remotePicker),
+          step === 2 ? h('dl', { className: 'sl-meta-grid' }, [
+            ['colName', name], ['colTableName', tableName], ['colDbName', database], ['tableConnection', selectedConnection?.name],
+            ['tableGrain', timeGranularity && t(`grain_${timeGranularity}`)], ['tableCoverage', tableScope && t(`coverage_${tableScope}`)],
+            ['colDescription', description], ['colTags', tags],
+            ...TABLE_NOTES.filter(key => notes[key]).map(key => [key, notes[key]]),
+          ].map(([label, value]) => h('div', { key: label, className: 'sl-meta-item' }, h('dt', null, t(label)), h('dd', null, value || '—')))) : null,
           h('div', { className: 'sl-modal-foot' },
+            step > 0 ? h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', disabled: busy, onClick: () => { setError(''); setStep(step - 1) } }, t('previousStep')) : null,
             h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', onClick: close, disabled: busy }, t('cancel')),
-            h('button', { type: 'submit', className: 'sl-btn sl-btn--primary', disabled: busy }, busy ? t('saving') : t('save')))))
+            h('button', { type: 'submit', className: 'sl-btn sl-btn--primary', disabled: busy }, busy ? t('saving') : t(step === 2 ? 'save' : 'nextStep')))))
     }
 
     function FieldDialog({ t, mode, initial, onSubmit, onClose }) {
-      const ids = { name: useId(), type: useId(), description: useId(), alias: useId(), example: useId() }
+      const unitId = useId()
+      const semanticTypeId = useId()
+      const [unit, setUnit] = useState(initial?.unit ?? '')
+      const [semanticType, setSemanticType] = useState(initial?.semanticType ?? '')
+      const labelOnly = mode === 'label'
+      const enumOnly = mode === 'enum'
+      const ids = { name: useId(), type: useId(), description: useId(), alias: useId(), example: useId(), aiName: useId(), enumMap: useId() }
       const [name, setName] = useState(initial ? initial.name : '')
       const [type, setType] = useState(initial ? initial.type : '')
       const [description, setDescription] = useState(initial ? initial.description : '')
       const [alias, setAlias] = useState(initial ? initial.alias : '')
       const [example, setExample] = useState(initial ? initial.example : '')
+      const [aiName, setAiName] = useState(initial?.aiName ?? '')
+      const [enumMap, setEnumMap] = useState(initial?.enumMap ?? '')
       const [busy, setBusy] = useState(false)
       const [error, setError] = useState('')
       const close = () => { if (!busy) onClose() }
@@ -939,29 +1484,40 @@ window.__ModuleLoader__.load({
         event.preventDefault()
         if (busy) return
         const trimmed = name.trim()
-        if (trimmed === '') { setError(t('fieldNameRequired')); return }
+        if (!labelOnly && !enumOnly && trimmed === '') { setError(t('fieldNameRequired')); return }
         setBusy(true); setError('')
         try {
-          await onSubmit({ name: trimmed, type: type.trim(), description, alias, example })
+          await onSubmit(labelOnly ? { aiName } : enumOnly ? { enumMap } : { name: trimmed, type: type.trim(), description, alias, example, aiName, enumMap, semanticType, unit })
         } catch (err) {
           setError(messageFor(err, t)); setBusy(false)
         }
       }
-      return h(Modal, { title: mode === 'create' ? t('addFieldTitle') : t('editFieldTitle'), onClose: close, t },
+      const labelInput = h(FormField, { id: ids.aiName, label: t('fieldAiName') },
+        h('input', { id: ids.aiName, value: aiName, onChange: e => setAiName(e.target.value), maxLength: 200, disabled: busy, 'data-autofocus': labelOnly ? 'true' : undefined }))
+      const enumInput = h(FormField, { id: ids.enumMap, label: t('fieldEnumMap'), hint: t('fieldEnumsHint') },
+        h('textarea', { id: ids.enumMap, value: enumMap, onChange: e => setEnumMap(e.target.value), maxLength: 2000, rows: enumOnly ? 6 : 2, disabled: busy, 'data-autofocus': enumOnly ? 'true' : undefined }))
+      return h(Modal, { title: labelOnly ? t('editAiField', { name: initial.name }) : enumOnly ? t('editFieldEnums', { name: initial.name }) : t('editFieldTitle'), onClose: close, t },
         h('form', { onSubmit: submit, noValidate: true },
           error ? h('p', { className: 'sl-form-error', role: 'alert' }, error) : null,
-          h('div', { className: 'sl-field-row' },
+          labelOnly ? labelInput : enumOnly ? enumInput : h(React.Fragment, null, h('div', { className: 'sl-field-row' },
             h(FormField, { id: ids.name, label: t('fieldName'), required: true },
               h('input', { id: ids.name, className: 'sl-mono', value: name, onChange: e => setName(e.target.value), maxLength: 128, placeholder: t('fieldNamePlaceholder'), 'data-autofocus': 'true', autoComplete: 'off', spellCheck: false, disabled: busy, 'aria-required': 'true' })),
             h(FormField, { id: ids.type, label: t('fieldType') },
               h('input', { id: ids.type, className: 'sl-mono', value: type, onChange: e => setType(e.target.value), maxLength: 60, placeholder: t('fieldTypePlaceholder'), autoComplete: 'off', spellCheck: false, disabled: busy }))),
+          h('div', { className: 'sl-field-row' },
+            h(FormField, { id: semanticTypeId, label: t('semanticType') },
+              h('input', { id: semanticTypeId, value: semanticType, maxLength: 64, disabled: busy, placeholder: t('semanticTypeHint'), onChange: e => setSemanticType(e.target.value) })),
+            h(FormField, { id: unitId, label: t('unit') },
+              h('input', { id: unitId, value: unit, maxLength: 64, disabled: busy, placeholder: t('unitHint'), onChange: e => setUnit(e.target.value) }))),
           h(FormField, { id: ids.description, label: t('fieldDesc') },
             h('textarea', { id: ids.description, value: description, onChange: e => setDescription(e.target.value), maxLength: 1000, rows: 3, placeholder: t('fieldDescPlaceholder'), disabled: busy })),
+          labelInput,
+          enumInput,
           h('div', { className: 'sl-field-row' },
             h(FormField, { id: ids.alias, label: t('fieldAlias') },
               h('input', { id: ids.alias, value: alias, onChange: e => setAlias(e.target.value), maxLength: 200, placeholder: t('fieldAliasPlaceholder'), autoComplete: 'off', disabled: busy })),
             h(FormField, { id: ids.example, label: t('fieldExample') },
-              h('input', { id: ids.example, value: example, onChange: e => setExample(e.target.value), maxLength: 500, placeholder: t('fieldExamplePlaceholder'), autoComplete: 'off', spellCheck: false, disabled: busy }))),
+              h('input', { id: ids.example, value: example, onChange: e => setExample(e.target.value), maxLength: 500, placeholder: t('fieldExamplePlaceholder'), autoComplete: 'off', spellCheck: false, disabled: busy })))),
           h('div', { className: 'sl-modal-foot' },
             h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', onClick: close, disabled: busy }, t('cancel')),
             h('button', { type: 'submit', className: 'sl-btn sl-btn--primary', disabled: busy }, busy ? t('saving') : t('save')))))
@@ -984,11 +1540,42 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'sl-btn sl-btn--danger', onClick: confirm, disabled: busy }, busy ? t('deleting') : (confirmLabel || t('delete')))))
     }
 
+    function MoveTableDialog({ t, table, libraries, onSubmit, onClose }) {
+      const id = useId()
+      const [target, setTarget] = useState('')
+      const [keepOriginal, setKeepOriginal] = useState(true)
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState('')
+      const close = () => { if (!busy) onClose() }
+      async function submit(event) {
+        event.preventDefault()
+        if (!target || busy) return
+        setBusy(true); setError('')
+        try { await onSubmit({ targetLibraryId: target, keepOriginal }) }
+        catch (err) { setError(messageFor(err, t)); setBusy(false) }
+      }
+      return h(Modal, { title: t('moveTable'), t, onClose: close }, h('form', { onSubmit: submit },
+        h('p', null, table.name), h('p', { className: 'sl-hint' }, t('moveHelp')),
+        error ? h('p', { role: 'alert', className: 'sl-form-error' }, error) : null,
+        h(FormField, { id, label: t('moveTarget'), required: true }, h('select', { id, value: target, className: 'sl-select', required: true, disabled: busy, onChange: e => setTarget(e.target.value) },
+          h('option', { value: '' }, '—'), libraries.map(lib => h('option', { key: lib.id, value: lib.id }, lib.name)))),
+        h('label', null, h('input', { type: 'checkbox', checked: keepOriginal, disabled: busy, onChange: e => setKeepOriginal(e.target.checked) }), ' ', t('moveKeep')),
+        h('div', { className: 'sl-modal-foot' },
+          h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', disabled: busy, onClick: close }, t('cancel')),
+          h('button', { type: 'submit', className: 'sl-btn sl-btn--primary', disabled: busy || !target }, t(busy ? 'saving' : keepOriginal ? 'copyTableAction' : 'moveTableAction')))))
+    }
+
     function ConnectionDialog({ t, mode, initial, onSubmit, onClose }) {
       const ids = { name: useId(), desc: useId(), host: useId(), port: useId(), user: useId(), password: useId(), database: useId(), filePath: useId(), kind: useId() }
       const [name, setName] = useState(initial ? initial.name : '')
       const [description, setDescription] = useState(initial ? initial.description : '')
       const [kind, setKind] = useState(initial ? initial.kind : 'mysql')
+      const [warehouseId, setWarehouseId] = useState(initial?.warehouseId || '')
+      const [location, setLocation] = useState(initial?.location || '')
+      const cloudIdentity = CLOUD_IDENTITY_KINDS.includes(kind)
+      const warehouse = WAREHOUSE_KINDS.includes(kind)
+      const tokenAuth = warehouse || kind === 'motherduck'
+      const [template, setTemplate] = useState(initial?.provider || initial?.kind || 'mysql')
       const [host, setHost] = useState(initial ? initial.host : '')
       const [port, setPort] = useState(initial && initial.port ? String(initial.port) : '3306')
       const [user, setUser] = useState(initial ? initial.user : '')
@@ -1002,12 +1589,18 @@ window.__ModuleLoader__.load({
       const kindLocked = mode === 'edit'
       const hasSavedPassword = Boolean(initial && initial.hasPassword)
       const close = () => { if (!busy) onClose() }
-      const chooseKind = (next) => {
-        if (kindLocked || next === kind) return
-        if (port === '3306' || port === '5432' || port === '') setPort(next === 'mysql' ? '3306' : next === 'postgres' ? '5432' : '')
+      const chooseKind = (next, nextTemplate = template) => {
+        const config = CONNECTION_TEMPLATES[nextTemplate]
+        setPort(String(config?.port ?? (WAREHOUSE_KINDS.includes(next) ? 443 : ({ mysql: 3306, postgres: 5432, motherduck: 5432, mssql: 1433, clickhouse: 8443, trino: 443, presto: 443, starburst: 443 }[next] ?? ''))))
         setKind(next)
       }
-      const kindLabel = k => k === 'mysql' ? t('dbKindMysql') : k === 'postgres' ? t('dbKindPostgres') : t('dbKindSqlite')
+      const chooseTemplate = next => {
+        const config = CONNECTION_TEMPLATES[next]
+        setTemplate(next)
+        setSsl(isMetadataOnly(next) || Boolean(config?.tls))
+        chooseKind(config?.kinds[0] || next, next)
+      }
+      const kindLabel = k => connectionTypeName({ kind: k }, t)
       const submit = async (event) => {
         event.preventDefault()
         if (busy) return
@@ -1017,19 +1610,41 @@ window.__ModuleLoader__.load({
         if (kind === 'sqlite') {
           if (filePath.trim() === '') { setError(t('connectionFilePathRequired')); return }
           values = { name: trimmed, kind, description, filePath: filePath.trim() }
+        } else if (cloudIdentity) {
+          const scope = database.trim(), region = location.trim(), workgroup = warehouseId.trim()
+          const isBigQuery = kind === 'bigquery'
+          if (!(isBigQuery ? /^[a-z][a-z0-9-]{4,28}[a-z0-9]\/[A-Za-z0-9_]+$/ : /^[\w-]+\/[\w-]+$/).test(scope)) { setError(t(isBigQuery ? 'bigqueryScopeInvalid' : 'athenaScopeInvalid')); return }
+          if (!(isBigQuery ? /^(?:US|EU|[a-z]+(?:-[a-z0-9]+)+)$/i : /^[a-z]{2}(?:-[a-z0-9]+)+-\d+$/).test(region)) { setError(t('cloudLocationInvalid')); return }
+          if (!isBigQuery && !/^[\w.-]{1,128}$/.test(workgroup)) { setError(t('athenaWorkgroupInvalid')); return }
+          values = { name: trimmed, kind, description, database: scope, location: region, ...(isBigQuery ? {} : { warehouseId: workgroup }) }
         } else {
           if (host.trim() === '') { setError(t('connectionHostRequired')); return }
-          if (user.trim() === '') { setError(t('connectionUserRequired')); return }
+          if (warehouse) {
+            const hostname = host.trim()
+            const validHost = kind === 'snowflake' ? /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+snowflakecomputing\.com$/i.test(hostname)
+              : /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.cloud\.databricks\.com|adb-\d{1,20}\.\d{1,20}\.azuredatabricks\.net|\d{1,20}\.\d{1,20}\.gcp\.databricks\.com)$/i.test(hostname)
+            if (!validHost) { setError(t('warehouseHostInvalid')); return }
+            if (!/^[A-Za-z_][\w$]*\/[A-Za-z_][\w$]*$/.test(database.trim())) { setError(t('warehouseDatabaseInvalid')); return }
+            if (kind === 'snowflake' && user.trim() && !/^[A-Za-z_][\w$]*$/.test(user.trim())) { setError(t('snowRoleInvalid')); return }
+          }
+           if (kind === 'motherduck' && !/^pg\.[a-z0-9]+(?:-[a-z0-9]+)*-(?:aws|azure)\.motherduck\.com$/i.test(host.trim())) { setError(t('motherduckHostInvalid')); return }
+           if (!tokenAuth && user.trim() === '') { setError(t('connectionUserRequired')); return }
+          if (TRINO_KINDS.includes(kind) && !/^[\w-]+\/[\w-]+$/.test(database.trim())) { setError(t('catalogSchemaRequired')); return }
           if (database.trim() === '') { setError(t('connectionDatabaseRequired')); return }
           const portNumber = /^\d+$/.test(port.trim()) ? Number(port.trim()) : NaN
           if (!Number.isInteger(portNumber) || portNumber < 1 || portNumber > 65535) { setError(t('connectionPortInvalid')); return }
-          values = { name: trimmed, kind, description, host: host.trim(), port: portNumber, user: user.trim(), database: database.trim(), ssl }
+           if (tokenAuth && (clearPassword || (!hasSavedPassword && !password.trim()))) { setError(t(warehouse ? 'warehouseTokenRequired' : 'tokenRequired')); return }
+           if (warehouse && !(kind === 'databricks' ? /^[a-fA-F0-9]{16}$/ : /^[A-Za-z_][\w$]*$/).test(warehouseId.trim())) { setError(t('warehouseInvalid')); return }
+           if (kind === 'mssql' && !hasSavedPassword && !password) { setError(t('mssqlPasswordRequired')); return }
+          values = { name: trimmed, kind, description, host: host.trim(), port: portNumber, user: kind === 'motherduck' ? 'postgres' : user.trim(), database: database.trim(), ssl: isMetadataOnly(kind) || ssl }
+          if (warehouse) values.warehouseId = warehouseId.trim()
+          if (mode === 'create' && CONNECTION_TEMPLATES[template]) values.provider = template
         }
-        if (mode === 'create') {
+        if (!cloudIdentity && mode === 'create') {
           if (password !== '') values.password = password
-        } else if (clearPassword) {
+        } else if (!cloudIdentity && clearPassword) {
           values.password = null
-        } else if (password !== '') {
+        } else if (!cloudIdentity && password !== '') {
           values.password = password
         }
         setBusy(true); setError('')
@@ -1044,188 +1659,59 @@ window.__ModuleLoader__.load({
           error ? h('p', { className: 'sl-form-error', role: 'alert' }, error) : null,
           h(FormField, { id: ids.name, label: t('connectionName'), required: true },
             h('input', { id: ids.name, value: name, onChange: e => setName(e.target.value), maxLength: 80, placeholder: t('connectionNamePlaceholder'), 'data-autofocus': 'true', autoComplete: 'off', disabled: busy, 'aria-required': 'true' })),
-          h('div', { className: 'sl-field' },
-            h('span', { className: 'sl-field-label', id: ids.kind }, t('connectionKind')),
-            h('div', { className: 'sl-kind-row', role: 'radiogroup', 'aria-labelledby': ids.kind },
-              CONNECTION_KINDS.map(k => h('button', {
-                key: k, type: 'button', role: 'radio', 'aria-checked': kind === k, className: 'sl-kind-btn',
-                disabled: busy || kindLocked, onClick: () => chooseKind(k),
-              }, kindLabel(k)))),
-            kindLocked ? h('span', { className: 'sl-hint' }, t('connectionKindLocked')) : null),
+          h(FormField, { id: ids.kind, label: t('connectionTemplate'), hint: kindLocked ? t('connectionKindLocked') : null },
+            h('select', { className: 'sl-select', id: ids.kind, value: template, disabled: busy || kindLocked, onChange: e => chooseTemplate(e.target.value) },
+              CONNECTION_KINDS.map(k => h('option', { key: k, value: k }, kindLabel(k))),
+              Object.entries(CONNECTION_TEMPLATES).map(([key, config]) => h('option', { key, value: key }, config.label)))),
+          CONNECTION_TEMPLATES[template]?.kinds.length > 1 ? h(FormField, { id: ids.kind + '-protocol', label: t('connectionProtocol') },
+            h('select', { className: 'sl-select', id: ids.kind + '-protocol', value: kind, disabled: busy || kindLocked, onChange: e => chooseKind(e.target.value) },
+              CONNECTION_TEMPLATES[template].kinds.map(k => h('option', { key: k, value: k }, kindLabel(k))))) : null,
           h(FormField, { id: ids.desc, label: t('connectionDescription') },
             h('input', { id: ids.desc, value: description, onChange: e => setDescription(e.target.value), maxLength: 500, placeholder: t('connectionDescriptionPlaceholder'), autoComplete: 'off', disabled: busy })),
-          kind === 'sqlite'
+           cloudIdentity ? h(React.Fragment, null,
+             h(FormField, { id: ids.database, label: t(kind === 'bigquery' ? 'bigqueryScope' : 'athenaScope'), required: true },
+               h('input', { id: ids.database, value: database, onChange: e => setDatabase(e.target.value), maxLength: 120, placeholder: kind === 'bigquery' ? 'my-project/analytics' : 'AwsDataCatalog/analytics', disabled: busy, autoComplete: 'off', 'aria-required': 'true' })),
+             h(FormField, { id: ids.database + '-region', label: t('cloudLocation'), required: true },
+               h('input', { id: ids.database + '-region', value: location, onChange: e => setLocation(e.target.value), maxLength: 64, placeholder: kind === 'bigquery' ? 'US' : 'us-east-1', disabled: busy, autoComplete: 'off', 'aria-required': 'true' })),
+             kind === 'athena' ? h(FormField, { id: ids.database + '-workgroup', label: t('athenaWorkgroup'), required: true },
+               h('input', { id: ids.database + '-workgroup', value: warehouseId, onChange: e => setWarehouseId(e.target.value), maxLength: 128, disabled: busy, autoComplete: 'off', 'aria-required': 'true' })) : null,
+             h('p', { className: 'sl-hint' }, t(kind === 'bigquery' ? 'bigqueryHint' : 'athenaHint')))
+           : kind === 'sqlite'
             ? h(FormField, { id: ids.filePath, label: t('connectionFilePath'), required: true, hint: t('connectionFilePathHint') },
               h('input', { id: ids.filePath, className: 'sl-mono', value: filePath, onChange: e => setFilePath(e.target.value), maxLength: 1024, placeholder: t('connectionFilePathPlaceholder'), autoComplete: 'off', spellCheck: false, disabled: busy, 'aria-required': 'true' }))
             : h(React.Fragment, null,
               h('div', { className: 'sl-field-row' },
-                h(FormField, { id: ids.host, label: t('connectionHost'), required: true },
-                  h('input', { id: ids.host, className: 'sl-mono', value: host, onChange: e => setHost(e.target.value), maxLength: 255, placeholder: t('connectionHostPlaceholder'), autoComplete: 'off', spellCheck: false, disabled: busy, 'aria-required': 'true' })),
+                 h(FormField, { id: ids.host, label: t('connectionHost'), required: true, hint: isMetadataOnly(kind) ? t('clickhouseHostHint') : null },
+                   h('input', { id: ids.host, className: 'sl-mono', value: host, onChange: e => setHost(e.target.value), maxLength: 255, placeholder: kind === 'snowflake' ? 'org-account.snowflakecomputing.com' : kind === 'databricks' ? 'dbc-example.cloud.databricks.com' : kind === 'motherduck' ? 'pg.us-east-1-aws.motherduck.com' : t('connectionHostPlaceholder'), autoComplete: 'off', spellCheck: false, disabled: busy, 'aria-required': 'true' })),
                 h(FormField, { id: ids.port, label: t('connectionPort'), required: true },
-                  h('input', { id: ids.port, className: 'sl-mono', value: port, onChange: e => setPort(e.target.value), maxLength: 5, inputMode: 'numeric', placeholder: t('connectionPortPlaceholder'), autoComplete: 'off', disabled: busy, 'aria-required': 'true' }))),
+                   h('input', { id: ids.port, className: 'sl-mono', value: port, onChange: e => setPort(e.target.value), maxLength: 5, inputMode: 'numeric', placeholder: t('connectionPortPlaceholder'), autoComplete: 'off', disabled: busy || tokenAuth, 'aria-required': 'true' }))),
               h('div', { className: 'sl-field-row' },
-                h(FormField, { id: ids.user, label: t('connectionUser'), required: true },
-                  h('input', { id: ids.user, value: user, onChange: e => setUser(e.target.value), maxLength: 120, placeholder: t('connectionUserPlaceholder'), autoComplete: 'off', spellCheck: false, disabled: busy, 'aria-required': 'true' })),
-                h(FormField, { id: ids.password, label: t('connectionPassword') },
+                 ['motherduck', 'databricks'].includes(kind) ? null : h(FormField, { id: ids.user, label: t(kind === 'snowflake' ? 'snowRole' : 'connectionUser'), required: kind !== 'snowflake' },
+                   h('input', { id: ids.user, value: user, onChange: e => setUser(e.target.value), maxLength: 120, placeholder: kind === 'snowflake' ? undefined : t('connectionUserPlaceholder'), autoComplete: 'off', spellCheck: false, disabled: busy, 'aria-required': kind !== 'snowflake' ? 'true' : undefined })),
+                  h(FormField, { id: ids.password, label: t(tokenAuth ? 'accessToken' : 'connectionPassword'), required: (tokenAuth || kind === 'mssql') && !hasSavedPassword },
                   h('input', {
                     id: ids.password, type: 'password', value: password, onChange: e => { setPassword(e.target.value); if (e.target.value !== '') setClearPassword(false) },
-                    maxLength: 2048, autoComplete: 'new-password', spellCheck: false, disabled: busy || clearPassword,
-                    placeholder: mode === 'edit' ? t('connectionPasswordPlaceholderEdit') : t('connectionPasswordPlaceholderNew'),
+                       maxLength: kind === 'mssql' ? 128 : 2048, autoComplete: 'new-password', spellCheck: false, disabled: busy || clearPassword, 'aria-required': (tokenAuth || kind === 'mssql') && !hasSavedPassword ? 'true' : undefined,
+                     placeholder: mode === 'edit' ? t('connectionPasswordPlaceholderEdit') : tokenAuth ? undefined : t('connectionPasswordPlaceholderNew'),
                   }))),
-              h(FormField, { id: ids.database, label: t('connectionDatabase'), required: true },
-                h('input', { id: ids.database, className: 'sl-mono', value: database, onChange: e => setDatabase(e.target.value), maxLength: 120, placeholder: t('connectionDatabasePlaceholder'), autoComplete: 'off', spellCheck: false, disabled: busy, 'aria-required': 'true' })),
+                h(FormField, { id: ids.database, label: t(kind === 'snowflake' ? 'snowDbSchema' : (kind === 'databricks' || TRINO_KINDS.includes(kind)) ? 'catalogSchema' : 'connectionDatabase'), required: true },
+                  h('input', { id: ids.database, className: 'sl-mono', value: database, onChange: e => setDatabase(e.target.value), maxLength: 120, placeholder: kind === 'snowflake' ? 'ANALYTICS/PUBLIC' : kind === 'databricks' ? 'main/default' : TRINO_KINDS.includes(kind) ? 'hive/default' : t('connectionDatabasePlaceholder'), autoComplete: 'off', spellCheck: false, disabled: busy, 'aria-required': 'true' })),
+               warehouse ? h(FormField, { id: ids.database + '-warehouse', label: t(kind === 'snowflake' ? 'warehouseName' : 'warehouseIdLabel'), required: true },
+                 h('input', { id: ids.database + '-warehouse', value: warehouseId, onChange: e => setWarehouseId(e.target.value), maxLength: kind === 'databricks' ? 16 : 128, disabled: busy, autoComplete: 'off', spellCheck: false, 'aria-required': 'true' })) : null,
               hasSavedPassword
                 ? h('div', { className: 'sl-secret-note' },
-                  h('span', null, t('connectionPasswordSaved')),
-                  h('label', { className: 'sl-clear-secret' },
+                    h('span', null, t(tokenAuth ? 'tokenSaved' : 'connectionPasswordSaved')),
+                    (tokenAuth || kind === 'mssql') ? null : h('label', { className: 'sl-clear-secret' },
                     h('input', { type: 'checkbox', checked: clearPassword, onChange: e => { setClearPassword(e.target.checked); if (e.target.checked) setPassword('') }, disabled: busy }),
                     t('clearSavedPassword')))
                 : (mode === 'edit' ? h('p', { className: 'sl-hint sl-secret-plain' }, t('connectionPasswordNotSaved')) : null),
-              h('label', { className: 'sl-check', style: { marginTop: 4 } },
+                isMetadataOnly(kind) ? h('p', { className: 'sl-hint' }, t(kind === 'snowflake' ? 'snowflakeHint' : kind === 'databricks' ? 'databricksHint' : kind === 'mssql' ? 'mssqlHint' : kind === 'motherduck' ? 'motherduckHint' : kind === 'clickhouse' ? 'clickhouseHint' : 'trinoHint')) : h('label', { className: 'sl-check', style: { marginTop: 4 } },
                 h('input', { type: 'checkbox', checked: ssl, onChange: e => setSsl(e.target.checked), disabled: busy }),
-                t('connectionSsl'))),
+                 t(CONNECTION_TEMPLATES[template]?.tls ? 'cloudConnectionTls' : 'connectionSsl')),
+               CONNECTION_TEMPLATES[template]?.tls ? h('p', { className: 'sl-hint' }, t('cloudCaHint')) : null),
           h('div', { className: 'sl-modal-foot' },
             h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', onClick: close, disabled: busy }, t('cancel')),
             h('button', { type: 'submit', className: 'sl-btn sl-btn--primary', disabled: busy }, busy ? t('connectionSaving') : (mode === 'create' ? t('connectionCreate') : t('connectionEditing'))))))
-    }
-
-    function formatSqlCell(value) {
-      if (value === null || value === undefined) return null
-      if (typeof value === 'object') {
-        if (typeof value.$binary === 'string') return `[binary ${value.bytes || 0} B] ${value.$binary.slice(0, 44)}${value.$binary.length > 44 ? '…' : ''}`
-        return JSON.stringify(value)
-      }
-      return String(value)
-    }
-
-    function csvEscape(text) {
-      const value = String(text ?? '')
-      return /[",\r\n]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value
-    }
-
-    function resultToDelimited(result, delimiter) {
-      const lines = [result.columns.map(csvEscape).join(delimiter)]
-      for (const row of result.rows) lines.push(row.map(cell => csvEscape(formatSqlCell(cell) ?? '')).join(delimiter))
-      return lines.join('\n')
-    }
-
-    function SQLConsole({ t, library, connections, onBack, onNewConnection, onToast }) {
-      const linkedTables = (library.tables || []).filter(table => table.connectionId && connections.some(item => item.id === table.connectionId))
-      const initialConnectionId = (linkedTables[0] && linkedTables[0].connectionId) || (connections[0] && connections[0].id) || ''
-      const [connectionId, setConnectionId] = useState(initialConnectionId)
-      const [sql, setSql] = useState('')
-      const [maxRows, setMaxRows] = useState('100')
-      const [running, setRunning] = useState(false)
-      const [result, setResult] = useState(null)
-      const [error, setError] = useState('')
-      const sqlRef = useRef(null)
-
-      useEffect(() => {
-        if (connectionId && connections.some(item => item.id === connectionId)) return
-        const fallback = initialConnectionId
-        setConnectionId(fallback)
-        setResult(null); setError('')
-      }, [connections, connectionId, initialConnectionId])
-      useEffect(() => {
-        if (connectionId && !connections.some(item => item.id === connectionId) && connections[0]) setConnectionId(connections[0].id)
-      }, [connections, connectionId])
-      useEffect(() => { setResult(null); setError('') }, [connectionId])
-
-      const templates = linkedTables.filter(table => table.connectionId === connectionId && table.tableName)
-      const kindLabel = kind => kind === 'mysql' ? t('dbKindMysql') : kind === 'postgres' ? t('dbKindPostgres') : kind === 'sqlite' ? t('dbKindSqlite') : kind
-      const useTemplate = (table) => {
-        setSql(`SELECT * FROM ${table.tableName}\nLIMIT 100`)
-        setError('')
-        window.setTimeout(() => { if (sqlRef.current) sqlRef.current.focus() }, 0)
-      }
-      const run = async () => {
-        if (running) return
-        if (!connectionId) { setError(t('sqlNoConnection')); return }
-        if (sql.trim() === '') { setError(t('sqlNoSql')); return }
-        const rows = Number(maxRows)
-        if (!Number.isInteger(rows) || rows < 1 || rows > 500) { setError(t('sqlRowLimitError')); return }
-        setRunning(true); setError('')
-        try {
-          const response = await api('/query', { method: 'POST', body: { connectionId, sql, maxRows: rows } })
-          setResult(response.result)
-        } catch (err) {
-          setResult(null); setError(messageFor(err, t))
-        } finally { setRunning(false) }
-      }
-      const copyResults = async () => {
-        if (!result) return
-        const ok = await copyText(resultToDelimited(result, '\t'))
-        onToast(ok ? t('sqlCopied') : t('toastCopyFailed'), ok ? 'success' : 'error')
-      }
-      const exportCsv = () => {
-        if (!result) return
-        const name = safeFileName(library.name + '-query') + '.csv'
-        downloadText(name, '\ufeff' + resultToDelimited(result, ',') + '\n', 'text/csv;charset=utf-8')
-      }
-      if (connections.length === 0) {
-        return h('div', { className: 'sl-content' },
-          h('div', { className: 'sl-sql-head' },
-            h('div', { className: 'sl-sql-title' }, h('button', { type: 'button', className: 'sl-back', style: { margin: '0 6px 0 0' }, onClick: onBack }, h(Icon, { name: 'arrowLeft', size: 14 }), t('sqlBack')), h('h2', null, t('sqlConsoleTitle'))),
-            h('span', { className: 'sl-pill' }, t('sqlReadOnlyBadge'))),
-          h('p', { className: 'sl-sql-hint' }, t('sqlConsoleHint')),
-          h('div', { className: 'sl-empty-inline' },
-            h('span', { className: 'sl-empty-inline-icon' }, h(Icon, { name: 'database', size: 20 })),
-            h('h3', null, t('sqlNoConnectionsTitle')),
-            h('p', null, t('sqlNoConnectionsBody')),
-            h('button', { type: 'button', className: 'sl-btn sl-btn--primary sl-btn--small', onClick: onNewConnection }, h(Icon, { name: 'plus', size: 14 }), t('newConnection'))))
-      }
-      const selectedConnection = connections.find(item => item.id === connectionId)
-      return h('div', { className: 'sl-content' },
-        h('div', { className: 'sl-sql-head' },
-          h('div', { className: 'sl-sql-title' },
-            h('button', { type: 'button', className: 'sl-back', style: { margin: '0 6px 0 0' }, onClick: onBack }, h(Icon, { name: 'arrowLeft', size: 14 }), t('sqlBack')),
-            h('h2', null, t('sqlConsoleTitle'))),
-          selectedConnection ? h('span', { className: 'sl-pill' }, `${selectedConnection.name} · ${kindLabel(selectedConnection.kind)}`) : null),
-        h('p', { className: 'sl-sql-hint' }, t('sqlConsoleHint')),
-        h('div', { className: 'sl-sql-card' },
-          h('div', { className: 'sl-sql-controls' },
-            h('div', { className: 'sl-sql-control sl-sql-control--grow' },
-              h('label', { htmlFor: 'sl-sql-connection' }, t('sqlConnection')),
-              h('select', { id: 'sl-sql-connection', value: connectionId, onChange: e => setConnectionId(e.target.value), disabled: running },
-                h('option', { value: '' }, t('sqlConnectionPlaceholder')),
-                connections.map(item => h('option', { key: item.id, value: item.id }, `${item.name} · ${kindLabel(item.kind)}${item.database ? ' · ' + item.database : ''}`)))),
-            h('div', { className: 'sl-sql-control sl-sql-control--rows' },
-              h('label', { htmlFor: 'sl-sql-rows' }, t('sqlMaxRows')),
-              h('input', { id: 'sl-sql-rows', type: 'number', min: 1, max: 500, step: 1, value: maxRows, onChange: e => setMaxRows(e.target.value), disabled: running }))),
-          h('textarea', {
-            ref: sqlRef, className: 'sl-sql-editor', value: sql, onChange: e => setSql(e.target.value), rows: 7,
-            spellCheck: false, autoCapitalize: 'off', autoCorrect: 'off', wrap: 'off', 'aria-label': t('sqlEditorLabel'), placeholder: t('sqlPlaceholder'), disabled: running,
-            onKeyDown: e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); void run() } },
-          }),
-          templates.length > 0 ? h('div', { className: 'sl-sql-templates' },
-            h('span', { className: 'sl-sql-templates-label' }, t('sqlLinkedTables')),
-            templates.map(table => h('button', { key: table.id, type: 'button', className: 'sl-sql-template', onClick: () => useTemplate(table), disabled: running }, t('sqlUseTable', { name: table.name })))) : null,
-          h('div', { className: 'sl-sql-foot' },
-            h('span', { className: 'sl-sql-note' }, h(Icon, { name: 'lock', size: 13 }), t('sqlReadOnlyNote')),
-            h('button', { type: 'button', className: 'sl-btn sl-btn--primary sl-btn--small', onClick: run, disabled: running || !connectionId },
-              running ? h('span', { className: 'sl-sql-running' }, h('span', { className: 'sl-spin' }, h(Icon, { name: 'refresh', size: 14 })), t('sqlRunning')) : h(React.Fragment, null, h(Icon, { name: 'play', size: 14 }), t('sqlRun'))))),
-        error ? h('div', { className: 'sl-sql-error', role: 'alert' }, error) : null,
-        result
-          ? h('div', { className: 'sl-result' },
-            h('div', { className: 'sl-result-head' },
-              h('div', { className: 'sl-result-title' }, t('sqlResultTitle'), h('span', { className: 'sl-result-meta' }, t('sqlResultMeta', { rows: result.rowCount, ms: result.durationMs }), ' · ', t('sqlResultColumns', { count: result.columns.length }))),
-              h('div', { className: 'sl-result-actions' },
-                h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: copyResults }, h(Icon, { name: 'copy', size: 13 }), t('sqlCopyResult')),
-                h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: exportCsv }, h(Icon, { name: 'download', size: 13 }), t('sqlExportCsv')))),
-            result.truncated ? h('div', { className: 'sl-result-warn' }, t('sqlResultTruncated', { limit: result.limit })) : null,
-            result.rows.length === 0
-              ? h('div', { className: 'sl-sql-placeholder', style: { border: 0, borderRadius: 0 } }, t('sqlResultEmpty'))
-              : h('div', { className: 'sl-result-scroll' },
-                h('table', { className: 'sl-result-table' },
-                  h('thead', null, h('tr', null, result.columns.map((column, index) => h('th', { key: index, scope: 'col' }, column)))),
-                  h('tbody', null, result.rows.map((row, rowIndex) => h('tr', { key: rowIndex }, row.map((cell, cellIndex) => {
-                    const text = formatSqlCell(cell)
-                    return h('td', { key: cellIndex, className: text === null ? 'sl-result-null' : undefined }, text === null ? 'NULL' : text)
-                  })))))))
-          : h('div', { className: 'sl-sql-placeholder' },
-            h('span', { className: 'sl-empty-inline-icon' }, h(Icon, { name: 'database', size: 20 })),
-            t('sqlNoResult'))
-      )
     }
 
     /**
@@ -1289,7 +1775,7 @@ window.__ModuleLoader__.load({
       const optionText = status === 'loading' ? t('bindLoading') : status === 'error' ? t('bindErrorLoad') : null
       return h(React.Fragment, null,
         h('style', null, SEAT_CSS),
-        h('span', { className: 'sl-bind', 'data-bound': selected ? 'true' : 'false', title },
+        h('span', { className: 'sl-bind', lang: t('languageTag'), 'data-bound': selected ? 'true' : 'false', title },
           h('span', { className: 'sl-bind-icon', 'aria-hidden': 'true' }, h(Icon, { name: 'layers', size: 14 })),
           h('span', { className: 'sl-bind-wrap' },
             h('select', {
@@ -1319,7 +1805,11 @@ window.__ModuleLoader__.load({
       const [query, setQuery] = useState('')
       const [selectedLibId, setSelectedLibId] = useState(null)
       const [selectedTableId, setSelectedTableId] = useState(null)
-      const [sqlOpen, setSqlOpen] = useState(false)
+      const [knowledgeSection, setKnowledgeSection] = useState(null)
+      const [tableOrigin, setTableOrigin] = useState(null)
+      const [relationshipOrigin, setRelationshipOrigin] = useState(null)
+      const [tableSection, setTableSection] = useState('fields')
+      const [expanded, setExpanded] = useState({})
       const [testingConnectionId, setTestingConnectionId] = useState(null)
       const [collapsed, setCollapsed] = useState({ description: false, tables: false })
       const [editingDesc, setEditingDesc] = useState(false)
@@ -1345,22 +1835,26 @@ window.__ModuleLoader__.load({
 
       const refresh = useCallback(async () => {
         const [libraryResult, connectionResult] = await Promise.all([api('/libraries'), api('/connections')])
-        setLibraries(libraryResult.libraries)
+        const mine = libraryResult.libraries.filter(lib => lib.scope === 'user')
+        setLibraries(mine)
         setConnections(connectionResult.connections)
         setStatus('ready')
         setLoadError('')
-        return libraryResult.libraries
+        return mine
       }, [])
       const load = useCallback(async () => {
         setStatus(current => current === 'ready' ? 'ready' : 'loading')
         try { await refresh() } catch (error) {
-          setLoadError(messageFor(error, t))
+          setLoadError(error)
           setStatus(current => current === 'ready' ? 'ready' : 'error')
         }
-      }, [refresh, t])
+      }, [refresh])
       useEffect(() => { void load() }, [load])
 
       const detailTitleRef = useRef(null)
+      const tablesHeadingRef = useRef(null)
+      const assetNavRef = useRef(null)
+      const returnToTables = useRef(false)
       const refreshAfterWrite = useCallback(async () => {
         try { await refresh(); return true } catch { return false }
       }, [refresh])
@@ -1375,6 +1869,26 @@ window.__ModuleLoader__.load({
         if (!selectedLib || !selectedTableId) return null
         return selectedLib.tables.find(table => table.id === selectedTableId) || null
       }, [selectedLib, selectedTableId])
+      const columnPath = selectedTable?.connectionId && selectedTable.tableName
+        ? '/libraries/' + encodeURIComponent(selectedLib.id) + '/tables/' + encodeURIComponent(selectedTable.id) + '/columns' : ''
+      const columnSource = JSON.stringify([columnPath, selectedTable?.connectionId, selectedTable?.database, selectedTable?.tableName])
+      const [columnSync, setColumnSync] = useState(null)
+      const updatingColumns = columnSync?.source === columnSource && columnSync.busy
+      async function syncColumns() {
+        if (!columnPath || columnSync?.busy) return
+        const libId = selectedLib.id
+        const tableId = selectedTable.id
+        setColumnSync({ source: columnSource, busy: true })
+        try {
+           const { table, skippedUnsupported } = await api(columnPath, { method: 'POST', body: { sampleExamples: !isMetadataOnly(selectedTable.connectionKind) } })
+          setLibraries(current => current.map(lib => lib.id === libId ? {
+            ...lib, tables: lib.tables.map(item => item.id === tableId && item.connectionId === table.connectionId && item.tableName === table.tableName && item.database === table.database ? table : item),
+          } : lib))
+          setColumnSync(null)
+          showToast(skippedUnsupported ? t('columnsSkipped', { count: skippedUnsupported }) : t('columnsSynced'))
+        } catch (error) { setColumnSync({ source: columnSource, error }) }
+      }
+      const columnError = error => error instanceof ApiError && error.code === 'NOT_FOUND' ? t('columnsNotFound') : messageFor(error, t)
 
       // Keep a visible library selected; when search or data changes and the old
       // selection is gone, fall back to the first visible one.
@@ -1383,9 +1897,11 @@ window.__ModuleLoader__.load({
         const next = visibleLibraries.length > 0 ? visibleLibraries[0].id : null
         setSelectedLibId(next)
         setSelectedTableId(null)
+        setTableOrigin(null)
+        setRelationshipOrigin(null)
+        setKnowledgeSection(null)
         setEditingDesc(false)
         setDescError('')
-        setSqlOpen(false)
       }, [visibleLibraries, selectedLibId])
 
       useEffect(() => {
@@ -1395,10 +1911,13 @@ window.__ModuleLoader__.load({
         if (selectedTableId && !selectedTable) setSelectedTableId(null)
       }, [selectedTableId, selectedTable])
       useEffect(() => {
-        if (selectedTableId && detailTitleRef.current) {
+        if (!selectedTableId && returnToTables.current) {
+          returnToTables.current = false
+          ;(assetNavRef.current || tablesHeadingRef.current)?.focus()
+        } else if (selectedTableId && detailTitleRef.current) {
           try { detailTitleRef.current.focus({ preventScroll: true }) } catch { /* focus is best-effort */ }
         }
-      }, [selectedTableId])
+      }, [selectedTableId, knowledgeSection])
       const startEditDesc = () => {
         if (!selectedLib) return
         setDescDraft(selectedLib.description || '')
@@ -1421,26 +1940,21 @@ window.__ModuleLoader__.load({
       }
 
       const openNewLibrary = () => setModal({ type: 'library', mode: 'create' })
-      const openEditLibrary = (lib) => setModal({ type: 'library', mode: 'edit', initial: lib })
       const openNewTable = () => setModal({ type: 'table', mode: 'create' })
       const openEditTable = (table) => setModal({ type: 'table', mode: 'edit', initial: table })
-      const openNewField = () => setModal({ type: 'field', mode: 'create' })
       const openEditField = (field) => setModal({ type: 'field', mode: 'edit', initial: field })
+      const openEditAiField = (field) => setModal({ type: 'field', mode: 'label', initial: field })
+      const openEditEnumField = (field) => setModal({ type: 'field', mode: 'enum', initial: field })
       const openNewConnection = (backToConnections = false) => setModal({ type: 'connection', mode: 'create', backToConnections })
       const openEditConnection = (connection) => setModal({ type: 'connection', mode: 'edit', initial: connection, backToConnections: true })
-      const openConnectionManager = () => {
-        if (connections.length === 0) setModal({ type: 'connection', mode: 'create', backToConnections: false })
-        else setModal({ type: 'connections' })
-      }
+      const openConnectionManager = () => setModal({ type: 'connections' })
 
       const createLibrary = async (values) => {
         const result = await api('/libraries', { method: 'POST', body: values })
         const refreshed = await refreshAfterWrite()
         setQuery(current => matchesQuery(result.library, current) ? current : '')
-        setSelectedLibId(result.library.id)
-        setSelectedTableId(null)
-        setEditingDesc(false)
-        setSqlOpen(false)
+        selectLibrary(result.library.id)
+        setExpanded(current => ({ ...current, [result.library.id]: true }))
         setModal(null)
         finishWrite(refreshed, 'toastLibraryCreated', { name: result.library.name })
       }
@@ -1456,13 +1970,15 @@ window.__ModuleLoader__.load({
         await api('/libraries/' + encodeURIComponent(lib.id), { method: 'DELETE' })
         const refreshed = await refreshAfterWrite()
         setSelectedTableId(null)
-        setSqlOpen(false)
         setModal(null)
         finishWrite(refreshed, 'toastLibraryDeleted', { name: lib.name })
       }
       const createTable = async (libId, values) => {
         const result = await api('/libraries/' + encodeURIComponent(libId) + '/tables', { method: 'POST', body: values })
         const refreshed = await refreshAfterWrite()
+        setTableOrigin(ASSET_SECTIONS.includes(knowledgeSection) ? knowledgeSection : tableSection === 'relationships' && selectedTable ? { table: selectedTable } : null)
+        setTableSection('fields')
+        setKnowledgeSection(null)
         setSelectedTableId(result.table.id)
         setModal(null)
         finishWrite(refreshed, 'toastTableCreated', { name: result.table.name })
@@ -1480,14 +1996,9 @@ window.__ModuleLoader__.load({
         setModal(null)
         finishWrite(refreshed, 'toastTableDeleted', { name: table.name })
       }
-      const createField = async (libId, tableId, values) => {
-        const result = await api('/libraries/' + encodeURIComponent(libId) + '/tables/' + encodeURIComponent(tableId) + '/fields', { method: 'POST', body: values })
-        const refreshed = await refreshAfterWrite()
-        setModal(null)
-        finishWrite(refreshed, 'toastFieldCreated', { name: result.field.name })
-      }
       const updateField = async (libId, tableId, fieldId, values) => {
-        await api('/libraries/' + encodeURIComponent(libId) + '/tables/' + encodeURIComponent(tableId) + '/fields/' + encodeURIComponent(fieldId), { method: 'PATCH', body: values })
+        const path = '/libraries/' + encodeURIComponent(libId) + '/tables/' + encodeURIComponent(tableId) + '/fields'
+        await api(path + '/' + encodeURIComponent(fieldId), { method: 'PATCH', body: values })
         const refreshed = await refreshAfterWrite()
         setModal(null)
         finishWrite(refreshed, 'toastFieldUpdated')
@@ -1503,7 +2014,6 @@ window.__ModuleLoader__.load({
         const result = await api('/connections', { method: 'POST', body: values })
         const refreshed = await refreshAfterWrite()
         setSelectedTableId(null)
-        setSqlOpen(false)
         afterConnectionWrite()
         finishWrite(refreshed, 'toastConnectionCreated', { name: result.connection.name })
       }
@@ -1514,7 +2024,8 @@ window.__ModuleLoader__.load({
         finishWrite(refreshed, 'toastConnectionUpdated')
       }
       const deleteConnection = async (connection) => {
-        await api('/connections/' + encodeURIComponent(connection.id), { method: 'DELETE' })
+        try { await api('/connections/' + encodeURIComponent(connection.id), { method: 'DELETE' }) }
+        catch (err) { if (err.code === 'IN_USE') throw new Error(t('errorInUse')); throw err }
         const refreshed = await refreshAfterWrite()
         afterConnectionWrite()
         finishWrite(refreshed, 'toastConnectionDeleted', { name: connection.name })
@@ -1526,23 +2037,12 @@ window.__ModuleLoader__.load({
           const response = await api('/connections/' + encodeURIComponent(connection.id) + '/test', { method: 'POST', body: {} })
           const refreshed = await refreshAfterWrite()
           if (response.result.ok) showToast(refreshed ? t('connTestOk') : t('toastSavedStale'), refreshed ? 'success' : 'error')
-          else showToast(t('connTestFailed') + (response.result.message ? '：' + response.result.message : ''), 'error')
+          else showToast(t('connTestFailed') + (response.result.message ? t('separator') + response.result.message : ''), 'error')
         } catch (error) {
           showToast(messageFor(error, t), 'error')
         } finally { setTestingConnectionId(null) }
       }
 
-      const copyContext = async (lib) => {
-        try {
-          const result = await api('/libraries/' + encodeURIComponent(lib.id) + '/export')
-          const ok = await copyText(result.markdown)
-          showToast(ok ? t('toastCopiedContext') : t('toastCopyFailed'), ok ? 'success' : 'error')
-        } catch (error) { showToast(messageFor(error, t), 'error') }
-      }
-      const copyReference = async (lib) => {
-        const ok = await copyText(t('referenceText', { name: lib.name, id: lib.id }))
-        showToast(ok ? t('toastCopiedReference') : t('toastCopyFailed'), ok ? 'success' : 'error')
-      }
       const copyId = async (lib) => {
         const ok = await copyText(lib.id)
         showToast(ok ? t('toastCopiedId') : t('toastCopyFailed'), ok ? 'success' : 'error')
@@ -1564,21 +2064,63 @@ window.__ModuleLoader__.load({
       }
 
       const selectLibrary = (id) => {
-        if (id !== selectedLibId) { setSelectedLibId(id); setSelectedTableId(null); setEditingDesc(false); setDescError(''); setSqlOpen(false) }
+        setTableOrigin(null)
+        setRelationshipOrigin(null)
+        setTableSection('fields')
+        setSelectedLibId(id); setSelectedTableId(null); setKnowledgeSection(null); setEditingDesc(false); setDescError('')
+      }
+      const openKnowledge = (lib, section, originTableId = null) => {
+        selectLibrary(lib.id)
+        if (section === 'relationships') setRelationshipOrigin(originTableId)
+        setExpanded(current => ({ ...current, [lib.id]: true, ...(section !== 'relationships' && { [lib.id + ':docs']: true }) }))
+        setKnowledgeSection(section)
+      }
+      const openNestedTable = (lib, table, origin = null) => {
+        selectLibrary(lib.id)
+        setTableOrigin(origin)
+        setExpanded(current => ({ ...current, [lib.id]: true, [lib.id + ':tables']: true }))
+        setSelectedTableId(table.id)
+      }
+      const leaveAssets = lib => {
+        const origin = knowledgeSection === 'relationships' && lib.tables.find(table => table.id === relationshipOrigin)
+        if (origin) {
+          openNestedTable(lib, origin)
+          setTableSection('relationships')
+        } else {
+          returnToTables.current = true
+          setKnowledgeSection(null)
+          setRelationshipOrigin(null)
+        }
       }
       const openTableFromConnection = (libId, tableId) => {
-        setQuery(''); setSelectedLibId(libId); setSelectedTableId(tableId); setSqlOpen(false); setModal(null)
+        setQuery(''); selectLibrary(libId); setSelectedTableId(tableId); setModal(null)
       }
+      const knowledgePath = (lib, section, item) => '/libraries/' + encodeURIComponent(lib.id) + '/' + section + (item ? '/' + encodeURIComponent(item.id) : '')
+      const editKnowledge = (lib, section, item, contextTable) => setModal({ type: 'knowledge', section, library: lib, initial: item, contextTable })
+      const addFromMenu = (lib, section) => {
+        openKnowledge(lib, section)
+        // With no source tables, the metrics page explains the prerequisite and offers Add table.
+        if (section !== 'metrics' || lib.tables.length > 0) editKnowledge(lib, section)
+      }
+      const writeKnowledge = async (lib, section, item, method, body) => {
+        await api(knowledgePath(lib, section, item), { method, body })
+        const refreshed = await refreshAfterWrite()
+        setModal(null)
+        finishWrite(refreshed, method === 'DELETE' ? 'knowledgeDeleted' : 'knowledgeSaved')
+      }
+      const deleteKnowledge = (lib, section, item) => {
+        const name = ASSET_SECTIONS.includes(section) ? item.name : item[KNOWLEDGE[section][3]]
+        setModal({ type: 'confirm', title: t('delete'), message: t('deleteKnowledge', { name }), confirmLabel: t('delete'), action: () => writeKnowledge(lib, section, item, 'DELETE') })
+      }
+      const toggleBranch = key => setExpanded(current => ({ ...current, [key]: !current[key] }))
 
-      const kindLabel = k => k === 'mysql' ? t('dbKindMysql') : k === 'postgres' ? t('dbKindPostgres') : k === 'sqlite' ? t('dbKindSqlite') : k
       const linkedTablesFor = (connectionId) => {
         const out = []
         for (const lib of libraries) for (const table of lib.tables) if (table.connectionId === connectionId) out.push({ lib, table })
         return out
       }
       const statusLabel = c => c.lastTestStatus === 'ok' ? t('connStatusOk') : c.lastTestStatus === 'error' ? t('connStatusError') : t('connStatusUntested')
-      const connectionWhere = c => c.kind === 'sqlite' ? c.filePath : `${c.host}:${c.port}/${c.database}`
-      const formatTime = value => { if (!value) return ''; const date = new Date(value); return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString() }
+       const connectionWhere = c => CLOUD_IDENTITY_KINDS.includes(c.kind) ? [c.database, c.location, c.warehouseId].filter(Boolean).join(' · ') : c.kind === 'sqlite' ? c.filePath : `${c.host}:${c.port}/${c.database}`
 
       const renderSidebar = () => h('aside', { className: 'sl-side' },
         h('div', { className: 'sl-side-search' },
@@ -1591,37 +2133,86 @@ window.__ModuleLoader__.load({
             }),
             query !== '' ? h('button', { type: 'button', className: 'sl-search-clear', 'aria-label': t('clearSearch'), title: t('clearSearch'), onClick: () => setQuery('') }, h(Icon, { name: 'x', size: 13 })) : null),
           h('button', { type: 'button', className: 'sl-square-btn', 'aria-label': t('newLibraryAria'), title: t('newLibraryTitle'), onClick: openNewLibrary }, h(Icon, { name: 'plus', size: 16 }))),
+        h('div', { className: 'sl-side-caption' }, t('scopeUser'), status === 'ready' ? h('span', { className: 'sl-section-count', title: t('libraryCountLabel', { count: visibleLibraries.length }) }, visibleLibraries.length) : null),
         h('div', { className: 'sl-lib-list', role: 'navigation', 'aria-label': t('navLibraries') },
           status === 'loading' ? h('div', { className: 'sl-side-empty' }, t('loadingShort')) : null,
           status === 'error' ? h('div', { className: 'sl-side-empty sl-state-error' }, t('loadErrorTitle')) : null,
           status === 'ready' && visibleLibraries.length === 0 ? h('div', { className: 'sl-side-empty' }, query !== '' ? t('sidebarNoMatch') : t('sidebarEmpty')) : null,
-          visibleLibraries.map(lib => h('button', {
-            key: lib.id, type: 'button', className: 'sl-lib', 'aria-current': selectedLib && selectedLib.id === lib.id ? 'true' : undefined,
-            title: lib.name, onClick: () => selectLibrary(lib.id),
-          },
-          h('span', { className: 'sl-lib-chevron' }, h(Icon, { name: 'chevronRight', size: 13 })),
-          h('span', { className: 'sl-lib-glyph' }, h(Icon, { name: 'layers', size: 14 })),
-          h('span', { className: 'sl-lib-name' }, lib.name)))))
+          visibleLibraries.map(lib => {
+            const active = selectedLib?.id === lib.id
+            const visibleChild = expanded[lib.id] && (
+              (selectedTable && expanded[lib.id + ':tables']) || (knowledgeSection && knowledgeSection !== 'relationships' && expanded[lib.id + ':docs'])
+            )
+            const subtree = (key, label, count, children) => h(React.Fragment, null,
+              h('button', { type: 'button', className: 'sl-lib', 'aria-expanded': Boolean(expanded[key]), onClick: () => toggleBranch(key) },
+                h(Icon, { name: expanded[key] ? 'chevronDown' : 'chevronRight', size: 13 }), t(label), h('span', { className: 'sl-tree-count' }, count)),
+              expanded[key] ? h('div', { className: 'sl-tree-children' }, children) : null)
+            return h('div', { key: lib.id },
+              h('div', { className: 'sl-tree-row' },
+                h('button', { type: 'button', className: 'sl-icon-btn', title: lib.name, 'aria-label': lib.name, 'aria-expanded': Boolean(expanded[lib.id]), onClick: () => toggleBranch(lib.id) }, h(Icon, { name: expanded[lib.id] ? 'chevronDown' : 'chevronRight', size: 13 })),
+                h('button', { type: 'button', className: 'sl-lib', 'data-active-library': active && !visibleChild ? '' : undefined, 'aria-current': active && !selectedTable && !knowledgeSection ? 'true' : undefined, title: lib.name, onClick: () => { selectLibrary(lib.id); setExpanded(current => ({ ...current, [lib.id]: true })) } },
+                  h(Icon, { name: 'layers', size: 14 }), h('span', { className: 'sl-lib-name' }, lib.name))),
+              expanded[lib.id] ? h('div', { className: 'sl-tree-children' },
+                subtree(lib.id + ':tables', 'tables', lib.tables.length, lib.tables.map(table => h('button', { key: table.id, type: 'button', className: 'sl-lib', title: table.name, 'aria-current': active && selectedTable?.id === table.id ? 'true' : undefined, onClick: () => openNestedTable(lib, table) }, h(Icon, { name: 'table', size: 13 }), h('span', { className: 'sl-lib-name' }, table.name)))),
+                subtree(lib.id + ':docs', 'knowledge', KNOWLEDGE_NAV.reduce((sum, [, , key]) => sum + (key ? lib[key]?.length || 0 : 0), 0),
+                  KNOWLEDGE_NAV.map(([key, label, dataKey]) =>
+                    h('button', { key, type: 'button', className: 'sl-lib', 'aria-current': active && knowledgeSection === key ? 'true' : undefined, onClick: () => openKnowledge(lib, key) },
+                      h('span', { className: 'sl-lib-name' }, t(label)), dataKey ? h('span', { className: 'sl-tree-count' }, lib[dataKey]?.length || 0) : null)))) : null)
+          })))
 
       const renderTopbar = () => {
+        const topbar = (heading, actions) => h('header', { className: 'sl-topbar' }, h('div', { className: 'sl-topbar-inner' }, heading,
+          h('div', { className: 'sl-topbar-actions' }, actions)))
+        if (selectedTable && !knowledgeSection) {
+          const table = selectedTable
+          const lib = selectedLib
+          const action = (label, icon, onClick, extra = {}) => h('button', { type: 'button', className: 'sl-icon-btn', 'aria-label': label, title: label, onClick, ...extra }, h(Icon, { name: icon, size: 17 }))
+          return topbar(
+            h('div', { className: 'sl-detail-heading' },
+              h('button', { type: 'button', className: 'sl-back', title: lib.name, onClick: () => {
+                if (tableOrigin?.table) {
+                  openNestedTable(lib, tableOrigin.table)
+                  setTableSection('relationships')
+                  return
+                }
+                returnToTables.current = true
+                 if (tableOrigin) openKnowledge(lib, tableOrigin, tableOrigin === 'relationships' ? relationshipOrigin : null)
+                else setSelectedTableId(null)
+              } }, h(Icon, { name: 'arrowLeft', size: 14 }), t(tableOrigin === 'metrics' ? 'backToMetrics' : tableOrigin ? 'backToRelationships' : 'backToTables')),
+              h('h1', { className: 'sl-title', ref: detailTitleRef, tabIndex: -1, title: table.name }, table.name)),
+            h('div', { className: 'sl-action-group' },
+              action(t('editTableAria', { name: table.name }), 'pencil', () => openEditTable(table)),
+              action(t('moveTable'), 'copy', () => setModal({ type: 'move', library: lib, initial: table }), { disabled: !libraries.some(item => item.id !== lib.id && item.scope === 'user') }),
+              action(t('deleteTableAria', { name: table.name }), 'trash', () => setModal({ type: 'confirm', title: t('deleteTableConfirmTitle'), message: t('deleteTableConfirmBody', { name: table.name }), confirmLabel: t('deleteTableButton'), action: () => deleteTable(lib, table) }), { className: 'sl-icon-btn sl-icon-btn--danger' })))
+        }
         const title = selectedLib ? selectedLib.name : t('pageTitle')
-        return h('header', { className: 'sl-topbar' },
+        return topbar(
           h('h1', { className: 'sl-title', title }, title),
-          h('div', { className: 'sl-topbar-actions' },
-            h('button', { type: 'button', className: 'sl-new-btn', onClick: openNewLibrary, title: t('newLibraryTitle') }, h(Icon, { name: 'plus', size: 15 }), t('new')),
-            h('button', { type: 'button', className: 'sl-new-btn', onClick: openConnectionManager, title: t('connButtonTitle') }, h(Icon, { name: 'plus', size: 15 }), t('connButton')),
-            selectedLib && !sqlOpen ? h(React.Fragment, null,
-              h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', style: { marginRight: 4 }, onClick: () => setSqlOpen(true) }, h(Icon, { name: 'database', size: 14 }), t('sqlConsole')),
-              h('button', { type: 'button', className: 'sl-icon-btn', 'aria-label': t('copyContext'), title: t('copyContext'), onClick: () => copyContext(selectedLib) }, h(Icon, { name: 'message', size: 17 })),
-              h('button', { type: 'button', className: 'sl-icon-btn', 'aria-label': t('editLibrary'), title: t('editLibrary'), onClick: () => openEditLibrary(selectedLib) }, h(Icon, { name: 'pencil', size: 16 })),
-              h('button', { type: 'button', className: 'sl-icon-btn', 'aria-label': t('copyReference'), title: t('copyReference'), onClick: () => copyReference(selectedLib) }, h(Icon, { name: 'link', size: 17 })),
-              h(MoreMenu, { t, items: [
-                { key: 'md', label: t('menuExportMd'), icon: 'download', onSelect: () => exportMarkdown(selectedLib) },
-                { key: 'json', label: t('menuExportJson'), icon: 'download', onSelect: () => exportJson(selectedLib) },
+          h(React.Fragment, null,
+             h(MoreMenu, { t, triggerLabel: t('addMenu'), items: [
+               ...(selectedLib ? [
+               { key: 'table', label: t('addTable'), icon: 'table', onSelect: openNewTable },
+               { key: 'metrics', label: t('addMetric'), icon: 'metrics', onSelect: () => addFromMenu(selectedLib, 'metrics') },
+               { key: 'analysis-rules', label: t('addRule'), icon: 'analysis-rules', onSelect: () => addFromMenu(selectedLib, 'analysis-rules') },
+               { key: 'sql-templates', label: t('addExample'), icon: 'sql-templates', onSelect: () => addFromMenu(selectedLib, 'sql-templates') },
+               { key: 'document', label: t('addDocument'), icon: 'documents', onSelect: () => addFromMenu(selectedLib, 'documents') },
+               ] : []),
+               { key: 'connection-add', label: t('connAdd'), icon: 'database', onSelect: () => openNewConnection(false) },
+             ] }),
+             h('div', { className: 'sl-action-group' },
+               h(MoreMenu, { t, items: [
+                 { key: 'connections', label: t('connButton'), icon: 'database', onSelect: openConnectionManager },
+                 ...(selectedLib ? [
+                 { key: 'relationships', label: t('allRelationships'), icon: 'relationships', onSelect: () => openKnowledge(selectedLib, 'relationships') },
+                 { key: 'navigation-sep', separator: true },
+                 { key: 'rename', label: t('renameLibrary'), icon: 'pencil', onSelect: () => setModal({ type: 'library', mode: 'rename', initial: selectedLib }) },
+                { key: 'md', label: t('menuExportMd'), icon: 'markdown', onSelect: () => exportMarkdown(selectedLib) },
+                { key: 'json', label: t('menuExportJson'), icon: 'json', onSelect: () => exportJson(selectedLib) },
                 { key: 'id', label: t('menuCopyId'), icon: 'copy', onSelect: () => copyId(selectedLib) },
                 { key: 'sep', separator: true },
                 { key: 'delete', label: t('menuDelete'), icon: 'trash', danger: true, onSelect: () => setModal({ type: 'confirm', title: t('deleteLibraryConfirmTitle'), message: t('deleteLibraryConfirmBody', { name: selectedLib.name, count: selectedLib.tables.length }), confirmLabel: t('delete'), action: () => deleteLibrary(selectedLib) }) },
-              ] })) : null))
+                 ] : []),
+               ] }))))
       }
 
       const renderDescription = (lib) => h('section', { className: 'sl-section' },
@@ -1663,7 +2254,7 @@ window.__ModuleLoader__.load({
             connection: table.connectionName || t('tableConnectionNone'),
             tags: [...(table.tags || []), t('fieldCountPill', { count: table.fieldCount }), t('scorePill', { score: table.qualityScore.toFixed(1) })].join(', '),
           }),
-          onClick: () => { setSelectedTableId(table.id); setSqlOpen(false) },
+           onClick: () => openNestedTable(lib, table),
         },
         h('span', { className: 'sl-cell-name' }, h('span', { className: 'sl-cell-icon' }, h(Icon, { name: 'table', size: 16 })), h('span', null, table.name)),
         h('span', { className: 'sl-cell-mono' + (table.tableName ? '' : ' sl-empty-val') }, table.tableName || '—'),
@@ -1679,80 +2270,94 @@ window.__ModuleLoader__.load({
             h('span', { className: 'sl-empty-inline-icon' }, h(Icon, { name: 'table', size: 20 })),
             h('h3', null, t('noTablesTitle')),
             h('p', null, t('noTablesBody')),
-            h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: openNewTable }, h(Icon, { name: 'plus', size: 14 }), t('addTableShort')))
-          : h('div', { className: 'sl-table-scroll' },
-            h('div', { className: 'sl-table' },
+             h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: openNewTable }, h(Icon, { name: 'plus', size: 14 }), t('addTable')))
+          : h('div', { className: 'sl-table-scroll', role: 'region', tabIndex: 0, 'aria-label': t('tables') },
+            h('div', { className: 'sl-table sl-overview-table' },
               h('div', { className: 'sl-table-head', 'aria-hidden': 'true' },
                 ['colName', 'colTableName', 'colDbName', 'colDescription', 'colTags'].map(key => h('span', { key }, t(key)))),
               rows))
         return h('section', { className: 'sl-section' },
           h('div', { className: 'sl-section-head' },
             h('button', {
-              type: 'button', className: 'sl-section-toggle', 'aria-expanded': !collapsed.tables,
+              type: 'button', ref: tablesHeadingRef, className: 'sl-section-toggle', 'aria-expanded': !collapsed.tables,
               onClick: () => setCollapsed(prev => ({ ...prev, tables: !prev.tables })),
             },
             h('span', { className: 'sl-chevron' }, h(Icon, { name: collapsed.tables ? 'chevronRight' : 'chevronDown', size: 15 })),
             h('span', null, t('tables')),
-            h('span', { className: 'sl-section-count' }, '(' + lib.tables.length + ')')),
-            h('button', { type: 'button', className: 'sl-link-btn', onClick: openNewTable }, h(Icon, { name: 'plus', size: 14 }), t('addTable'))),
+            h('span', { className: 'sl-section-count' }, lib.tables.length)),
+            lib.tables.length > 0 || collapsed.tables ? h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: openNewTable }, h(Icon, { name: 'plus', size: 14 }), t('addTable')) : null),
           !collapsed.tables ? tableBody : null)
       }
 
-      const renderTableDetail = (lib, table) => h('div', null,
-        h('div', { className: 'sl-detail-head' },
-          h('div', { style: { minWidth: 0 } },
-            h('button', { type: 'button', className: 'sl-back', onClick: () => setSelectedTableId(null) }, h(Icon, { name: 'arrowLeft', size: 14 }), t('backToTables')),
-            h('div', { className: 'sl-detail-titleline' },
-              h('h2', { ref: detailTitleRef, tabIndex: -1 }, table.name),
-              h('span', { className: 'sl-pill sl-pill--score', 'data-warn': table.qualityScore < 6 ? 'true' : undefined, title: t('qualityTitle') }, t('scorePill', { score: table.qualityScore.toFixed(1) })),
-              h('span', { className: 'sl-pill' }, t('fieldCountPill', { count: table.fields.length }))),
-            h('p', { className: 'sl-detail-sub' }, t('qualityHint', { score: table.qualityScore.toFixed(1) }))),
-          h('div', { className: 'sl-detail-actions' },
-            h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: () => openEditTable(table), 'aria-label': t('editTableAria', { name: table.name }) }, h(Icon, { name: 'pencil', size: 14 }), t('edit')),
-            h('button', {
-              type: 'button', className: 'sl-btn sl-btn--ghost-danger sl-btn--small',
-              'aria-label': t('deleteTableAria', { name: table.name }), onClick: () => setModal({ type: 'confirm', title: t('deleteTableConfirmTitle'), message: t('deleteTableConfirmBody', { name: table.name }), confirmLabel: t('deleteTableButton'), action: () => deleteTable(lib, table) }),
-            }, h(Icon, { name: 'trash', size: 14 }), t('delete')))),
-        h('dl', { className: 'sl-meta-grid' },
-          h('div', { className: 'sl-meta-item sl-meta-item--wide' }, h('dt', null, t('tableConnection')),
-            h('dd', null, table.connectionId
-              ? h('div', { className: 'sl-meta-tags' },
-                h('span', { className: 'sl-pill sl-pill--conn' }, h(Icon, { name: 'database', size: 11 }), table.connectionName || table.connectionId),
-                h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: () => setSqlOpen(true) }, h(Icon, { name: 'play', size: 12 }), t('linkToQuery')))
-              : h('span', { className: 'sl-meta-empty' }, t('tableConnectionNone')))),
-          h('div', { className: 'sl-meta-item' }, h('dt', null, t('colTableName')), h('dd', { className: table.tableName ? 'sl-meta-code' : 'sl-meta-empty' }, table.tableName || '—')),
-          h('div', { className: 'sl-meta-item' }, h('dt', null, t('colDbName')), h('dd', { className: table.database ? 'sl-meta-code' : 'sl-meta-empty' }, table.database || '—')),
-          h('div', { className: 'sl-meta-item sl-meta-item--wide' }, h('dt', null, t('colDescription')), h('dd', { className: table.description ? undefined : 'sl-meta-empty' }, table.description || '—')),
-          h('div', { className: 'sl-meta-item sl-meta-item--wide' }, h('dt', null, t('colTags')),
-            h('dd', null, table.tags.length > 0
-              ? h('div', { className: 'sl-meta-tags' }, table.tags.map(tag => h('span', { key: tag, className: 'sl-pill' }, tag)))
-              : h('span', { className: 'sl-meta-empty' }, '—')))),
-        h('section', { className: 'sl-section', style: { marginBottom: 0 } },
-          h('div', { className: 'sl-fields-head' },
-            h('h3', null, t('fieldsTitle'), h('span', { className: 'sl-section-count' }, '(' + table.fields.length + ')')),
-            h('button', { type: 'button', className: 'sl-btn sl-btn--primary sl-btn--small', onClick: openNewField }, h(Icon, { name: 'plus', size: 14 }), t('addField'))),
-          table.fields.length === 0
+      const renderAssets = (lib, section, table) => h(AssetList, {
+        key: section, t, library: lib, section, contextTable: table, onNewTable: openNewTable,
+        onAll: () => openKnowledge(lib, 'relationships', table?.id),
+        onTable: target => {
+          if (target.id === table?.id) setTableSection('fields')
+          else {
+            openNestedTable(lib, target, table ? { table } : section)
+            if (!table && section === 'relationships') setRelationshipOrigin(relationshipOrigin)
+          }
+        },
+        onAdd: () => editKnowledge(lib, section, undefined, table),
+        onEdit: item => editKnowledge(lib, section, item, table),
+        onDelete: item => deleteKnowledge(lib, section, item),
+      })
+      const renderTableDetail = (lib, table) => {
+        const displayFields = table.fields
+        const score = table.qualityScore.toFixed(1)
+        const meta = (label, value, { wide = false, code = false } = {}) => h('div', { key: label, className: 'sl-meta-item' + (wide ? ' sl-meta-item--wide' : '') },
+          h('dt', null, t(label)), h('dd', { className: value ? code ? 'sl-meta-code' : undefined : 'sl-meta-empty' }, value || '—'))
+        return h('div', null,
+        h('dl', { className: 'sl-detail-meta' },
+          meta('colTableName', table.tableName, { code: true }),
+          meta('colDbName', table.database, { code: true }),
+          meta('detailFieldCount', String(displayFields.length)),
+          meta('tableConnection', table.connectionName || table.connectionId || t('tableConnectionNone')),
+          meta('detailQuality', h('span', { title: t('qualityHint', { score }) }, `${score} / 10`)),
+          GRAINS.includes(table.timeGranularity) ? meta('tableGrain', t(`grain_${table.timeGranularity}`)) : null,
+          COVERAGES.includes(table.tableScope) ? meta('tableCoverage', t(`coverage_${table.tableScope}`)) : null,
+          table.tags.length ? meta('colTags', table.tags.join(', ')) : null,
+          TABLE_NOTES.filter(key => table[key]).map(key => meta(key, table[key], { wide: ['defaultFilter', 'usageNotes'].includes(key), code: ['defaultFilter', 'partitionField', 'timeField', 'uniqueKey'].includes(key) })),
+          meta('colDescription', table.description, { wide: true })),
+        h('nav', { className: 'sl-table-nav', 'aria-label': table.name },
+          [['fields', 'fieldsTitle'], ['relationships', 'relationships'], ['metrics', 'relatedMetrics']].map(([section, label]) =>
+            h('button', { key: section, type: 'button', 'aria-current': section === tableSection ? 'page' : undefined, onClick: () => setTableSection(section) },
+              t(label), h('span', { className: 'sl-section-count' }, section === 'fields' ? displayFields.length : tableAssets(lib, section, table).length))),
+          tableSection === 'fields' && columnPath ? h('div', { className: 'sl-detail-actions' },
+                 columnPath ? h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', disabled: Boolean(columnSync?.busy), title: t(isMetadataOnly(table.connectionKind) ? 'syncMetadataHint' : 'syncColumnsHint'), onClick: syncColumns }, h(Icon, { name: 'refresh', size: 14 }), t(updatingColumns ? 'syncingColumns' : 'syncColumns')) : null,
+              ) : null),
+        tableSection !== 'fields' ? renderAssets(lib, tableSection, table) : h('section', { className: 'sl-section', style: { marginBottom: 0 } },
+          columnSync?.source === columnSource && columnSync.error ? h('p', { className: 'sl-form-error', role: 'alert' }, t('syncColumnsFailed', { message: columnError(columnSync.error) })) : null,
+          displayFields.length === 0
             ? h('div', { className: 'sl-empty-inline' },
               h('span', { className: 'sl-empty-inline-icon' }, h(Icon, { name: 'spark', size: 20 })),
               h('h3', null, t('noFieldsTitle')),
-              h('p', null, t('noFieldsBody')),
-              h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: openNewField }, h(Icon, { name: 'plus', size: 14 }), t('addField')))
-            : h('div', { className: 'sl-table-scroll' },
+              h('p', null, t(columnPath ? 'syncEmptyHint' : 'offlineFields')))
+             : h('div', { className: 'sl-table-scroll', role: 'region', tabIndex: 0, 'aria-label': t('fieldsTitle') },
               h('div', { className: 'sl-table sl-field-table', role: 'table', 'aria-label': t('fieldsTitle') },
                 h('div', { className: 'sl-table-head', role: 'row' },
-                  ['colFieldName', 'colFieldType', 'colFieldMeaning', 'colFieldAlias', 'colFieldExample', 'colActions'].map(key => h('span', { key, role: 'columnheader', style: key === 'colActions' ? { textAlign: 'right' } : undefined }, t(key)))),
-                table.fields.map(field => h('div', { key: field.id, className: 'sl-table-row', role: 'row' },
-                  h('span', { role: 'cell', style: { minWidth: 0 } }, h('button', { type: 'button', className: 'sl-field-name', onClick: () => openEditField(field) }, field.name)),
-                  h('span', { className: 'sl-field-type' + (field.type ? '' : ' sl-empty-val'), role: 'cell' }, field.type || '—'),
-                  h('span', { className: 'sl-field-meaning' + (field.description ? '' : ' sl-empty-val'), role: 'cell' }, field.description || '—'),
-                  h('span', { role: 'cell', className: field.alias ? undefined : 'sl-empty-val' }, field.alias || '—'),
-                  h('span', { role: 'cell', className: field.example ? 'sl-cell-mono' : 'sl-empty-val' }, field.example || '—'),
+                   ['fieldPosition', 'colFieldName', 'colFieldType', 'fieldAiName', 'colFieldExample', 'fieldEnumMap', 'fieldRemark', 'colActions'].map(key => h('span', { key, role: 'columnheader', className: key === 'fieldPosition' ? 'sl-field-position' : undefined }, t(key)))),
+                 displayFields.map((field, index) => h('div', { key: field.id, className: 'sl-table-row', role: 'row' },
+                   h('span', { role: 'cell', className: 'sl-field-position' }, index + 1),
+                   h('span', { role: 'cell', style: { minWidth: 0 } }, h('button', { type: 'button', className: 'sl-field-name', onClick: () => openEditField(field) }, field.name)),
+                    h('span', { className: 'sl-field-type' + (field.type ? '' : ' sl-empty-val'), role: 'cell' }, field.type || '—',
+                      ['semanticType', 'unit'].map(key => field[key] ? h('small', { className: 'sl-field-alias', key }, t(key), t('separator'), field[key]) : null)),
+                   h('span', { role: 'cell', className: 'sl-field-annotation' },
+                     h('button', { type: 'button', className: 'sl-field-name sl-ai-field-button', 'data-empty': !field.aiName, onClick: () => openEditAiField(field), 'aria-label': t('editAiField', { name: field.name }) + (field.aiName ? ': ' + field.aiName : '') }, field.aiName || t('addAiFieldLabel')),
+                     field.alias ? h('small', { className: 'sl-field-alias' }, t('colFieldAlias') + t('separator') + field.alias) : null),
+                   h('span', { role: 'cell', className: 'sl-field-annotation' }, field.example || '—'),
+                   h('div', { role: 'cell', className: 'sl-field-annotation' },
+                     field.enumMap ? h('div', null, field.enumMap) : null,
+                     h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: () => openEditEnumField(field), 'aria-label': t('editFieldEnums', { name: field.name }) }, t(field.enumMap ? 'edit' : 'enterFieldEnums'))),
+                   h('span', { role: 'cell', className: 'sl-field-annotation' }, field.description || '—'),
                   h('span', { role: 'cell', className: 'sl-row-actions' },
                     h('button', { type: 'button', className: 'sl-icon-btn', 'aria-label': t('editFieldAria', { name: field.name }), title: t('editField'), onClick: () => openEditField(field) }, h(Icon, { name: 'pencil', size: 14 })),
                     h('button', {
                       type: 'button', className: 'sl-icon-btn sl-icon-btn--danger', 'aria-label': t('deleteFieldAria', { name: field.name }), title: t('deleteFieldAria', { name: field.name }),
                       onClick: () => setModal({ type: 'confirm', title: t('deleteFieldConfirmTitle'), message: t('deleteFieldConfirmBody', { name: field.name }), confirmLabel: t('delete'), action: () => deleteField(lib.id, table.id, field.id, field.name) }),
                     }, h(Icon, { name: 'trash', size: 14 })))))))))
+      }
 
       const renderConnections = () => h(Modal, { title: t('connectionsTitle'), onClose: () => setModal(null), t, wide: true },
         h('div', { className: 'sl-conn-manager-head' },
@@ -1767,17 +2372,18 @@ window.__ModuleLoader__.load({
               h('div', { className: 'sl-conn-card-head' },
                 h('div', { style: { minWidth: 0 } },
                   h('div', { className: 'sl-conn-card-name' }, h(Icon, { name: 'database', size: 17 }), h('span', { title: conn.name }, conn.name),
-                    h('span', { className: 'sl-pill' }, kindLabel(conn.kind)),
+                     h('span', { className: 'sl-pill' }, connectionTypeName(conn, t)),
                     h('span', { className: 'sl-status sl-status--' + status }, h('span', { className: 'sl-status-dot', 'aria-hidden': 'true' }), statusLabel(conn)),
-                    h('span', { className: 'sl-pill' }, conn.hasPassword ? t('connPasswordSavedShort') : t('connPasswordNone'))),
-                  h('p', { className: 'sl-conn-card-meta' }, connectionWhere(conn) + (conn.kind !== 'sqlite' ? ' · ' + conn.user : '') + (conn.description ? ' · ' + conn.description : '')),
-                  conn.lastTestedAt ? h('p', { className: 'sl-conn-card-meta' }, t('connTestedAt', { time: formatTime(conn.lastTestedAt) })) : null),
+                     h('span', { className: 'sl-pill' }, t(CLOUD_IDENTITY_KINDS.includes(conn.kind) ? 'cloudIdentityLabel' : conn.hasPassword ? 'connPasswordSavedShort' : 'connPasswordNone'))),
+                   h('p', { className: 'sl-conn-card-meta' }, connectionWhere(conn) + (conn.kind !== 'sqlite' && conn.user ? ' · ' + conn.user : '') + (conn.description ? ' · ' + conn.description : '')),
+                  conn.lastTestedAt ? h('p', { className: 'sl-conn-card-meta' }, t('connTestedAt', { time: formatTime(conn.lastTestedAt, t) })) : null),
                 h('div', { className: 'sl-conn-card-actions' },
                   h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: () => testConnection(conn), disabled: Boolean(testingConnectionId) },
-                    testing ? h('span', { className: 'sl-sql-running' }, h('span', { className: 'sl-spin' }, h(Icon, { name: 'refresh', size: 13 })), t('connTesting')) : h(React.Fragment, null, h(Icon, { name: 'play', size: 12 }), t('connTest'))),
-                  h('button', { type: 'button', className: 'sl-icon-btn', 'aria-label': t('editConnectionTitle') + '：' + conn.name, title: t('editConnectionTitle'), onClick: () => openEditConnection(conn) }, h(Icon, { name: 'pencil', size: 15 })),
+                    testing ? h('span', { className: 'sl-conn-testing' }, h('span', { className: 'sl-spin' }, h(Icon, { name: 'refresh', size: 13 })), t('connTesting')) : h(React.Fragment, null, h(Icon, { name: 'play', size: 12 }), t('connTest'))),
+                  h('button', { type: 'button', className: 'sl-icon-btn', 'aria-label': t('editConnectionTitle') + t('separator') + conn.name, title: t('editConnectionTitle'), onClick: () => openEditConnection(conn) }, h(Icon, { name: 'pencil', size: 15 })),
                   h('button', { type: 'button', className: 'sl-icon-btn', 'aria-label': t('deleteConnectionConfirmTitle'), title: t('deleteConnectionConfirmTitle'), onClick: () => setModal({ type: 'confirm', title: t('deleteConnectionConfirmTitle'), message: t('deleteConnectionConfirmBody', { name: conn.name }), confirmLabel: t('deleteConnectionButton'), action: () => deleteConnection(conn), backToConnections: true }) }, h(Icon, { name: 'trash', size: 15 })))),
-              conn.lastTestStatus === 'error' && conn.lastTestMessage ? h('p', { className: 'sl-conn-error', role: 'alert' }, h('strong', null, t('connLastMessage') + '：'), conn.lastTestMessage) : null,
+               CLOUD_IDENTITY_KINDS.includes(conn.kind) ? h('p', { className: 'sl-hint' }, t(conn.kind === 'athena' ? 'athenaTestNote' : 'bigqueryTestNote')) : null,
+               conn.lastTestStatus === 'error' && conn.lastTestMessage ? h('p', { className: 'sl-conn-error', role: 'alert' }, h('strong', null, t('connLastMessage') + t('separator')), conn.lastTestMessage) : null,
               linked.length > 0 ? h('div', { className: 'sl-conn-linked' },
                 h('h3', null, t('connLinkedTables'), h('span', { className: 'sl-section-count' }, ' (' + linked.length + ')')),
                 linked.map(({ lib, table }) => h('button', { key: lib.id + ':' + table.id, type: 'button', className: 'sl-linked-table', onClick: () => openTableFromConnection(lib.id, table.id) },
@@ -1785,6 +2391,21 @@ window.__ModuleLoader__.load({
           })))
 
       const dialog = modal ? h(Portal, { key: modal.type + ':' + (modal.mode || '') + ':' + ((modal.initial && modal.initial.id) || '') },
+        modal.type === 'example-preview' ? h(ExamplePreview, { t, item: modal.initial, library: modal.library, onClose: () => setModal(null) }) : null,
+        modal.type === 'knowledge' ? h(ASSET_SECTIONS.includes(modal.section) ? AssetDialog : KnowledgeDialog, {
+          t, section: modal.section, initial: modal.initial, tables: modal.library.tables, metrics: modal.library.metrics, contextTable: modal.contextTable, onClose: () => setModal(null),
+          onSubmit: values => writeKnowledge(modal.library, modal.section, modal.initial, modal.initial ? 'PATCH' : 'POST', values),
+        }) : null,
+        modal.type === 'move' ? h(MoveTableDialog, {
+          t, table: modal.initial, libraries: libraries.filter(lib => lib.id !== modal.library.id && lib.scope === 'user'), onClose: () => setModal(null),
+          onSubmit: async values => {
+            const moved = await api(knowledgePath(modal.library, 'tables', modal.initial) + '/move', { method: 'POST', body: values })
+            const refreshed = await refreshAfterWrite()
+            if (refreshed) { setQuery(''); openNestedTable({ id: moved.targetLibraryId }, moved.table) }
+            setModal(null)
+            finishWrite(refreshed, moved.copied ? 'copiedTable' : 'movedTable', { name: moved.targetLibraryName })
+          },
+        }) : null,
         modal.type === 'library' ? h(LibraryDialog, {
           t, mode: modal.mode, initial: modal.initial || null, onClose: () => setModal(null),
           onSubmit: async (values) => {
@@ -1801,11 +2422,10 @@ window.__ModuleLoader__.load({
           },
         }) : null,
         modal.type === 'field' ? h(FieldDialog, {
-          t, mode: modal.mode, initial: modal.initial || null, onClose: () => setModal(null),
+          t, mode: modal.mode, initial: modal.initial, onClose: () => setModal(null),
           onSubmit: async (values) => {
             if (!selectedLib || !selectedTable) throw new Error(t('errorGeneric'))
-            if (modal.mode === 'create') await createField(selectedLib.id, selectedTable.id, values)
-            else await updateField(selectedLib.id, selectedTable.id, modal.initial.id, values)
+            await updateField(selectedLib.id, selectedTable.id, modal.initial.id, values)
           },
         }) : null,
         modal.type === 'connection' ? h(ConnectionDialog, {
@@ -1829,7 +2449,7 @@ window.__ModuleLoader__.load({
         body = h('div', { className: 'sl-center-state' },
           h('span', { className: 'sl-empty-art sl-state-error' }, h(Icon, { name: 'alert', size: 30 })),
           h('h2', null, t('loadErrorTitle')),
-          h('p', { role: 'alert' }, loadError),
+          h('p', { role: 'alert' }, messageFor(loadError, t)),
           h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', onClick: () => { setStatus('loading'); void load() } }, h(Icon, { name: 'refresh', size: 14 }), t('retry')))
       } else if (libraries.length === 0) {
         body = h('div', { className: 'sl-center-state' },
@@ -1840,27 +2460,45 @@ window.__ModuleLoader__.load({
           h('p', { className: 'sl-empty-tip' }, t('emptyTip')))
       } else if (!selectedLib) {
         body = h('div', { className: 'sl-center-state' },
-          h(EmptyArt),
+          h(EmptyArt, { search: true }),
           h('h2', null, t('noSearchTitle')),
           h('p', null, t('noSearchBody')),
           h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', onClick: () => setQuery('') }, t('clearSearchAction')))
-      } else if (sqlOpen) {
-        body = h(SQLConsole, { t, library: selectedLib, connections, onBack: () => setSqlOpen(false), onNewConnection: () => openNewConnection(false), onToast: showToast })
+      } else if (knowledgeSection && !ASSET_SECTIONS.includes(knowledgeSection)) {
+        body = h(KnowledgePage, {
+          key: selectedLib.id + ':' + knowledgeSection, t, library: selectedLib, section: knowledgeSection,
+          onBack: () => setKnowledgeSection(null),
+          onAdd: () => editKnowledge(selectedLib, knowledgeSection),
+          onEdit: item => editKnowledge(selectedLib, knowledgeSection, item),
+          onPreview: item => setModal({ type: 'example-preview', initial: item, library: selectedLib }),
+          onDelete: item => deleteKnowledge(selectedLib, knowledgeSection, item),
+          onUse: async item => {
+            if (knowledgeSection === 'memory') return writeKnowledge(selectedLib, 'memory', null, 'PUT', item)
+            if (knowledgeSection === 'recommended-questions') {
+              const copied = await copyText(item.prompt)
+              showToast(t(copied ? 'knowledgeCopied' : 'knowledgeCopyFailed'), copied ? 'success' : 'error')
+            }
+          },
+        })
       } else if (selectedTable) {
-        body = h('div', { className: 'sl-content' }, renderTableDetail(selectedLib, selectedTable))
+        body = h('div', { key: selectedLib.id + ':' + selectedTable.id, className: 'sl-content' }, renderTableDetail(selectedLib, selectedTable))
+      } else if (knowledgeSection) {
+        body = h('div', { key: selectedLib.id + ':' + knowledgeSection, className: 'sl-content' },
+          h('button', { className: 'sl-back', type: 'button', ref: assetNavRef, onClick: () => leaveAssets(selectedLib) }, h(Icon, { name: 'arrowLeft', size: 14 }),
+            (knowledgeSection === 'relationships' && selectedLib.tables.find(table => table.id === relationshipOrigin)?.name) || selectedLib.name),
+           renderAssets(selectedLib, knowledgeSection))
       } else {
-        body = h('div', { className: 'sl-content' }, renderDescription(selectedLib), renderTableList(selectedLib))
+        body = h('div', { key: selectedLib.id, className: 'sl-content' }, renderDescription(selectedLib), renderTableList(selectedLib))
       }
 
-      return h('div', { className: 'sl-page', 'data-semantic-layer-root': '' },
+      return h('div', { className: 'sl-page', lang: t('languageTag'), 'data-semantic-layer-root': '' },
         h('style', null, CSS),
-        renderSidebar(),
-        h('main', { className: 'sl-main' }, renderTopbar(), body),
+        h('div', { className: 'sl-layout' }, renderSidebar(), h('main', { className: 'sl-main' }, renderTopbar(), body)),
         toast ? h('div', { className: 'sl-toast', 'data-kind': toast.kind, role: 'status', 'aria-live': 'polite' }, toast.message) : null,
         dialog)
     }
 
-    function MoreMenu({ t, items }) {
+    function MoreMenu({ t, items, triggerLabel }) {
       const [open, setOpen] = useState(false)
       const wrapRef = useRef(null)
       const triggerRef = useRef(null)
@@ -1885,17 +2523,19 @@ window.__ModuleLoader__.load({
         else if (event.key === 'Home') { event.preventDefault(); if (list.length) list[0].focus() }
         else if (event.key === 'End') { event.preventDefault(); if (list.length) list[list.length - 1].focus() }
       }
-      return h('div', { className: 'sl-menu-wrap', ref: wrapRef, onKeyDown },
-        h('button', {
-          ref: triggerRef, type: 'button', className: 'sl-icon-btn', 'aria-label': t('moreActions'), title: t('moreActions'),
+       return h('div', { className: 'sl-menu-wrap' + (triggerLabel ? ' sl-menu-wrap--leading' : ''), ref: wrapRef, onKeyDown,
+         onBlur: event => { if (open && !event.currentTarget.contains(event.relatedTarget)) setOpen(false) },
+       },
+         h('button', {
+           ref: triggerRef, type: 'button', className: triggerLabel ? 'sl-btn sl-btn--primary sl-btn--small' : 'sl-icon-btn', 'aria-label': triggerLabel || t('moreActions'), title: triggerLabel || t('moreActions'),
           'aria-haspopup': 'menu', 'aria-expanded': open, onClick: () => setOpen(v => !v),
           onKeyDown: e => { if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpen(true) } },
-        }, h(Icon, { name: 'more', size: 17 })),
-        open ? h('div', { className: 'sl-menu', role: 'menu', ref: menuRef, 'aria-label': t('moreActions') },
+         }, h(Icon, { name: triggerLabel ? 'plus' : 'more', size: triggerLabel ? 15 : 17 }), triggerLabel, triggerLabel ? h(Icon, { name: 'chevronDown', size: 12 }) : null),
+        open ? h('div', { className: 'sl-menu', role: 'menu', ref: menuRef, 'aria-label': triggerLabel || t('moreActions') },
           items.map(item => item.separator
             ? h('div', { key: item.key, className: 'sl-menu-sep', role: 'separator' })
             : h('button', {
-              key: item.key, type: 'button', role: 'menuitem', className: 'sl-menu-item' + (item.danger ? ' sl-menu-item--danger' : ''),
+               key: item.key, type: 'button', role: 'menuitem', tabIndex: -1, className: 'sl-menu-item' + (item.danger ? ' sl-menu-item--danger' : ''),
               onClick: () => { setOpen(false); if (triggerRef.current) triggerRef.current.focus(); item.onSelect() },
             }, item.icon ? h(Icon, { name: item.icon, size: 15 }) : null, item.label))) : null)
     }
