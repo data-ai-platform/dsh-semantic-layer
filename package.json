@@ -22,6 +22,7 @@
     "cordis.patch.yml",
     "locale/*.json",
     "README.md",
+    "docs",
     "icon.svg",
     "sql-guard.js",
     "db-connections.js",

@@ -2,7 +2,11 @@
 
 **English** | [中文](README.zh.md)
 
-A local business knowledge layer for DeepSeek Harness (DSH) agents. Organize tables, metrics, relationships and analysis rules into libraries. Select a library in chat so the agent can retrieve definitions for the question and run read-only queries on a linked database.
+**Your data agent knows SQL. Now let it know your business.**
+
+If a user table has both signup and first activation dates, which one defines a new user? Your team decides. Record that decision once in a DeepSeek Harness (DSH) semantic library. Select the library in different chats so the agent can retrieve the same definition for different questions.
+
+![Warehouse columns, team policy and prior SQL inform one new-user definition: first activation, distinct users, no test accounts. Two chats reuse it for totals and channel analysis.](docs/why.png)
 
 - **Try it without credentials:** the included Northwind example runs offline.
 - **Connect your data:** 19 connection options, including SQLite and major cloud warehouses. See the configuration and verification notes below.
@@ -13,6 +17,12 @@ A local business knowledge layer for DeepSeek Harness (DSH) agents. Organize tab
 On first activation, the plugin installs an offline SQLite copy and adds **Northwind 示例语义库** (Northwind example library) under **Mine**, with its own read-only connection. No separate download, account, or connection setup is needed. The bundled template includes 40 annotated fields across orders, order details, customers and products, plus relationships, draft metrics, analysis rules, a sample query and a recommended question. Select the library in the composer and ask: **What were the monthly net product sales in 2023?** October is partial, and November and December have no data in the sample.
 
 The database copy lives at `examples/northwind-v1.db` relative to the plugin's data directory (normally `$DSH_HOME/semantic-layer`). Initialization runs once per data directory. Restarting or upgrading does not reset edits or recreate a deleted example library.
+
+## Try it with your own data
+
+Start with a weekly report you already trust. This growth example counts new users by first activation; it is not a built-in Northwind metric. Substitute your own fields and confirm the date, deduplication and attribution rules with the team that owns the report.
+
+![Create a Growth library and read-only connection, register a user table and fields, define New users in Knowledge, then select the library in chat and compare results with the weekly report.](docs/setup.png)
 
 ## Choosing a semantic library in the composer
 

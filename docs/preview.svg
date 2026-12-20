@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <rect width="640" height="300" rx="18" fill="#F5F8F8"/>
+  <g stroke="#71A99F" stroke-width="2">
+    <path d="M156 64h17c43 0 10 86 55 86M156 236h17c43 0 10-86 55-86M156 150h72m-8-7 8 7-8 7"/>
+    <path d="M398 150h14c31 0 7-64 38-64h14m-8-7 8 7-8 7M412 150c31 0 7 64 38 64h14m-8-7 8 7-8 7"/>
+  </g>
+  <g fill="#fff" stroke="#CADBDA" stroke-width="1.5">
+    <rect x="34" y="34" width="122" height="60" rx="11"/><rect x="34" y="120" width="122" height="60" rx="11"/><rect x="34" y="206" width="122" height="60" rx="11"/>
+    <path d="M484 36h108q14 0 14 14v64q0 14-14 14h-83l-18 13v-13h-7q-14 0-14-14V50q0-14 14-14Z"/>
+    <path d="M484 162h108q14 0 14 14v64q0 14-14 14h-83l-18 13v-13h-7q-14 0-14-14v-64q0-14 14-14Z"/>
+  </g>
+  <g stroke="#285567" stroke-width="2">
+    <rect x="48" y="52" width="28" height="24" rx="3"/><path d="M48 60h28M57 60v16M48 68h28M49 143l3 3 6-7m-9 17 3 3 6-7m6-9h12m-12 13h12M55 228l-8 8 8 8m14-16 8 8-8 8m-4-20-6 24"/>
+  </g>
+  <g stroke="#9AADB4" stroke-width="4"><path d="M89 58h49M89 70h32m-32 74h48m-48 12h36m-36 74h48m-48 12h29M523 56h60m-60 126h60"/></g>
+  <rect x="235" y="50" width="163" height="200" rx="20" fill="#DEF1EB" stroke="#9BC9BC" stroke-width="1.5"/>
+  <g stroke="#126B61" stroke-width="3"><path fill="#fff" d="m316 75 39 19-39 19-39-19Z"/><path d="m277 106 39 19 39-19m-78 12 39 19 39-19"/></g>
+  <rect x="253" y="154" width="127" height="75" rx="11" fill="#fff"/>
+  <g fill="#116F64"><rect x="268" y="193" width="7" height="13" rx="2"/><rect x="280" y="176" width="7" height="30" rx="2"/><rect x="292" y="185" width="7" height="21" rx="2"/></g>
+  <path stroke="#506F79" stroke-width="4" d="M312 179h49m-49 13h36m-36 13h24"/>
+  <g stroke="#126B61" stroke-width="2.3"><path d="m490 56 12-6 12 6-12 6Zm0 6 12 6 12-6m-24 120 12-6 12 6-12 6Zm0 6 12 6 12-6"/></g>
+  <g stroke="#ABC4C7" stroke-width="1.5"><path d="M491 111h94m-94 124h94"/></g>
+  <path stroke="#116F64" stroke-width="3" d="m493 101 19-11 17 5 24-15 12 4 18-11"/>
+  <g fill="#23877B"><rect x="496" y="219" width="13" height="15" rx="2"/><rect x="519" y="200" width="13" height="34" rx="2"/><rect x="542" y="213" width="13" height="21" rx="2"/><rect x="565" y="207" width="13" height="27" rx="2"/></g>
+</svg>
