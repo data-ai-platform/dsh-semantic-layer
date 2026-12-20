@@ -1,25 +1,29 @@
 {
   "name": "Northwind 示例语义库",
-  "description": "离线零售演示：从订单、客户和商品理解销售口径。示例订单覆盖 2012-07-10 到 2023-10-28；2023 年 10 月仅有部分日期，11–12 月无数据。",
+  "description": "零售经营分析教学库｜从订单、订单明细、客户和商品四张表学习问数。建议先拆解订单 10344 的折扣，再试月度经营、客户复购、运费去重和国家口径对比。下单时间覆盖 2012-07-10 至 2023-10-28，首尾月份不完整，混有仅日期和秒级记录。默认销售额为明细折后商品金额，不含订单运费；币种未知，不代表实收或利润。数据用于教学，不据此推断真实经营因果。",
   "tables": [
     {
       "name": "订单",
       "tableName": "Orders",
       "database": "main",
-      "description": "订单头，包含下单日期和客户。",
+      "description": "订单头事实表，记录下单客户、下单及发货时间、订单运费与收货地。订单量、运费、下单客户数、复购从这里开始；商品金额需关联明细。",
       "tags": [
         "Northwind",
-        "示例"
+        "示例",
+        "订单事实",
+        "客户复购",
+        "发货",
+        "运费"
       ],
-      "timeGranularity": "s",
+      "timeGranularity": "d",
       "tableScope": "full",
-      "rowGrain": "一行一笔订单",
+      "rowGrain": "一行一笔订单；订单号不代表下单先后",
       "uniqueKey": "OrderID",
       "partitionField": "",
       "timeField": "OrderDate",
       "defaultFilter": "",
       "timezone": "",
-      "usageNotes": "",
+      "usageNotes": "日为共同分析粒度，部分时间精确到秒，源时区未知。按订单号汇总明细后再关联运费。ShipCountry 是收货国，客户归属地另查 Customers。未记录支付、取消或签收状态。",
       "fields": [
         {
           "name": "OrderID",
@@ -35,7 +39,7 @@
         {
           "name": "CustomerID",
           "type": "TEXT",
-          "description": "下单客户编号，关联 Customers.CustomerID。",
+          "description": "下单客户编号。按原始文本与 Customers.CustomerID 关联；有尾空格，禁止只清洗关联一侧。",
           "alias": "下单客户ID",
           "aiName": "下单客户编号",
           "enumMap": "",
@@ -46,11 +50,11 @@
         {
           "name": "OrderDate",
           "type": "DATETIME",
-          "description": "下单时间；按订单发生时间分析时用此字段。",
-          "alias": "下单时间",
+          "description": "默认业务时间，含 YYYY-MM-DD 与 YYYY-MM-DD HH:mm:ss。仅有日期不代表零点下单。优先按自然日及以上分组，筛选使用左闭右开的日期区间。",
+          "alias": "下单时间、订单日期",
           "aiName": "订单下单时间",
           "enumMap": "",
-          "example": "2016-07-04,2016-07-05,2016-07-08",
+          "example": "2016-07-04,2012-07-10 15:40:46,2023-10-28 00:09:48",
           "unit": "",
           "semanticType": "时间"
         },
@@ -68,8 +72,8 @@
         {
           "name": "EmployeeID",
           "type": "INTEGER",
-          "description": "负责该订单的员工编号，关联 Employees.EmployeeID。",
-          "alias": "负责员工ID",
+          "description": "订单负责员工编号。可按编号统计订单与销售额；四表未提供员工姓名或部门。",
+          "alias": "负责员工ID、销售员编号",
           "aiName": "订单负责员工编号",
           "enumMap": "",
           "example": "5,6,4",
@@ -101,7 +105,7 @@
         {
           "name": "ShipVia",
           "type": "INTEGER",
-          "description": "承运商编号，关联 Shippers.ShipperID，不是运输方式枚举。",
+          "description": "承运商编号，不是运输方式枚举。四表未提供承运商名称；不能据此推断配送方式或签收时效。",
           "alias": "承运商ID",
           "aiName": "订单承运商编号",
           "enumMap": "",
@@ -181,20 +185,24 @@
       "name": "订单明细",
       "tableName": "Order Details",
       "database": "main",
-      "description": "订单内商品行，记录成交时的单价、数量和折扣。",
+      "description": "商品交易明细事实表。每个订单中的每种商品对应一行，记录成交时折前单价、购买数量与减免比例。用来计算销量、折前金额、折扣和折后销售额。",
       "tags": [
         "Northwind",
-        "示例"
+        "示例",
+        "明细事实",
+        "销售额",
+        "销量",
+        "折扣"
       ],
-      "timeGranularity": "",
+      "timeGranularity": "none",
       "tableScope": "full",
-      "rowGrain": "一行是某个订单中的某个商品",
+      "rowGrain": "一个订单中的一种商品一行，Quantity 表示该行购买数量",
       "uniqueKey": "OrderID, ProductID",
       "partitionField": "",
       "timeField": "",
       "defaultFilter": "",
       "timezone": "",
-      "usageNotes": "按下单时间分析需先关联 Orders；SQLite 中物理表名含空格，应使用双引号。",
+      "usageNotes": "SQLite 表名写成 \"Order Details\"。无独立时间列；通过 OrderID 关联 Orders.OrderDate。按客户分组经 Orders 关联 Customers。成交金额用本表 UnitPrice，不用 Products.UnitPrice。商品分组的订单数不可跨组直接相加。",
       "fields": [
         {
           "name": "OrderID",
@@ -221,9 +229,9 @@
         {
           "name": "UnitPrice",
           "type": "NUMERIC",
-          "description": "成交时单价，不使用 Products 中的目录单价。",
-          "alias": "成交单价",
-          "aiName": "订单明细成交单价",
+          "description": "下单时每销售单位的折前成交单价，尚未扣除本行 Discount。两表同名时须限定明细表别名，不用目录价。",
+          "alias": "成交单价、历史单价",
+          "aiName": "订单明细折前成交单价",
           "enumMap": "",
           "example": "14,9.8,34.8",
           "unit": "原数据货币单位/销售单位",
@@ -243,11 +251,11 @@
         {
           "name": "Discount",
           "type": "REAL",
-          "description": "折扣比例，0.1 表示打九折，取值 0 到 1。计算折后金额时乘以 1 - Discount。",
-          "alias": "折扣率",
+          "description": "行减免比例，0 为无优惠，0.25 表示减免 25%（七五折）。综合折扣率按折前金额加权，不直接平均行比例。",
+          "alias": "行折扣率、减免比例",
           "aiName": "订单明细减免比例",
           "enumMap": "",
-          "example": "0.0,0.15,0.05",
+          "example": "0,0.15,0.25",
           "unit": "小数比例（0–1）",
           "semanticType": "比例"
         }
@@ -257,26 +265,29 @@
       "name": "客户",
       "tableName": "Customers",
       "database": "main",
-      "description": "客户主数据，包括公司名称及客户所在国家。",
+      "description": "客户主数据维度表。记录客户公司名称、联系人和所在地，用于客户销售贡献、客户排名和归属地分析。客户档案数与期间下单客户数不同。",
       "tags": [
         "Northwind",
-        "示例"
+        "示例",
+        "客户维度",
+        "客户所在地",
+        "客户贡献"
       ],
-      "timeGranularity": "",
+      "timeGranularity": "none",
       "tableScope": "full",
-      "rowGrain": "一行一位客户",
+      "rowGrain": "一行一个客户编号；不同客户可能同名",
       "uniqueKey": "CustomerID",
       "partitionField": "",
       "timeField": "",
       "defaultFilter": "",
       "timezone": "",
-      "usageNotes": "",
+      "usageNotes": "按原始 CustomerID 精确关联。国家缺失保留未知组。没有注册时间或历史地址版本；首次观察下单不等于注册。默认不展示联系人、电话、传真或街道明细。",
       "fields": [
         {
           "name": "CustomerID",
           "type": "TEXT",
-          "description": "客户编号。",
-          "alias": "客户ID",
+          "description": "客户唯一键。保留原始大小写与空格，有尾空格的编号也参与统计；不要按公司名合并。",
+          "alias": "客户ID、客户编码",
           "aiName": "客户唯一编号",
           "enumMap": "",
           "example": "ALFKI,ANATR,ANTON",
@@ -286,19 +297,19 @@
         {
           "name": "CompanyName",
           "type": "TEXT",
-          "description": "客户公司名称。",
-          "alias": "客户公司",
+          "description": "客户公司展示名，不保证唯一。示例中两个不同客户都叫 IT，排名和去重须保留 CustomerID。",
+          "alias": "客户公司、客户名称",
           "aiName": "客户公司名称",
           "enumMap": "",
-          "example": "Alfreds Futterkiste,Ana Trujillo Emparedados y helados,Antonio Moreno Taquería",
+          "example": "Alfreds Futterkiste,IT,Antonio Moreno Taquería",
           "unit": "",
           "semanticType": "名称"
         },
         {
           "name": "Country",
           "type": "TEXT",
-          "description": "客户所在国家，不是订单收货国家。",
-          "alias": "客户国家",
+          "description": "客户档案所属国，不是收货国。缺失时单列未知；不要用 ShipCountry 回填。查询德国使用 Germany。",
+          "alias": "客户国家、客户归属国",
           "aiName": "客户所在国家",
           "enumMap": "",
           "example": "Germany,Mexico,UK",
@@ -399,20 +410,24 @@
       "name": "商品",
       "tableName": "Products",
       "database": "main",
-      "description": "商品目录；目录单价不用于回算历史交易。",
+      "description": "商品目录维度表。记录商品名称、包装规格、类目与供应商编号、目录单价、停供标识和库存。适合商品排名、销售结构、库存预警示例。",
       "tags": [
         "Northwind",
-        "示例"
+        "示例",
+        "商品维度",
+        "商品目录",
+        "库存",
+        "停供"
       ],
-      "timeGranularity": "",
+      "timeGranularity": "none",
       "tableScope": "full",
-      "rowGrain": "一行一个商品",
+      "rowGrain": "一行一种商品，无历史版本",
       "uniqueKey": "ProductID",
       "partitionField": "",
       "timeField": "",
       "defaultFilter": "",
       "timezone": "",
-      "usageNotes": "",
+      "usageNotes": "不默认过滤停供商品。目录价不回算历史销售；未停供不保证有货。库存没有快照日期，不能还原历史。不同包装的销售单位不能等同于统一物理件数。类目和供应商仅支持按编号分组。",
       "fields": [
         {
           "name": "ProductID",
@@ -450,7 +465,7 @@
         {
           "name": "SupplierID",
           "type": "INTEGER",
-          "description": "供应商编号，关联 Suppliers.SupplierID。",
+          "description": "商品目录中的供应商编号。示例仅支持按编号分组，不提供供应商名称或历史供货关系。",
           "alias": "供应商ID",
           "aiName": "商品供应商编号",
           "enumMap": "",
@@ -461,8 +476,8 @@
         {
           "name": "CategoryID",
           "type": "INTEGER",
-          "description": "商品类别编号，关联 Categories.CategoryID。",
-          "alias": "品类ID",
+          "description": "品类分组编号。示例四表未提供品类名称，按编号比较，不自行猜测类目名称。",
+          "alias": "品类ID、类目编号",
           "aiName": "商品类别编号",
           "enumMap": "",
           "example": "1,2",
@@ -530,62 +545,317 @@
   "metrics": [
     {
       "name": "折后商品销售额",
-      "definition": "订单明细按成交单价乘以件数，再扣除行折扣后求和；不含运费，数据未提供税费或币种字段。",
-      "expression": "SUM(UnitPrice * Quantity * (1 - Discount))",
+      "definition": "下单时各商品折前成交单价乘数量，按行扣减折扣后求和。默认销售额口径，不含运费，不代表实收、退款后金额或利润。",
+      "expression": "SUM(d.UnitPrice * d.Quantity * (1 - d.Discount))",
       "filter": "",
       "timeField": "",
-      "unit": "",
-      "aggregationNote": "按日期统计时，关联 Orders 并使用 OrderDate；最终展示时再四舍五入。",
+      "unit": "原币，币种未知",
+      "aggregationNote": "d 为订单明细；按 OrderID 关联 Orders 取 OrderDate。保留已停供商品，金额最后统一舍入。",
       "status": "draft",
       "aliases": [
-        "折后销售额"
+        "折后销售额",
+        "销售额",
+        "销售金额",
+        "商品销售额"
       ],
       "table": "Order Details"
     },
     {
       "name": "订单量",
-      "definition": "按不同订单编号计数。",
-      "expression": "COUNT(DISTINCT OrderID)",
+      "definition": "期间内按订单编号去重的下单笔数，不等同支付订单量。",
+      "expression": "COUNT(DISTINCT o.OrderID)",
       "filter": "",
       "timeField": "OrderDate",
       "unit": "单",
-      "aggregationNote": "",
+      "aggregationNote": "o 为订单头。商品分组中的同一订单可能重复出现，整体须重新去重。",
       "status": "draft",
       "aliases": [
-        "订单数"
+        "订单数",
+        "订单笔数",
+        "下单量"
       ],
       "table": "Orders"
+    },
+    {
+      "name": "商品销售数量",
+      "definition": "订单明细记录的购买数量之和，按商品销售包装计数。",
+      "expression": "SUM(d.Quantity)",
+      "filter": "",
+      "timeField": "",
+      "unit": "销售单位",
+      "aggregationNote": "d 为订单明细，按 Orders.OrderDate 归期。跨商品加总不等于统一物理件数。",
+      "status": "draft",
+      "aliases": [
+        "销量",
+        "销售数量",
+        "购买量"
+      ],
+      "table": "Order Details"
+    },
+    {
+      "name": "折前商品销售额",
+      "definition": "历史成交单价乘以购买数量的总额，未扣除行折扣，不含运费。",
+      "expression": "SUM(d.UnitPrice * d.Quantity)",
+      "filter": "",
+      "timeField": "",
+      "unit": "原币，币种未知",
+      "aggregationNote": "d 为明细，按 Orders.OrderDate 归期。不可替换成商品目录价。",
+      "status": "draft",
+      "aliases": [
+        "折前金额",
+        "折前销售额"
+      ],
+      "table": "Order Details"
+    },
+    {
+      "name": "商品折扣金额",
+      "definition": "明细折前金额乘以该行减免比例后汇总，正值表示让利。",
+      "expression": "SUM(d.UnitPrice * d.Quantity * d.Discount)",
+      "filter": "",
+      "timeField": "",
+      "unit": "原币，币种未知",
+      "aggregationNote": "d 为明细，按 Orders.OrderDate 归期；舍入前折前销售额减折扣金额应等于折后销售额。",
+      "status": "draft",
+      "aliases": [
+        "优惠金额",
+        "让利金额",
+        "折扣金额"
+      ],
+      "table": "Order Details"
+    },
+    {
+      "name": "订单运费总额",
+      "definition": "所有选中订单的运费合计，每个订单计算一次。",
+      "expression": "SUM(o.Freight)",
+      "filter": "",
+      "timeField": "OrderDate",
+      "unit": "原币，币种未知",
+      "aggregationNote": "o 为订单头。明细先按订单聚合；不能 SUM(DISTINCT Freight)。商品级分摊须另定规则。",
+      "status": "draft",
+      "aliases": [
+        "运费",
+        "总运费",
+        "订单运费"
+      ],
+      "table": "Orders"
+    },
+    {
+      "name": "单均商品销售额",
+      "definition": "折后商品销售额除以同范围有明细的去重订单数。本示例客单价按单计算，不是每位客户平均贡献。",
+      "expression": "1.0 * SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)) / NULLIF(COUNT(DISTINCT d.OrderID), 0)",
+      "filter": "",
+      "timeField": "",
+      "unit": "原币/单",
+      "aggregationNote": "d 为明细，按 Orders.OrderDate 归期。不可平均明细金额或月均值；筛选商品时只计选中商品金额与包含这些商品的订单。",
+      "status": "draft",
+      "aliases": [
+        "客单价",
+        "平均订单金额",
+        "AOV",
+        "单均销售额"
+      ],
+      "table": "Order Details"
+    },
+    {
+      "name": "综合折扣率",
+      "definition": "商品折扣金额占折前商品销售额的比例，即以折前金额加权的减免率。",
+      "expression": "1.0 * SUM(d.UnitPrice * d.Quantity * d.Discount) / NULLIF(SUM(d.UnitPrice * d.Quantity), 0)",
+      "filter": "",
+      "timeField": "",
+      "unit": "比例，展示为%",
+      "aggregationNote": "d 为明细，按 Orders.OrderDate 归期。含无折扣行，不用 AVG(Discount)。分母为零返回 NULL。",
+      "status": "draft",
+      "aliases": [
+        "折扣率",
+        "加权折扣率",
+        "整体让利率"
+      ],
+      "table": "Order Details"
+    },
+    {
+      "name": "优惠订单占比",
+      "definition": "至少有一条明细折扣大于零的订单数除以有明细的订单总数。",
+      "expression": "1.0 * COUNT(DISTINCT CASE WHEN d.Discount > 0 THEN d.OrderID END) / NULLIF(COUNT(DISTINCT d.OrderID), 0)",
+      "filter": "",
+      "timeField": "",
+      "unit": "比例，展示为%",
+      "aggregationNote": "d 为明细，按 Orders.OrderDate 归期。不可先过滤零折扣行。分组后重新计算去重分子和分母。",
+      "status": "draft",
+      "aliases": [
+        "折扣订单占比",
+        "优惠订单比例"
+      ],
+      "table": "Order Details"
+    },
+    {
+      "name": "单均商品种类数",
+      "definition": "每笔有明细的订单平均包含多少种不同商品。",
+      "expression": "1.0 * COUNT(*) / NULLIF(COUNT(DISTINCT d.OrderID), 0)",
+      "filter": "",
+      "timeField": "",
+      "unit": "种/单",
+      "aggregationNote": "仅适用明细 d 的 OrderID 和 ProductID 组合唯一且未被关联扩行的情况。按 Orders.OrderDate 归期。",
+      "status": "draft",
+      "aliases": [
+        "每单SKU数",
+        "单均SKU数"
+      ],
+      "table": "Order Details"
+    },
+    {
+      "name": "运费占销售额比例",
+      "definition": "同一批订单的订单头运费合计除以折后商品销售额，不代表物流成本率。",
+      "expression": "1.0 * SUM(o.Freight) / NULLIF(SUM(s.net_sales), 0)",
+      "filter": "",
+      "timeField": "OrderDate",
+      "unit": "比例，展示为%",
+      "aggregationNote": "o 为订单头，s 为明细按 OrderID 汇总折后销售额 net_sales 的结果，两者一对一匹配后计算；不直接按商品分摊。",
+      "status": "draft",
+      "aliases": [
+        "运费占比",
+        "运费率"
+      ],
+      "table": "Orders"
+    },
+    {
+      "name": "下单客户数",
+      "definition": "统计期内下单至少一次且有客户编号的不同客户数。",
+      "expression": "COUNT(DISTINCT o.CustomerID)",
+      "filter": "",
+      "timeField": "OrderDate",
+      "unit": "位客户",
+      "aggregationNote": "o 为订单头。按原始 CustomerID 去重，不按公司名，不可跨月相加。",
+      "status": "draft",
+      "aliases": [
+        "购买客户数",
+        "下单客户量",
+        "活跃下单客户数"
+      ],
+      "table": "Orders"
+    },
+    {
+      "name": "下单客户平均贡献额",
+      "definition": "有客户编号的订单折后销售额除以同范围去重下单客户数。",
+      "expression": "1.0 * SUM(s.net_sales) / NULLIF(COUNT(DISTINCT o.CustomerID), 0)",
+      "filter": "o.CustomerID IS NOT NULL",
+      "timeField": "OrderDate",
+      "unit": "原币/客户",
+      "aggregationNote": "o 为订单头，s 为按 OrderID 汇总的折后商品销售额 net_sales，按订单匹配后重算。与按订单计算的客单价不同。",
+      "status": "draft",
+      "aliases": [
+        "客户平均销售额",
+        "客均贡献额",
+        "客均消费金额"
+      ],
+      "table": "Orders"
+    },
+    {
+      "name": "客户平均下单次数",
+      "definition": "有客户编号的去重订单数除以同期去重下单客户数。",
+      "expression": "1.0 * COUNT(DISTINCT o.OrderID) / NULLIF(COUNT(DISTINCT o.CustomerID), 0)",
+      "filter": "o.CustomerID IS NOT NULL",
+      "timeField": "OrderDate",
+      "unit": "单/客户",
+      "aggregationNote": "o 为订单头。分母为期间下单客户，不是全部客户档案。跨月重算。",
+      "status": "draft",
+      "aliases": [
+        "客均订单数",
+        "购买频次",
+        "下单频次"
+      ],
+      "table": "Orders"
+    },
+    {
+      "name": "月内复购客户数",
+      "definition": "同一自然月内至少有两笔不同订单的客户数量。",
+      "expression": "SUM(CASE WHEN b.order_count >= 2 THEN 1 ELSE 0 END)",
+      "filter": "CustomerID IS NOT NULL（在月客户预聚合前）",
+      "timeField": "OrderDate",
+      "unit": "位客户",
+      "aggregationNote": "先按下单自然月、原始 CustomerID 统计 COUNT(DISTINCT OrderID) 为 order_count，得到 b，再按月汇总。跨月求和为客户月数而非人数。",
+      "status": "draft",
+      "aliases": [
+        "月复购客户数",
+        "当月多次下单客户数"
+      ],
+      "table": "Orders"
+    },
+    {
+      "name": "月内复购率",
+      "definition": "同月下单至少两次的客户数除以当月下单客户数。不等于次月留存或历史老客占比。",
+      "expression": "1.0 * SUM(CASE WHEN b.order_count >= 2 THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)",
+      "filter": "CustomerID IS NOT NULL（在月客户预聚合前）",
+      "timeField": "OrderDate",
+      "unit": "比例，展示为%",
+      "aggregationNote": "b 每个自然月、每位客户一行，order_count 为当月不同订单数；第二层按月算比例。仅比较可比月份，不直接平均月率。",
+      "status": "draft",
+      "aliases": [
+        "月复购率",
+        "当月复购率",
+        "月内重复购买率"
+      ],
+      "table": "Orders"
+    },
+    {
+      "name": "平均发货耗时",
+      "definition": "按下单日期归期，对有有效下单和发货日期且发货日不早于下单日的订单，平均计算自然日差，同日为零。",
+      "expression": "AVG(julianday(date(o.ShippedDate)) - julianday(date(o.OrderDate)))",
+      "filter": "date(o.ShippedDate) >= date(o.OrderDate)",
+      "timeField": "OrderDate",
+      "unit": "自然日",
+      "aggregationNote": "o 为订单头。排除未知和无效日期，报告有效样本数。不是运输或签收时长。",
+      "status": "draft",
+      "aliases": [
+        "平均发货天数",
+        "下单到发货时长"
+      ],
+      "table": "Orders"
+    },
+    {
+      "name": "低于补货点的未停供商品数",
+      "definition": "目录中未停供且在库量严格小于补货阈值的不同商品数。",
+      "expression": "COUNT(DISTINCT p.ProductID)",
+      "filter": "p.Discontinued = '0' AND p.UnitsInStock < p.ReorderLevel",
+      "timeField": "",
+      "unit": "种",
+      "aggregationNote": "p 为商品目录。无快照日期，不跨期累加，不扣采购在途量；仅作阈值筛查，不是采购建议。",
+      "status": "draft",
+      "aliases": [
+        "低库存商品数",
+        "补货预警商品数"
+      ],
+      "table": "Products"
     }
   ],
   "relationships": [
     {
-      "name": "Orders → Customers",
+      "name": "订单 → 下单客户",
       "fromField": "CustomerID",
       "toField": "CustomerID",
       "condition": "",
-      "risk": "保留未匹配客户的订单，可使用 LEFT JOIN。",
+      "risk": "用原始编号精确匹配，不按公司名称或仅对一侧 TRIM。保留未匹配及国家缺失的订单；客户所在国不等于收货国。",
       "joinType": "LEFT",
       "cardinality": "N:1",
       "fromTable": "Orders",
       "toTable": "Customers"
     },
     {
-      "name": "Order Details → Orders",
+      "name": "订单明细 → 订单头",
       "fromField": "OrderID",
       "toField": "OrderID",
       "condition": "",
-      "risk": "从订单头反向关联明细时会扩行；订单量应按订单编号去重。",
+      "risk": "下单时间和客户来自订单头。反向关联产生多行，订单量按 OrderID 去重；合计运费前先把明细按订单汇总。SUM(DISTINCT Freight) 会漏掉金额相同的不同订单。",
       "joinType": "LEFT",
       "cardinality": "N:1",
       "fromTable": "Order Details",
       "toTable": "Orders"
     },
     {
-      "name": "Order Details → Products",
+      "name": "订单明细 → 商品目录",
       "fromField": "ProductID",
       "toField": "ProductID",
       "condition": "",
-      "risk": "销售额应使用明细的成交单价，不使用商品目录单价。",
+      "risk": "按 ProductID 关联及分组，商品名称用于展示。两表均有 UnitPrice，历史金额必须引用明细列；不按当前停供状态过滤历史交易。",
       "joinType": "LEFT",
       "cardinality": "N:1",
       "fromTable": "Order Details",
@@ -594,35 +864,248 @@
   ],
   "analysisRules": [
     {
-      "description": "销售日期与明细粒度",
-      "content": "默认按 Orders.OrderDate 统计下单时间。关联订单明细后，订单量要去重。示例订单覆盖 2012-07-10 到 2023-10-28；2023 年 10 月仅有部分日期，11–12 月无数据。",
+      "description": "统计时间与可比期间",
+      "content": "默认按 Orders.OrderDate，日期区间左闭右开。观测期 2012-07-10 至 2023-10-28，首尾月不完整。2023 年 11–12 月无数据而非零销售。同比采用双方可比区间，注明截止日期。",
       "scope": "all"
     },
     {
-      "description": "金额、发货时间与地理维度的使用边界",
-      "content": "折后商品销售额用订单明细的成交单价 × 数量 × (1 − 折扣比例)，不计运费；未提供税费、币种和退款字段，不解读为实收或利润。运费在订单头上按 OrderID 计一次，不要在明细扩行后直接求和。默认按 OrderDate 统计；发货分析单独用 ShippedDate，空值按发货日期未知处理。客户所在地用 Customers.Country，收货目的地用 Orders.ShipCountry。商品库存与停供状态没有快照日期，不能解释历史订单发生时的状态。",
+      "description": "订单与明细关联防重复",
+      "content": "同一订单可能有多行商品。订单量按 OrderID 去重；运费每单计一次，先把明细按订单汇总再关联订单头，不按运费金额去重。未定义商品运费分摊规则。",
       "scope": "all"
+    },
+    {
+      "description": "销售金额与成交价格",
+      "content": "销售额默认指明细 UnitPrice × Quantity × (1 − Discount) 之和，不含运费。UnitPrice 是历史折前成交价，不是 Products.UnitPrice。综合折扣率用折扣总额除以折前总额。",
+      "scope": "Order Details"
+    },
+    {
+      "description": "国家口径与地理歧义",
+      "content": "客户归属地用 Customers.Country，发往或收货地用 Orders.ShipCountry。只问某国销售额时先澄清或并列两种结果；二者可能重叠，不合计。缺失国家单列未知。",
+      "scope": "all"
+    },
+    {
+      "description": "客户身份与去重",
+      "content": "公司名可重复。按原始 CustomerID 区分客户、精确关联，避免单侧 TRIM 或改变大小写。下单客户来自订单而非客户档案总数。默认不展示个人联系方式。",
+      "scope": "Customers"
+    },
+    {
+      "description": "平均值、复购与比率",
+      "content": "客单价按单，客户平均贡献按人。月内复购是同一自然月内至少两笔不同订单，不等于跨月留存。汇总时按目标范围重算分子分母，分母为零返回 NULL，不简单平均各组比例。",
+      "scope": "all"
+    },
+    {
+      "description": "时间精度与趋势解释",
+      "content": "下单日期混合日、秒两种精度；按小时分析仅使用含时间记录并说明排除量，不能将日期视为零点。两组订单的折扣和行数分布不同，跨年变化不直接归因于经营策略。",
+      "scope": "Orders"
+    },
+    {
+      "description": "发货时效与日期缺失",
+      "content": "发货量按 ShippedDate，订单发货耗时默认按下单日归期，使用有效订单的自然日差。NULL 是未知，不是确定未发货。RequiredDate 为要求交付日；比较发货日只能判断是否晚于要求日期发货，不能推断签收。",
+      "scope": "Orders"
+    },
+    {
+      "description": "商品状态与库存边界",
+      "content": "历史销售保留当前已停供商品。库存及停供状态均无历史快照日期；未停供不代表有货。低库存预警仅筛未停供且在库量严格小于补货点的商品。",
+      "scope": "Products"
+    },
+    {
+      "description": "GMV 与不可计算的业务问题",
+      "content": "GMV 先确认折前或折后、是否含运费，不默认等同实收。四表不含支付、退款、成本、签收、注册或流量记录；不能推断实收、净利润、准时送达率、注册新增或转化率。",
+      "scope": "all"
+    },
+    {
+      "description": "结果展示与缺失值",
+      "content": "金额最终保留两位小数，不加未注明的币种符号；比例展示为百分数并保留两位小数。按时间升序。区分无数据、不可计算与实际为零；涉及草稿指标说明采用的示例口径。",
+      "scope": "all"
+    }
+  ],
+  "documents": [
+    {
+      "name": "01｜从一笔订单读懂四张表",
+      "content": "## 第一次体验\n先问「订单 10344 优惠了多少钱？」再问「2023 年运费占销售额多少？」前者从商品行算起，后者必须先回到一单一行。\n\n## 四表路径\n- **订单 Orders**：用 OrderID 找一笔订单，按 OrderDate 确认期间，Freight 属于整单。\n- **明细 Order Details**：用 OrderID 找到商品行。OrderID + ProductID 唯一，Quantity 是该行购买量。\n- **客户 Customers**：从订单按原始 CustomerID 获取客户归属地，不能用公司名替代编号。\n- **商品 Products**：从明细按 ProductID 获取商品名、规格和当前停供标识，不用目录价回算销售额。\n\n## 选表提示\n只算订单数或月内复购，不需要明细。算商品销售额，先选明细；要按时间分析再关联订单。要看客户国别，再关联客户。只看库存预警时直接查商品目录。\n\n示例限定以上四表。品类、员工、供应商、承运商可以按编号分组，不虚构名称。"
+    },
+    {
+      "name": "02｜指标词典与计算约定",
+      "content": "## 金额\n折前金额 = 明细成交单价 × 数量后求和。折扣金额 = 各行折前金额 × 行减免比例后求和。折后销售额 = 折前金额 − 折扣金额，不含运费。默认不把 GMV、营收或支付流水设为同义词。\n\n## 分母决定含义\n- 客单价 AOV：按不同订单数平均。客户平均贡献额：按不同下单客户数平均。明细行均额：按明细行数平均。三者不可混用。\n- 综合折扣率按折前金额加权；优惠订单占比按是否含折扣行计单。\n- 月内复购率 = 月内下单至少两次的客户数 ÷ 月下单客户数。次月留存需要跟踪同一批客户，是另一个问题。\n\n## 表达式说明\n指标提供计算片段，不是独立 SQL。o = Orders，d = \"Order Details\"，p = Products，c = Customers；s 表示明细按订单汇总的临时查询结果（OrderID、net_sales），b 表示按自然月和客户汇总的临时查询结果（月份、CustomerID、order_count）。s、b 不是新增数据表。带筛选条件的指标须结合其过滤说明使用；比例片段返回小数，展示时乘 100 一次。"
+    },
+    {
+      "name": "03｜数据快照、异常与可比性",
+      "content": "以下是随包样本的核对结果，仅供校验，不是永久约束或实时查询结果。\n\n- 16,282 笔订单、609,283 行明细、93 个客户编号、77 种商品。三条关联均未发现孤立外键，明细复合键无重复。更换数据后需重查。\n- 830 笔只有日期，另有 15,452 笔精确到秒。前一组有 838 条折扣行；后一组没有非零折扣。来源差异未经确认，勿把差异解释成经营因果。\n- 首笔与末笔下单日期为 2012-07-10、2023-10-28。2023 年没有非零折扣且明细单价和目录价一致，演示金额差异请用订单 10344。\n- 93 个客户编号对应 92 个不同公司名。两位同名客户的国家缺失，涉及 335 笔订单；单侧清理编号空格会丢失 159 笔匹配。\n- 21 笔订单缺发货日期。发货与签收不同，日期精度也会影响逾期判断。库存与停供仅反映目录记录，不能还原历史。"
+    },
+    {
+      "name": "04｜问数自检：为什么两个结果不同",
+      "content": "## 先问清楚\n「德国销售额」是德国客户购买，还是发往德国？「最畅销」按数量还是销售额？「复购」限定哪个时间窗口？「全年」是否有完整覆盖？\n\n## 用反例排错\n1. 订单 10344：折前 2,856.00，优惠 560.00，折后 2,296.00。若得到 2,870.00，检查是否错用了目录价。\n2. 2023 年观测期：订单运费 296,419.50。直接将订单关联明细再加总会得到 15,320,785.75；按运费金额去重又会漏算。应按订单号保证一单一行。\n3. 同期客单价 29,200.08，客户平均贡献额 355,424.62，行均额 741.68。检查分母再解释差异。\n\n## 不能可靠回答时\n支付实收、退款率、利润、准时签收率、真实注册新增、历史库存均缺必要字段。说明缺什么，给出可替代的问题，例如将「签收时长」换成「下单至发货自然日差」，并明确两者不等价。"
     }
   ],
   "sqlTemplates": [
     {
       "name": "按月汇总折后商品销售额",
-      "description": "",
+      "description": "保留全年十二个月，缺失值和真实零金额分开展示。",
       "question": "2023 年各月的折后商品销售额是多少？",
-      "approach": "按订单编号关联明细，以订单头的下单日期筛选，再按月份聚合。",
-      "caveats": "示例订单覆盖 2012-07-10 到 2023-10-28；2023 年 10 月仅有部分日期，11–12 月无数据。",
+      "approach": "先按下单月聚合，再用月份清单左关联；此案例的覆盖标签针对随包快照。",
+      "caveats": "10 月不完整，11–12 月无数据。换年时同时调整月份清单、筛选与覆盖标签。",
       "status": "draft",
-      "code": "SELECT strftime('%Y-%m', o.OrderDate) AS order_month,\n       ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS net_sales\nFROM \"Order Details\" AS d\nJOIN Orders AS o ON o.OrderID = d.OrderID\nWHERE o.OrderDate >= '2023-01-01' AND o.OrderDate < '2024-01-01'\nGROUP BY order_month\nORDER BY order_month",
+      "code": "WITH calendar(m) AS (VALUES ('2023-01'),('2023-02'),('2023-03'),('2023-04'),('2023-05'),('2023-06'),('2023-07'),('2023-08'),('2023-09'),('2023-10'),('2023-11'),('2023-12')),\nmonthly AS (\n  SELECT substr(o.OrderDate,1,7) AS m, SUM(d.UnitPrice*d.Quantity*(1-d.Discount)) AS net\n  FROM Orders o JOIN \"Order Details\" d USING(OrderID)\n  WHERE o.OrderDate >= '2023-01-01' AND o.OrderDate < '2024-01-01'\n  GROUP BY substr(o.OrderDate,1,7)\n)\nSELECT c.m AS order_month, ROUND(s.net,2) AS net_sales,\n       CASE WHEN s.net IS NULL THEN '无数据' WHEN c.m='2023-10' THEN '截至10月28日' ELSE '观测期内' END AS coverage\nFROM calendar c LEFT JOIN monthly s USING(m)\nORDER BY c.m",
       "scope": "all",
       "metrics": [
         "折后商品销售额"
+      ]
+    },
+    {
+      "name": "拆解订单 10344 的折扣与历史单价",
+      "description": "用两条不同折扣的商品行演示成交单价、目录价与加权折扣。",
+      "question": "订单 10344 每件商品如何计价？整单折前、优惠、折后金额和综合折扣率是多少？",
+      "approach": "逐行计算折前、优惠与折后金额，窗口汇总整单折后金额及加权比例。",
+      "caveats": "整单结果在各行重复，只读取一次；不能再相加。目录单价只作对比。",
+      "status": "draft",
+      "code": "SELECT d.ProductID, d.Quantity, d.UnitPrice AS order_price, p.UnitPrice AS catalog_price,\n       ROUND(d.UnitPrice*d.Quantity,2) AS gross,\n       ROUND(d.UnitPrice*d.Quantity*d.Discount,2) AS savings,\n       ROUND(d.UnitPrice*d.Quantity*(1-d.Discount),2) AS net,\n       ROUND(SUM(d.UnitPrice*d.Quantity*(1-d.Discount)) OVER (),2) AS order_net,\n       ROUND(100.0*SUM(d.UnitPrice*d.Quantity*d.Discount) OVER () / NULLIF(SUM(d.UnitPrice*d.Quantity) OVER (),0),2) AS order_discount_pct\nFROM \"Order Details\" d LEFT JOIN Products p USING(ProductID)\nWHERE d.OrderID=10344 ORDER BY d.ProductID",
+      "scope": "Order Details",
+      "metrics": [
+        "折前商品销售额",
+        "商品折扣金额",
+        "折后商品销售额",
+        "综合折扣率"
+      ]
+    },
+    {
+      "name": "月度经营：按订单和按客户的平均值",
+      "description": "在一单一行的中间结果上比较不同分母。",
+      "question": "2023 年有数据的各月销售额、订单量、下单客户数、客单价、客户平均贡献和频次分别是多少？",
+      "approach": "将明细按订单号合并为 s 后关联订单头，按下单月分别按订单和按客户求均值。",
+      "caveats": "当前快照所有订单都有明细；若换源需重查。10 月仅到 28 日，11–12 月未覆盖。",
+      "status": "draft",
+      "code": "WITH s AS (\n  SELECT d.OrderID, SUM(d.UnitPrice*d.Quantity*(1-d.Discount)) AS net_sales, COUNT(*) AS sku_count\n  FROM \"Order Details\" d GROUP BY d.OrderID\n)\nSELECT substr(o.OrderDate,1,7) AS month, COUNT(*) AS orders, COUNT(DISTINCT o.CustomerID) AS buyers,\n       ROUND(SUM(s.net_sales),2) AS sales, ROUND(AVG(s.net_sales),2) AS aov,\n       ROUND(1.0*SUM(CASE WHEN o.CustomerID IS NOT NULL THEN s.net_sales END)/NULLIF(COUNT(DISTINCT o.CustomerID),0),2) AS per_buyer,\n       ROUND(1.0*COUNT(o.CustomerID)/NULLIF(COUNT(DISTINCT o.CustomerID),0),2) AS orders_per_buyer,\n       ROUND(AVG(s.sku_count),2) AS skus_per_order\nFROM Orders o JOIN s USING(OrderID)\nWHERE o.OrderDate >= '2023-01-01' AND o.OrderDate < '2024-01-01'\nGROUP BY substr(o.OrderDate,1,7) ORDER BY month",
+      "scope": "all",
+      "metrics": [
+        "折后商品销售额",
+        "订单量",
+        "下单客户数",
+        "单均商品销售额",
+        "下单客户平均贡献额",
+        "客户平均下单次数",
+        "单均商品种类数"
+      ]
+    },
+    {
+      "name": "商品销售额前十及全体贡献占比",
+      "description": "先算所有商品的销售额占比，再取前十。",
+      "question": "2023 年折后销售额前十的商品、销量、销售额占比及当前停供状态是什么？",
+      "approach": "以商品编号分组，关联目录名和停供状态。窗口分母取全部商品，不限前十。",
+      "caveats": "按未舍入金额排序，同额按商品编号排序。数据截至 10 月 28 日，历史销售保留已停供商品。",
+      "status": "draft",
+      "code": "WITH item AS (\n  SELECT d.ProductID, SUM(d.Quantity) AS qty, SUM(d.UnitPrice*d.Quantity*(1-d.Discount)) AS net\n  FROM Orders o JOIN \"Order Details\" d USING(OrderID)\n  WHERE o.OrderDate >= '2023-01-01' AND o.OrderDate < '2024-01-01'\n  GROUP BY d.ProductID\n)\nSELECT i.ProductID, p.ProductName, i.qty, ROUND(i.net,2) AS sales,\n       ROUND(100.0*i.net/NULLIF(SUM(i.net) OVER (),0),2) AS share_pct, p.Discontinued\nFROM item i LEFT JOIN Products p USING(ProductID)\nORDER BY i.net DESC, i.ProductID LIMIT 10",
+      "scope": "Products",
+      "metrics": [
+        "折后商品销售额",
+        "商品销售数量"
+      ]
+    },
+    {
+      "name": "订单运费与销售额：防止关联扩行",
+      "description": "先将销售额汇总至订单，再计算运费占比。",
+      "question": "2023 年订单运费总额和运费占折后商品销售额的比例是多少？",
+      "approach": "订单明细按订单号聚合为 s。每笔订单关联一次，分母不含运费。",
+      "caveats": "样本无缺明细订单。不要在展开的明细上汇总运费或按金额去重。数据截至 10 月 28 日。",
+      "status": "draft",
+      "code": "WITH s AS (\n  SELECT d.OrderID, SUM(d.UnitPrice*d.Quantity*(1-d.Discount)) AS net_sales\n  FROM \"Order Details\" d GROUP BY d.OrderID\n)\nSELECT COUNT(*) AS orders, ROUND(SUM(o.Freight),2) AS freight,\n       ROUND(SUM(s.net_sales),2) AS sales,\n       ROUND(100.0*SUM(o.Freight)/NULLIF(SUM(s.net_sales),0),2) AS freight_pct\nFROM Orders o JOIN s USING(OrderID)\nWHERE o.OrderDate >= '2023-01-01' AND o.OrderDate < '2024-01-01'",
+      "scope": "all",
+      "metrics": [
+        "订单运费总额",
+        "折后商品销售额",
+        "运费占销售额比例",
+        "订单量"
+      ]
+    },
+    {
+      "name": "德国销售额：客户所在国与收货国",
+      "description": "在同一批交易上对比两个国家维度。",
+      "question": "德国客户贡献的销售额和发往德国的销售额有何不同？",
+      "approach": "客户国家和订单收货国家分别判断，并单列两者都满足的金额。",
+      "caveats": "德国在源数据中为 Germany。两个集合交叉，不能直接相加。客户国家缺失不影响收货国统计。2023 年仅到 10 月 28 日。",
+      "status": "draft",
+      "code": "WITH t AS (\n  SELECT c.Country AS customer_country, o.ShipCountry AS destination,\n         d.UnitPrice*d.Quantity*(1-d.Discount) AS net\n  FROM Orders o JOIN \"Order Details\" d USING(OrderID)\n  LEFT JOIN Customers c ON c.CustomerID=o.CustomerID\n  WHERE o.OrderDate >= '2023-01-01' AND o.OrderDate < '2024-01-01'\n)\nSELECT ROUND(SUM(CASE WHEN customer_country='Germany' THEN net ELSE 0 END),2) AS german_buyers,\n       ROUND(SUM(CASE WHEN destination='Germany' THEN net ELSE 0 END),2) AS sent_to_germany,\n       ROUND(SUM(CASE WHEN destination='Germany' AND customer_country='Germany' THEN net ELSE 0 END),2) AS overlap\nFROM t",
+      "scope": "all",
+      "metrics": [
+        "折后商品销售额"
+      ]
+    },
+    {
+      "name": "月内复购：先按客户再按月份",
+      "description": "示范两次分组，避免把客户的多张订单重复计人。",
+      "question": "2023 年 1 至 9 月各月有多少客户复购？月内复购率如何变化？",
+      "approach": "先按自然月和客户统计去重订单量，再按月统计下单客户、复购客户和比例。",
+      "caveats": "不含不完整的 10 月。不能把月内复购解释成次月留存。",
+      "status": "draft",
+      "code": "WITH b AS (\n  SELECT substr(o.OrderDate,1,7) AS month, o.CustomerID, COUNT(DISTINCT o.OrderID) AS order_count\n  FROM Orders o\n  WHERE o.OrderDate >= '2023-01-01' AND o.OrderDate < '2023-10-01' AND o.CustomerID IS NOT NULL\n  GROUP BY substr(o.OrderDate,1,7), o.CustomerID\n)\nSELECT month, COUNT(*) AS buyers, SUM(CASE WHEN order_count>=2 THEN 1 ELSE 0 END) AS repeaters,\n       ROUND(100.0*SUM(CASE WHEN order_count>=2 THEN 1 ELSE 0 END)/NULLIF(COUNT(*),0),2) AS repeat_pct\nFROM b GROUP BY month ORDER BY month",
+      "scope": "Orders",
+      "metrics": [
+        "下单客户数",
+        "月内复购客户数",
+        "月内复购率"
+      ]
+    },
+    {
+      "name": "发货耗时：说明有效样本和缺失值",
+      "description": "计算从下单到发货的自然日差，同时报告有效订单量。",
+      "question": "样本中下单后平均多少天发货？多少订单没有记录发货日期？",
+      "approach": "先截取自然日，再计算差值；负值或无效日期不参与平均。",
+      "caveats": "覆盖整个样本。缺失不代表未发货；不能由此计算签收耗时。",
+      "status": "draft",
+      "code": "WITH t AS (\n  SELECT julianday(date(ShippedDate))-julianday(date(OrderDate)) AS days_to_ship,\n         ShippedDate IS NULL AS missing_ship\n  FROM Orders\n)\nSELECT COUNT(*) AS orders, SUM(missing_ship) AS missing_dates,\n       COUNT(CASE WHEN days_to_ship>=0 THEN 1 END) AS eligible,\n       ROUND(AVG(CASE WHEN days_to_ship>=0 THEN days_to_ship END),2) AS avg_days\nFROM t",
+      "scope": "Orders",
+      "metrics": [
+        "平均发货耗时"
+      ]
+    },
+    {
+      "name": "库存预警：未停供且低于补货点",
+      "description": "筛选目录中低于补货点的未停供商品，并列出在途量。",
+      "question": "哪些未停供商品的库存低于补货点，差多少？",
+      "approach": "比较在库量与补货阈值，按缺口从大到小排列，窗口列给出命中商品总数。",
+      "caveats": "库存无快照时间。阈值缺口不是采购建议；在途量仅供参考，未从缺口中扣除。",
+      "status": "draft",
+      "code": "SELECT p.ProductID, p.ProductName, p.UnitsInStock, p.ReorderLevel, p.UnitsOnOrder,\n       p.ReorderLevel-p.UnitsInStock AS threshold_gap, COUNT(*) OVER () AS flagged_products\nFROM Products p\nWHERE p.Discontinued='0' AND p.UnitsInStock < p.ReorderLevel\nORDER BY threshold_gap DESC, p.ProductID",
+      "scope": "Products",
+      "metrics": [
+        "低于补货点的未停供商品数"
+      ]
+    },
+    {
+      "name": "同口径比较：前三季度销售与优惠订单",
+      "description": "对齐日历区间，区分没有优惠与没有同比基期。",
+      "question": "2023 年前三季度销售额比 2022 年同期变化多少？两个期间的优惠订单占比是多少？",
+      "approach": "分别取两年 1–9 月，按年汇总折后金额与不同订单，再用上年同期作分母。",
+      "caveats": "基期自身的同比为 NULL。两期均没有折扣行，不能据此推断促销策略。",
+      "status": "draft",
+      "code": "WITH yearly AS (\n  SELECT substr(o.OrderDate,1,4) AS yr, SUM(d.UnitPrice*d.Quantity*(1-d.Discount)) AS net,\n         COUNT(DISTINCT o.OrderID) AS orders,\n         COUNT(DISTINCT CASE WHEN d.Discount>0 THEN o.OrderID END) AS discounted\n  FROM Orders o JOIN \"Order Details\" d USING(OrderID)\n  WHERE (o.OrderDate >= '2022-01-01' AND o.OrderDate < '2022-10-01')\n     OR (o.OrderDate >= '2023-01-01' AND o.OrderDate < '2023-10-01')\n  GROUP BY substr(o.OrderDate,1,4)\n)\nSELECT yr, ROUND(net,2) AS sales, orders, ROUND(100.0*discounted/NULLIF(orders,0),2) AS discount_order_pct,\n       ROUND(100.0*(net/NULLIF(LAG(net) OVER (ORDER BY yr),0)-1),2) AS yoy_pct\nFROM yearly ORDER BY yr",
+      "scope": "all",
+      "metrics": [
+        "折后商品销售额",
+        "订单量",
+        "优惠订单占比"
       ]
     }
   ],
   "recommendedQuestions": [
     {
-      "description": "查看 2023 年月度销售额",
-      "prompt": "2023 年各月的折后商品销售额是多少？"
+      "description": "月度经营：销售额、订单与客单价",
+      "prompt": "按下单月列出 #{2023年} 每月折后商品销售额、订单量、下单客户数和客单价，说明客单价与客户平均贡献的区别，标出不完整月份和无数据月份。"
+    },
+    {
+      "description": "拆一笔订单：折扣到底怎么算？",
+      "prompt": "拆解订单 #{10344}，列出商品成交单价、目录价、数量和折扣，计算折前金额、优惠金额、折后金额及综合折扣率。为什么不能直接平均行折扣率？"
+    },
+    {
+      "description": "月内复购：哪些月份表现最好？",
+      "prompt": "对比 #{2023年1月至9月} 各月下单客户数、月内复购客户数和月内复购率，说明分母，指出最高和最低的月份。"
+    },
+    {
+      "description": "运费占比：怎样避免重复计算？",
+      "prompt": "统计 #{2023年} 观测期内的折后商品销售额、订单运费和运费占比，解释为什么直接关联商品明细会重复计算，以及为什么不能按运费金额去重。"
+    },
+    {
+      "description": "国家销售额：客户在哪里，货发往哪里？",
+      "prompt": "分别计算 #{2023年} #{德国} 客户贡献的折后商品销售额和发往该国的折后商品销售额，说明两种统计范围及重叠部分。"
     }
   ]
 }

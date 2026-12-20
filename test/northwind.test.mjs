@@ -41,6 +41,7 @@ function portableModel(model) {
       ...fields(relationship), fromTable: tables.get(fromTableId), toTable: tables.get(toTableId),
     })),
     analysisRules: model.analysisRules.map(rule => ({ ...fields(rule), scope: scopeName(rule.scope) })),
+    documents: model.documents.map(({ name, content }) => ({ name, content })),
     sqlTemplates: model.sqlTemplates.map(({ metricIds, ...example }) => ({
       ...fields(example), scope: scopeName(example.scope), metrics: metricIds.map(id => metrics.get(id)),
     })),
@@ -69,16 +70,45 @@ test('Host activation makes the bundled SQLite and example query immediately ava
     ['Orders', 14], ['Order Details', 5], ['Customers', 11], ['Products', 10],
   ])
   assert.ok(model.tables.every(table => table.connectionId === connection.id))
-  assert.equal(model.metrics.length, 2)
+  assert.equal(model.metrics.length, 18)
   assert.equal(model.relationships.length, 3)
-  assert.equal(model.analysisRules.length, 2)
-  assert.equal(model.recommendedQuestions.length, 1)
+  assert.equal(model.analysisRules.length, 11)
+  assert.equal(model.documents.length, 4)
+  assert.equal(model.recommendedQuestions.length, 5)
+  assert.equal(model.sqlTemplates.length, 10)
+  assert.ok([...model.metrics, ...model.sqlTemplates].every(item => item.status === 'draft'))
   const template = JSON.parse(await readFile(new URL('../examples/northwind-semantic.json', import.meta.url), 'utf8'))
   assert.deepEqual(portableModel(model), template)
-  const result = await host.run('semantic_query', { connection: connection.id, sql: model.sqlTemplates[0].code })
-  assert.deepEqual(result.columns, ['order_month', 'net_sales'])
-  assert.equal(result.rowCount, 10)
-  assert.equal(result.rows.reduce((sum, [, sales]) => sum + sales, 0), 33054490)
+  const results = new Map()
+  for (const example of model.sqlTemplates) {
+    const result = await host.run('semantic_query', { connection: connection.id, sql: example.code })
+    assert.equal(result.truncated, false, example.name)
+    results.set(example.name, result.rows.map(row => Object.fromEntries(result.columns.map((col, i) => [col, row[i]]))))
+  }
+  const monthly = results.get('按月汇总折后商品销售额')
+  assert.equal(monthly.length, 12)
+  assert.equal(monthly[9].coverage, '截至10月28日')
+  assert.deepEqual(monthly.slice(-2).map(row => row.net_sales), [null, null])
+  assert.equal(monthly.slice(0, 10).reduce((sum, row) => sum + row.net_sales, 0), 33054490)
+  const detail = results.get('拆解订单 10344 的折扣与历史单价')
+  assert.equal(detail[0].order_net, 2296)
+  assert.equal(detail[0].order_discount_pct, 19.61)
+  assert.equal(results.get('月度经营：按订单和按客户的平均值')[0].aov, 29099.10)
+  assert.equal(results.get('商品销售额前十及全体贡献占比')[0].sales, 3967783)
+  assert.equal(results.get('订单运费与销售额：防止关联扩行')[0].freight, 296419.50)
+  assert.deepEqual(results.get('德国销售额：客户所在国与收货国')[0], {
+    german_buyers: 4155928.14, sent_to_germany: 4204919.17, overlap: 575481.23,
+  })
+  assert.equal(results.get('月内复购：先按客户再按月份')[3].repeat_pct, 61.54)
+  assert.equal(results.get('发货耗时：说明有效样本和缺失值')[0].eligible, 16261)
+  assert.equal(results.get('库存预警：未停供且低于补货点').length, 18)
+  assert.equal(results.get('同口径比较：前三季度销售与优惠订单')[1].yoy_pct, 3.91)
+  for (const [query, name] of [['客单价', '单均商品销售额'], ['复购率', '月内复购率']]) {
+    const matches = await host.run('semantic_search', { library: library.id, query })
+    assert.ok(matches.metrics.some(item => item.name === name), query)
+  }
+  const gmv = await host.run('semantic_search', { library: library.id, query: 'GMV' })
+  assert.ok(gmv.analysisRules.some(rule => rule.description.includes('GMV')))
   assert.deepEqual(host.warnings, [])
   assert.deepEqual(second.warnings, [])
 })

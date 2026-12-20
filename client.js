@@ -63,8 +63,8 @@ window.__ModuleLoader__.load({
       tableDesc: '描述', tableDescPlaceholder: '这张表存什么数据、一行代表什么、适合回答哪些问题？',
       tableTags: '标签', tableTagsPlaceholder: '用逗号分隔，例如 dola、订单、核心表', tableTagsHint: '用逗号分隔，最多 20 个。',
       editFieldTitle: '编辑字段', fieldsTitle: '字段',
-      fieldName: '字段名', fieldNamePlaceholder: '例如：gmv',
-      fieldType: '类型', fieldTypePlaceholder: '例如：decimal(18,2)',
+      fieldName: '字段名', physicalFieldName: '物理字段名',
+      fieldType: '类型', physicalFieldType: '数据库字段类型', physicalFieldHint: '物理字段名和类型来自数据库结构，不在此处编辑。',
       fieldDesc: '业务含义', fieldDescPlaceholder: '这个字段怎么算、包含什么、不包含什么？例如：支付口径成交金额，不含退款。',
       fieldAlias: '别名 / 业务黑话', fieldAliasPlaceholder: '例如：成交额、GMV',
       fieldExample: '示例值', fieldExamplePlaceholder: '例如：1280.50',
@@ -88,6 +88,7 @@ window.__ModuleLoader__.load({
       connectionsSideHint: '在这里管理数据库连接，再到语义库里关联数据表并查询数据。',
       newConnection: '新建连接', newConnectionTitle: '新建数据库连接', editConnectionTitle: '编辑数据库连接',
       connButton: '数据库连接', connButtonTitle: '添加或管理数据库连接', connManagerHint: '连接配置保存在本机；密码保存在 DSH 凭证服务中，不会回显。', connAdd: '添加数据库连接',
+      recheckTableSource: '已切换到新连接。请重新选择数据表，或确认草稿中的库名和物理表名仍适用。',
       connectionName: '连接名称', connectionNamePlaceholder: '例如：只读数仓', connectionDescription: '用途说明', connectionDescriptionPlaceholder: '例如：核心交易只读库，用于订单分析',
       connectionKind: '数据库类型', connectionHost: '主机地址', connectionHostPlaceholder: '例如：db.internal 或 127.0.0.1', connectionPort: '端口', connectionPortPlaceholder: '3306',
       connectionUser: '用户名', connectionUserPlaceholder: '建议使用只读账号', connectionPassword: '密码', connectionPasswordPlaceholderNew: '数据库密码（可留空）', connectionPasswordPlaceholderEdit: '留空保持不变',
@@ -160,8 +161,8 @@ window.__ModuleLoader__.load({
       tableDesc: 'Description', tableDescPlaceholder: 'What does this table store, what is one row, and which questions is it good for?',
       tableTags: 'Tags', tableTagsPlaceholder: 'Comma-separated, e.g. dola, orders, core', tableTagsHint: 'Separate with commas; up to 20 tags.',
       editFieldTitle: 'Edit field', fieldsTitle: 'Fields',
-      fieldName: 'Field name', fieldNamePlaceholder: 'e.g. gmv',
-      fieldType: 'Type', fieldTypePlaceholder: 'e.g. decimal(18,2)',
+      fieldName: 'Field name', physicalFieldName: 'Physical field name',
+      fieldType: 'Type', physicalFieldType: 'Database field type', physicalFieldHint: 'Physical names and types come from the database schema and cannot be edited here.',
       fieldDesc: 'Business meaning', fieldDescPlaceholder: 'How is it calculated, what is included or excluded? e.g. Paid GMV, excluding refunds.',
       fieldAlias: 'Alias / business slang', fieldAliasPlaceholder: 'e.g. GMV, turnover',
       fieldExample: 'Example value', fieldExamplePlaceholder: 'e.g. 1280.50',
@@ -185,6 +186,7 @@ window.__ModuleLoader__.load({
       connectionsSideHint: 'Manage database connections here, then link tables in a semantic library and query the data.',
       newConnection: 'New connection', newConnectionTitle: 'New database connection', editConnectionTitle: 'Edit database connection',
       connButton: 'Database connections', connButtonTitle: 'Add or manage database connections', connManagerHint: 'Connection settings stay on this machine; passwords are kept in the DSH credential service and never shown.', connAdd: 'Add database connection',
+      recheckTableSource: 'The new connection is selected. Choose a table again or verify the database and physical table name in your draft.',
       connectionName: 'Connection name', connectionNamePlaceholder: 'e.g. Read-only warehouse', connectionDescription: 'Purpose', connectionDescriptionPlaceholder: 'e.g. Read-only production database for order analysis',
       connectionKind: 'Database type', connectionHost: 'Host', connectionHostPlaceholder: 'e.g. db.internal or 127.0.0.1', connectionPort: 'Port', connectionPortPlaceholder: '3306',
       connectionUser: 'User', connectionUserPlaceholder: 'Prefer a read-only account', connectionPassword: 'Password', connectionPasswordPlaceholderNew: 'Database password (optional)', connectionPasswordPlaceholderEdit: 'Leave blank to keep current password',
@@ -221,13 +223,13 @@ window.__ModuleLoader__.load({
     }
 
     Object.assign(zh, {
-      knowledge: '知识', addDocument: '添加业务文档', addRule: '添加分析规则', addQuestion: '添加推荐问题', ruleList: '分析规则', templateList: '分析案例', memoryTitle: '我的库记忆', docList: '业务文档', questionList: '推荐问题',
+      knowledge: '知识', addDocument: '添加业务文档', addRule: '添加分析规则', addQuestion: '添加示例问题', ruleList: '分析规则', templateList: '分析案例', docList: '业务文档', questionList: '示例问题',
       ruleHelp: '记录分析规范、取数口径和输出要求。', templateHelp: '记录业务问题、分析方法与参考 SQL；参考 SQL 不会自动执行。',
       exampleQuestion: '业务问题', exampleApproach: '分析思路', exampleCaveats: '注意事项', relatedMetrics: '关联指标', allRelationships: '全部关联关系',
-      exampleReference: '请先检查分析案例「{name}」的适用范围和关联指标，解除相关引用后重试。', exampleReview: '案例内容已修改，已切回草稿。复核后可重新选择「已验证」。',
-      metricLimit: '最多关联 20 个指标。', noMetricOptions: '尚无指标，可稍后在「知识 → 指标」中添加。', addExample: '添加分析案例',
-      memoryHelp: '记录此语义库的个人分析偏好。选择此库的会话可参考这些内容。', docHelp: '整理 Markdown 或纯文本文档，作为分析参考。',
-      questionHelp: '每个库最多保存 5 个推荐问题。可用 #{建议修改内容} 标出待替换的部分。',
+      exampleReference: '分析案例「{name}」仍在引用此项。可在案例中调整适用范围；旧指标关联可请 Agent 解除。', exampleReview: '案例内容已修改，已切回草稿。复核后可重新选择「已验证」。',
+      addExample: '添加分析案例',
+      docHelp: '整理 Markdown 或纯文本文档，作为分析参考。',
+      questionHelp: '每个库最多保存 5 个示例问题。可用 #{建议修改内容} 标出待替换的部分。',
       emptyKnowledge: '暂无内容', scopeAllTables: '库内全部数据表',
       scopeTable: '适用范围', updated: '更新时间',
       knowledgeContent: '内容', documentFile: '从本地文件导入', documentFileError: '请选用不超过 900 KB 的 UTF-8 文本文件。',
@@ -237,7 +239,8 @@ window.__ModuleLoader__.load({
       tableGrain: '时间粒度', tableCoverage: '表范围', notConfigured: '未配置',
       grain_s: '秒', grain_mi: '分钟', grain_h: '小时', grain_d: '天', grain_w: '周', grain_m: '月', grain_q: '季度', grain_y: '年', grain_none: '无时间粒度',
       coverage_incremental: '增量表', coverage_full: '全量表', coverage_snapshot: '快照表', fieldAiName: 'AI 字段名', fieldEnumMap: '枚举值翻译',
-      sourceStep: '选择来源', annotateStep: '标注表知识', reviewStep: '确认保存', previousStep: '上一步', nextStep: '下一步',
+           sourceStep: '选择来源', annotateStep: '标注表知识', reviewStep: '确认保存', previousStep: '上一步', nextStep: '下一步',
+      reviewSource: '数据来源', reviewAnnotations: '业务标注',
       copyTableAction: '复制表', moveTableAction: '移动表', moveHelp: '移动会一并转移该表专属的规则和分析案例。请先解除跨库引用；复制只复制表及字段标注。',
       syncColumns: '同步字段', syncingColumns: '正在同步…', syncColumnsFailed: '无法同步字段：{message}',
       columnsSynced: '字段已同步，已有标注保留', syncEmptyHint: '点击「同步字段」从数据库导入字段。',
@@ -248,12 +251,12 @@ window.__ModuleLoader__.load({
       columnsNotFound: '没有找到可读取的字段，请检查表名、库名和数据库账号权限。',
     })
     Object.assign(en, {
-      knowledge: 'Knowledge', addDocument: 'Add business document', addRule: 'Add analysis rule', addQuestion: 'Add recommended question', ruleList: 'Analysis rules', templateList: 'Analysis examples', memoryTitle: 'My library memory', docList: 'Business documents', questionList: 'Recommended questions',
+      knowledge: 'Knowledge', addDocument: 'Add business document', addRule: 'Add analysis rule', addQuestion: 'Add sample question', ruleList: 'Analysis rules', templateList: 'Analysis examples', docList: 'Business documents', questionList: 'Sample questions',
       ruleHelp: 'Capture analysis conventions, metric definitions, and output requirements.', templateHelp: 'Save a business question, approach and reference SQL. Examples do not run automatically.',
       exampleQuestion: 'Business question', exampleApproach: 'Approach', exampleCaveats: 'Caveats', relatedMetrics: 'Related metrics', allRelationships: 'All relationships',
-      exampleReference: 'Check the scope and metric links in the analysis example “{name}”. Remove the relevant reference first.', exampleReview: 'Example changed. Status reset to Draft. Select Verified again after review.',
-      metricLimit: 'Link up to 20 metrics.', noMetricOptions: 'No metrics yet. You can add them later in Knowledge → Metrics.', addExample: 'Add analysis example',
-      memoryHelp: 'Record your analysis preferences for this library. Conversations using this library can refer to them.', docHelp: 'Keep Markdown or plain-text documents as references for analysis.',
+      exampleReference: 'The analysis example “{name}” still references this item. Edit its scope or ask the agent to remove a legacy metric link.', exampleReview: 'Example changed. Status reset to Draft. Select Verified again after review.',
+      addExample: 'Add analysis example',
+      docHelp: 'Keep Markdown or plain-text documents as references for analysis.',
       questionHelp: 'Save up to 5 questions per library. Use #{suggested text} to mark parts to replace.',
       emptyKnowledge: 'Nothing here yet', scopeAllTables: 'All tables in this library',
       scopeTable: 'Scope', updated: 'Last updated',
@@ -264,7 +267,8 @@ window.__ModuleLoader__.load({
       tableGrain: 'Time granularity', tableCoverage: 'Table coverage', notConfigured: 'Not configured',
       grain_s: 'Second', grain_mi: 'Minute', grain_h: 'Hour', grain_d: 'Day', grain_w: 'Week', grain_m: 'Month', grain_q: 'Quarter', grain_y: 'Year', grain_none: 'No time granularity',
       coverage_incremental: 'Incremental', coverage_full: 'Full', coverage_snapshot: 'Snapshot', fieldAiName: 'AI field label', fieldEnumMap: 'Enum translations',
-      sourceStep: 'Choose source', annotateStep: 'Annotate table', reviewStep: 'Review and save', previousStep: 'Back', nextStep: 'Next',
+           sourceStep: 'Choose source', annotateStep: 'Annotate table', reviewStep: 'Review and save', previousStep: 'Back', nextStep: 'Next',
+      reviewSource: 'Data source', reviewAnnotations: 'Business annotations',
       copyTableAction: 'Copy table', moveTableAction: 'Move table', moveHelp: 'Moving transfers table-scoped rules and examples. Remove cross-library references first. Copying only copies the table and field annotations.',
       syncColumns: 'Sync fields', syncingColumns: 'Syncing…', syncColumnsFailed: 'Could not sync fields: {message}',
       columnsSynced: 'Fields synced. Existing annotations kept.', syncEmptyHint: 'Select Sync fields to import columns from the database.',
@@ -278,13 +282,17 @@ window.__ModuleLoader__.load({
       metrics: '指标', relationships: '关联关系', addMetric: '添加指标', addRelationship: '添加关联关系',
       aliasLimit: '最多 20 个别名，每个不超过 80 个字符。', chooseCardinality: '选择关联基数', offlineFields: '关联数据库并填写物理表名后，即可同步字段。',
       metricHelp: '定义业务口径、来源表和计算方式。表达式仅作为分析参考，不会自动执行。',
+      metricSearch: '搜索名称、别名或业务定义', metricAll: '全部', metricSources: '全部来源表', metricName: '指标名称',
+      metricReset: '清除筛选', metricNone: '没有匹配的指标', metricCount: '显示 {shown} / {total} 个指标',
+      metricFormulaHint: '表达式仅供参考，不会自动执行。',
+      metricHidden: '「{name}」已更新，不符合当前筛选条件。',
       relationshipHelp: '按来源表到目标表的方向定义关联字段、基数及重复计算风险。',
       needMetricTable: '请先在库中添加一张数据表，再定义指标。', needRelationshipTables: '请先添加两张不同的数据表，并同步两张表的字段。',
       noMetrics: '还没有指标', noRelationships: '还没有关联关系', assetDetails: '查看详情',
       tableId: '来源表', definition: '业务定义', expression: '计算表达式', aliases: '别名（逗号分隔）', filter: '指标过滤条件', unit: '单位',
       aggregationNote: '聚合限制', status: '状态', draft: '草稿', verified: '已验证', deprecated: '已废弃',
       fromTableId: '来源表', toTableId: '目标表', fromField: '来源字段', toField: '目标字段', cardinality: '关联基数（来源 : 目标）', joinType: '关联方式', condition: '附加条件', risk: '关联风险',
-      tableConstraints: '数据粒度与使用约束', rowGrain: '一行代表什么', uniqueKey: '唯一键', partitionField: '分区字段', timeField: '业务时间字段', defaultFilter: '默认过滤条件', timezone: '时区', usageNotes: '适用场景与注意事项', semanticType: '语义类型',
+      tableDetails: '表详情', tableConstraints: '数据粒度与使用约束', rowGrain: '一行代表什么', uniqueKey: '唯一键', partitionField: '分区字段', timeField: '业务时间字段', defaultFilter: '默认过滤条件', timezone: '时区', usageNotes: '适用场景与注意事项', semanticType: '语义类型',
       rowGrainHint: '例如：每个用户每天一行', semanticTypeHint: '例如：金额、标识符、维度', unitHint: '例如：元、秒、人', aggregationHint: '例如：跨天需重新去重',
       chooseTable: '选择数据表', chooseField: '选择字段', inputRequired: '请填写「{label}」', assetInUse: '存在引用。请检查数据表约束、关联关系、指标、规则和案例后重试。',
       completeTableFields: '前往「{name}」同步字段', missingFieldOptions: '仅列出已登记字段的数据表。',
@@ -296,13 +304,17 @@ window.__ModuleLoader__.load({
       metrics: 'Metrics', relationships: 'Relationships', addMetric: 'Add metric', addRelationship: 'Add relationship',
       aliasLimit: 'Up to 20 aliases, each at most 80 characters.', chooseCardinality: 'Choose cardinality', offlineFields: 'Link a database and enter the physical table name to sync fields.',
       metricHelp: 'Define the business meaning, source table and calculation. Expressions are references, not executable queries.',
+      metricSearch: 'Search names, aliases or definitions', metricAll: 'All', metricSources: 'All source tables', metricName: 'Metric name',
+      metricReset: 'Clear filters', metricNone: 'No matching metrics', metricCount: 'Showing {shown} of {total} metrics',
+      metricFormulaHint: 'Expressions are for reference only and do not run automatically.',
+      metricHidden: '“{name}” was updated and no longer matches these filters.',
       relationshipHelp: 'Specify join keys, cardinality and risks of double counting, from source to target.',
       needMetricTable: 'Add a table to this library before defining a metric.', needRelationshipTables: 'Add two different tables and sync their fields before linking them.',
       noMetrics: 'No metrics yet', noRelationships: 'No relationships yet', assetDetails: 'View details',
       tableId: 'Source table', definition: 'Business definition', expression: 'Calculation expression', aliases: 'Aliases (comma-separated)', filter: 'Metric filter', unit: 'Unit',
       aggregationNote: 'Aggregation constraints', status: 'Status', draft: 'Draft', verified: 'Verified', deprecated: 'Deprecated',
       fromTableId: 'Source table', toTableId: 'Target table', fromField: 'Source field', toField: 'Target field', cardinality: 'Cardinality (source : target)', joinType: 'Join type', condition: 'Additional condition', risk: 'Join risks',
-      tableConstraints: 'Row grain and usage constraints', rowGrain: 'What each row represents', uniqueKey: 'Unique key', partitionField: 'Partition field', timeField: 'Business time field', defaultFilter: 'Default filter', timezone: 'Time zone', usageNotes: 'When to use this table and caveats', semanticType: 'Semantic type',
+      tableDetails: 'Table details', tableConstraints: 'Row grain and usage constraints', rowGrain: 'What each row represents', uniqueKey: 'Unique key', partitionField: 'Partition field', timeField: 'Business time field', defaultFilter: 'Default filter', timezone: 'Time zone', usageNotes: 'When to use this table and caveats', semanticType: 'Semantic type',
       rowGrainHint: 'e.g. One row per user per day', semanticTypeHint: 'e.g. Amount, identifier, dimension', unitHint: 'e.g. USD, seconds, users', aggregationHint: 'e.g. Deduplicate across days',
       chooseTable: 'Choose a table', chooseField: 'Choose a field', inputRequired: 'Enter a value for “{label}”.', assetInUse: 'This item is in use. Check table constraints, relationships, metrics, rules and examples before retrying.',
       completeTableFields: 'Go to “{name}” to sync fields', missingFieldOptions: 'Only tables with documented fields are listed.',
@@ -318,7 +330,39 @@ window.__ModuleLoader__.load({
       const date = new Date(value)
       return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString(t('languageTag'))
     }
-    const KNOWLEDGE = {
+     Object.assign(zh, {
+       metricNamePlaceholder: '例如：新增用户数', metricDefinitionPlaceholder: '例如：统计期内首次激活的去重用户数，不含测试账号。',
+       metricAliasesPlaceholder: '例如：新增、首次激活用户', metricFilterPlaceholder: '例如：is_test = 0 AND first_activated_at IS NOT NULL',
+       relationshipNamePlaceholder: '例如：订单关联客户', relationshipConditionPlaceholder: '例如：orders.order_date = customers.snapshot_date', relationshipRiskPlaceholder: '例如：确认客户 ID 与快照日期的组合唯一，避免重复计算订单金额。',
+       ruleNamePlaceholder: '例如：报表统一使用北京时间', ruleContentPlaceholder: '例如：按首次激活时间统计新增，使用北京时间，排除测试账号。',
+       documentNamePlaceholder: '例如：用户增长口径手册', documentContentPlaceholder: '写下业务背景、关键术语和注意事项，也可粘贴 Markdown。',
+       sampleNamePlaceholder: '例如：按渠道查看新增趋势', sampleContentPlaceholder: '例如：近 #{天数} 天各渠道每天新增了多少用户？',
+       exampleNamePlaceholder: '例如：按渠道统计上周新增用户', exampleSqlPlaceholder: 'SELECT acquisition_channel, COUNT(DISTINCT user_id) AS new_users\nFROM users\nWHERE is_test = 0 AND first_activated_at >= :start_at AND first_activated_at < :end_at\nGROUP BY acquisition_channel',
+       exampleQuestionPlaceholder: '例如：上周各渠道分别新增了多少用户？', exampleApproachPlaceholder: '例如：按首次激活时间筛选，排除测试账号，再按获客渠道统计去重用户数。',
+       exampleCaveatsPlaceholder: '例如：用已结束的统计周期，避免把尚未同步的数据算进去。', exampleSummaryPlaceholder: '例如：用于增长周报的渠道拆解，查询前需替换起止时间。',
+     })
+     Object.assign(en, {
+       metricNamePlaceholder: 'e.g. New users', metricDefinitionPlaceholder: 'e.g. Distinct users first activated during the reporting period, excluding test accounts.',
+       metricAliasesPlaceholder: 'e.g. New users, first-time activations', metricFilterPlaceholder: 'e.g. is_test = 0 AND first_activated_at IS NOT NULL',
+       relationshipNamePlaceholder: 'e.g. Orders to customers', relationshipConditionPlaceholder: 'e.g. orders.order_date = customers.snapshot_date', relationshipRiskPlaceholder: 'e.g. Check that customer ID and snapshot date form a unique key to avoid double-counting order totals.',
+       ruleNamePlaceholder: 'e.g. Use Beijing time for reports', ruleContentPlaceholder: 'e.g. Count new users by first activation in Beijing time. Exclude test accounts.',
+       documentNamePlaceholder: 'e.g. Growth metric glossary', documentContentPlaceholder: 'Add business context, definitions and caveats. You can also paste Markdown.',
+       sampleNamePlaceholder: 'e.g. New-user trends by channel', sampleContentPlaceholder: 'e.g. How many new users did each channel bring in per day over the last #{number of days} days?',
+       exampleNamePlaceholder: 'e.g. Last week’s new users by channel', exampleSqlPlaceholder: 'SELECT acquisition_channel, COUNT(DISTINCT user_id) AS new_users\nFROM users\nWHERE is_test = 0 AND first_activated_at >= :start_at AND first_activated_at < :end_at\nGROUP BY acquisition_channel',
+       exampleQuestionPlaceholder: 'e.g. How many new users did each channel bring in last week?', exampleApproachPlaceholder: 'e.g. Filter by first activation, exclude test accounts, then count distinct users by acquisition channel.',
+       exampleCaveatsPlaceholder: 'e.g. Use a complete reporting period to avoid counting partially synced data.', exampleSummaryPlaceholder: 'e.g. Breaks down the weekly growth report by channel. Replace the start and end times before querying.',
+     })
+     const KNOWLEDGE_PLACEHOLDERS = {
+       'analysis-rules': ['ruleNamePlaceholder', 'ruleContentPlaceholder'],
+       'sql-templates': ['exampleNamePlaceholder', 'exampleSqlPlaceholder'],
+       documents: ['documentNamePlaceholder', 'documentContentPlaceholder'],
+       'recommended-questions': ['sampleNamePlaceholder', 'sampleContentPlaceholder'],
+     }
+     const EXAMPLE_PLACEHOLDERS = {
+       exampleQuestion: 'exampleQuestionPlaceholder', exampleApproach: 'exampleApproachPlaceholder',
+       exampleCaveats: 'exampleCaveatsPlaceholder', colDescription: 'exampleSummaryPlaceholder',
+     }
+     const KNOWLEDGE = {
       'analysis-rules': ['analysisRules', 'ruleList', 'ruleHelp', 'description', 'content', 500, 8000, 'addRule'],
       'sql-templates': ['sqlTemplates', 'templateList', 'templateHelp', 'name', 'code', 120, 20000, 'addExample'],
       documents: ['documents', 'docList', 'docHelp', 'name', 'content', 200, 400000, 'addDocument'],
@@ -327,7 +371,6 @@ window.__ModuleLoader__.load({
     const KNOWLEDGE_NAV = [
       ['metrics', 'metrics', 'metrics'],
       ...Object.entries(KNOWLEDGE).map(([section, [key, label]]) => [section, label, key]),
-      ['memory', 'memoryTitle', null],
     ]
     const GRAINS = ['s', 'mi', 'h', 'd', 'w', 'm', 'q', 'y', 'none']
     const COVERAGES = ['incremental', 'full', 'snapshot']
@@ -463,7 +506,18 @@ window.__ModuleLoader__.load({
 .sl-detail-meta .sl-meta-item { background:transparent; padding:0; }
 .sl-detail-meta .sl-meta-item dt { margin:0 0 3px; }
 .sl-detail-meta .sl-meta-item dd { min-width:0; }
-.sl-meta-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1px; margin-bottom:24px; border:1px solid var(--dsw-alias-border-l2); border-radius:12px; overflow:hidden; background:var(--dsw-alias-border-l2); }
+.sl-table-overview { margin-bottom:16px; }
+.sl-table-overview-line { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 9px; margin:0; font-size:13px; color:var(--dsw-alias-label-secondary); overflow-wrap:anywhere; }
+.sl-table-overview-line code { color:var(--dsw-alias-label-primary); }
+.sl-table-details > summary { width:fit-content; padding-block:4px; color:var(--dsw-alias-label-secondary); font-size:12px; cursor:pointer; }
+.sl-table-details > summary:hover { color:var(--dsw-alias-label-primary); }
+.sl-table-details > summary:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; }
+.sl-table-details .sl-detail-meta { margin:8px 0 0; padding-bottom:12px; }
+.sl-table-review section + section { border-top:1px solid var(--dsw-alias-border-l1); margin-top:14px; padding-top:12px; }
+.sl-table-review h3 { margin:0 0 9px; font-size:13px; line-height:20px; font-weight:500; }
+.sl-review-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 220px),1fr)); gap:9px 18px; margin:0; }
+.sl-review-grid .sl-meta-item { padding:0; background:transparent; }
+.sl-review-grid .sl-meta-item dt { margin-bottom:2px; font-weight:400; }
 .sl-meta-item { min-width:0; padding:12px 15px; background:var(--dsw-alias-bg-base); }
 .sl-meta-item--wide { grid-column:1 / -1; }
 .sl-meta-item dt { margin:0 0 4px; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; font-weight:500; }
@@ -505,6 +559,7 @@ window.__ModuleLoader__.load({
 }
 .sl-knowledge-grid { --sl-cols: minmax(112px,1fr) minmax(144px,2fr) minmax(146px,.9fr) 88px; min-width:558px; }
 .sl-knowledge-grid--scoped { --sl-cols: minmax(112px,1fr) minmax(144px,2fr) minmax(104px,.85fr) minmax(146px,.9fr) 80px; min-width:680px; }
+.sl-knowledge-grid--examples { --sl-cols: minmax(112px,1fr) minmax(144px,2fr) minmax(104px,.85fr) 100px 80px; min-width:620px; }
 .sl-knowledge-grid .sl-table-row { cursor:default; }
 .sl-knowledge-grid .sl-row-actions { justify-content:center; }
 .sl-knowledge-actions-head { text-align:center; }
@@ -526,21 +581,61 @@ window.__ModuleLoader__.load({
 .sl-asset-row summary::marker { color:var(--dsw-alias-label-secondary); }
 .sl-asset-row summary span, .sl-asset-plain span { margin-inline-start:10px; color:var(--dsw-alias-label-secondary); font-size:12px; }
 .sl-asset-row .sl-detail-meta { padding:10px 0 0 14px; margin:0; border:0; }
+.sl-metrics { container:sl-metrics / inline-size; }
+.sl-metrics .sl-asset-head { margin-bottom:14px; }
+.sl-metrics .sl-asset-head h2 { display:flex; align-items:center; gap:9px; }
+.sl-metric-count { font-size:12px; font-weight:400; font-variant-numeric:tabular-nums; color:var(--dsw-alias-label-secondary); }
+.sl-metric-tools, .sl-metric-tabs { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.sl-metric-tools { margin-bottom:14px; }
+.sl-metric-tools .sl-search { flex:1 1 240px; max-width:420px; }
+.sl-metric-tools select { height:34px; padding:0 8px; font:inherit; font-size:13px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); border:1px solid var(--dsw-alias-border-l1); border-radius:8px; max-width:min(100%,220px); }
+.sl-metric-tools select:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:-2px; }
+.sl-metric-tabs { gap:4px; margin-inline-end:auto; }
+.sl-metric-tabs button { border:0; border-bottom:1px solid transparent; padding:7px 9px; background:transparent; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:18px; font-weight:400; cursor:pointer; }
+.sl-metric-tabs button:hover, .sl-metric-tabs button[aria-pressed=true] { color:var(--dsw-alias-label-primary); }
+.sl-metric-tabs button[aria-pressed=true] { border-bottom-color:currentColor; }
+.sl-metric-tabs small { margin-inline-start:6px; font-size:12px; font-variant-numeric:tabular-nums; color:var(--dsw-alias-label-secondary); }
+.sl-metric-list { --sl-cols:minmax(0,1.35fr) minmax(0,2.5fr) minmax(0,.9fr) 92px 80px; }
+.sl-metric-head > :last-child { text-align:center; }
+.sl-metric-row { position:relative; border-bottom:1px solid var(--dsw-alias-border-l1); }
+.sl-metric-row:last-child { border-bottom:0; }
+.sl-metric-row > .sl-row-actions { position:absolute; top:0; inset-inline-end:16px; width:80px; min-height:64px; justify-content:center; pointer-events:none; }
+.sl-metric-row > .sl-row-actions button { pointer-events:auto; }
+.sl-metric-summary { border-bottom:0; cursor:default; }
+.sl-metric-name { min-width:0; overflow-wrap:anywhere; }
+.sl-metric-name > button { font-family:inherit; }
+.sl-metric-match { display:block; font-size:12px; line-height:17px; color:var(--dsw-alias-label-secondary); font-weight:400; }
+.sl-metric-description,.sl-metric-source { color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sl-metric-state { display:inline-flex; align-items:center; justify-self:start; gap:5px; font-size:12px; line-height:20px; color:var(--dsw-alias-label-secondary); }
+.sl-metric-state::before { content:''; width:6px; height:6px; background:var(--dsw-alias-state-warn-primary); border-radius:50%; }
+.sl-metric-state[data-state=verified]::before { background:var(--dsw-alias-state-success-primary); }
+.sl-metric-state[data-state=deprecated]::before { background:var(--dsw-alias-label-secondary); }
+.sl-metric-feedback { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:0 0 10px; color:var(--dsw-alias-label-secondary); font-size:12px; }
+@container sl-metrics (max-width: 880px) {
+  .sl-metric-tabs { width:100%; }
+  .sl-metric-tools .sl-search { max-width:none; }
+}
+@container sl-metrics (max-width: 720px) {
+  .sl-metric-head { display:none; }
+  .sl-metric-row > .sl-row-actions { min-height:0; top:8px; inset-inline-end:12px; width:auto; }
+  .sl-metric-summary { grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; padding:12px; }
+  .sl-metric-name { grid-column:1/-1; padding-right:64px; }
+  .sl-metric-description { grid-column:1/-1; padding-left:21px; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
+  .sl-metric-source { padding-left:21px; font-size:12px; }
+}
 .sl-advanced { margin-bottom:14px; }
 .sl-advanced summary { cursor:pointer; font-size:13px; line-height:26px; color:var(--dsw-alias-label-secondary); }
 .sl-advanced[open] summary { margin-bottom:10px; }
-.sl-example-metrics { margin:0 0 14px; padding:0; border:0; min-width:0; }
-.sl-example-metrics legend { padding:0; margin-bottom:6px; font-size:13px; }
-.sl-example-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:4px 12px; max-height:128px; overflow:auto; padding:3px; }
-.sl-example-options label { overflow-wrap:anywhere; cursor:pointer; }
-.sl-example-options input { flex:none; }
-.sl-example-meta { display:block; font:inherit; font-size:12px; color:var(--dsw-alias-label-secondary); overflow-wrap:anywhere; margin-top:4px; }
 .sl-advanced summary:focus-visible, .sl-asset-row summary:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; }
 .sl-asset-form textarea { min-height:60px; }
 .sl-asset-form .sl-mono { font-family:var(--dsw-font-mono, ui-monospace, monospace); font-size:13px; }
 .sl-knowledge-preview { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; white-space:pre-wrap; }
-.sl-steps { display:flex; flex-wrap:wrap; gap:8px 16px; margin:0 0 16px; padding:0; list-style:none; color:var(--dsw-alias-label-secondary); }
-.sl-steps [aria-current="step"] { color:var(--dsw-alias-label-primary); font-weight:500; }
+.sl-steps { display:flex; flex-wrap:wrap; gap:2px 16px; margin:0 0 16px; padding:0; border-bottom:1px solid var(--dsw-alias-border-l1); list-style:none; color:var(--dsw-alias-label-secondary); font-size:12px; }
+.sl-steps li { padding:5px 0 7px; border-bottom:1px solid transparent; }
+.sl-steps [aria-current="step"] { color:var(--dsw-alias-label-primary); border-bottom-color:currentColor; }
+.sl-table-wizard-foot { border-top:1px solid var(--dsw-alias-border-l1); padding-top:12px; }
+.sl-table-wizard-foot .sl-step-back { margin-inline-end:auto; }
+.sl-table-source-label { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; }
 .sl-field-table .sl-table-row { cursor:default; min-height:42px; padding-block:6px; }
 .sl-field-table .sl-table-row:hover { background:color-mix(in srgb, var(--dsw-alias-bg-layer-2) 45%, transparent); }
 .sl-field-name { padding:0; border:0; background:transparent; color:var(--dsw-alias-label-primary); font-family:var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size:12.5px; line-height:19px; font-weight:500; text-align:left; cursor:pointer; overflow-wrap:anywhere; }
@@ -655,7 +750,6 @@ window.__ModuleLoader__.load({
 
 @media (max-width: 560px) {
   .sl-field-row { grid-template-columns:1fr; gap:0; }
-  .sl-meta-grid { grid-template-columns:1fr; }
 }
 `
 
@@ -822,7 +916,7 @@ window.__ModuleLoader__.load({
     function matchesQuery(lib, query) {
       const needle = query.trim().toLowerCase()
       if (needle === '') return true
-      const hay = [lib.name, lib.description, lib.memory?.content]
+       const hay = [lib.name, lib.description]
       for (const section of ASSET_SECTIONS) {
         for (const item of lib[section] || []) hay.push(...Object.values(item))
       }
@@ -1009,16 +1103,16 @@ window.__ModuleLoader__.load({
       const title = initial ? t('editKnowledge', { name: initial.name }) : t(metric ? 'addMetric' : 'addRelationship')
       return h(Modal, { t, title, wide: true, onClose: close },
         h('form', { className: 'sl-asset-form', onSubmit: submit },
-          row(field('name', { maxLength: 120, required: true }), metric
+           row(field('name', { maxLength: 120, required: true, placeholder: t(metric ? 'metricNamePlaceholder' : 'relationshipNamePlaceholder') }), metric
             ? field('status', { choices: ['draft', 'verified', 'deprecated'].map(value => [value, t(value)]),
               hint: needsReview ? h('span', { role: 'status' }, t('metricNeedsReview')) : null })
             : field('joinType', { choices: [['LEFT', 'LEFT JOIN'], ['INNER', 'INNER JOIN']] })),
           metric ? h(React.Fragment, null,
             row(field('tableId', { choices: options(tables), required: true, placeholder: t('chooseTable') }), field('timeField', { choices: fields(draft.tableId), placeholder: t('notConfigured') })),
-            field('definition', { rows: 2, required: true }),
+             field('definition', { rows: 2, required: true, placeholder: t('metricDefinitionPlaceholder') }),
             field('expression', { rows: 2, code: true, maxLength: 8000, placeholder: 'COUNT(DISTINCT user_id)', required: true }),
-            row(field('aliases', { hint: t('aliasLimit') }), field('unit', { maxLength: 64, placeholder: t('unitHint') })),
-            field('filter', { rows: 2, code: true }), field('aggregationNote', { rows: 2, placeholder: t('aggregationHint') }))
+             row(field('aliases', { hint: t('aliasLimit'), placeholder: t('metricAliasesPlaceholder') }), field('unit', { maxLength: 64, placeholder: t('unitHint') })),
+             field('filter', { rows: 2, code: true, placeholder: t('metricFilterPlaceholder') }), field('aggregationNote', { rows: 2, placeholder: t('aggregationHint') }))
           : h(React.Fragment, null,
             linkable.length !== tables.length ? h('p', { className: 'sl-hint' }, t('missingFieldOptions')) : null,
             row(field('fromTableId', { choices: options(linkable.filter(table => table.id !== draft.toTableId)), required: true, placeholder: t('chooseTable') }),
@@ -1026,7 +1120,7 @@ window.__ModuleLoader__.load({
             row(field('toTableId', { choices: options(linkable.filter(table => table.id !== draft.fromTableId)), required: true, placeholder: t('chooseTable') }),
               field('toField', { choices: fields(draft.toTableId), required: true, placeholder: t('chooseField') })),
             field('cardinality', { choices: ['1:1', '1:N', 'N:1', 'N:N'].map(value => [value, value]), required: true, placeholder: t('chooseCardinality') }),
-            field('condition', { rows: 2, code: true }), field('risk', { rows: 2 })),
+             field('condition', { rows: 2, code: true, placeholder: t('relationshipConditionPlaceholder') }), field('risk', { rows: 2, placeholder: t('relationshipRiskPlaceholder') })),
           error ? h('p', { className: 'sl-form-error', role: 'alert' }, error) : null,
           h('div', { className: 'sl-modal-foot' },
             h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', onClick: close, disabled: busy }, t('cancel')),
@@ -1039,21 +1133,90 @@ window.__ModuleLoader__.load({
       return items.filter(item => section === 'metrics' ? item.tableId === table.id : item.fromTableId === table.id || item.toTableId === table.id)
     }
 
-    function AssetList({ t, library, section, contextTable, onAdd, onEdit, onDelete, onNewTable, onTable, onAll }) {
-      const metric = section === 'metrics'
-      const items = tableAssets(library, section, contextTable)
-      const needsFields = !metric && contextTable && !contextTable.fields.length
-      const ready = metric ? library.tables.length > 0 : !needsFields && library.tables.filter(table => table.fields?.length).length >= 2
+    function MetricCatalog({ t, library, contextTable, onAdd, onEdit, onPreview, onDelete, onNewTable }) {
+      const [query, setQuery] = useState('')
+      const [status, setStatus] = useState('')
+      const [source, setSource] = useState('')
+      const items = tableAssets(library, 'metrics', contextTable)
+      const tables = new Map(library.tables.map(table => [table.id, table]))
+      const needle = query.trim().toLowerCase()
+      const candidates = items.filter(item => {
+        if (source && item.tableId !== source) return false
+        const table = tables.get(item.tableId)
+        return !needle || [item.name, ...(item.aliases || []), item.definition, table?.name, table?.tableName]
+          .some(value => value?.toLowerCase().includes(needle))
+      })
+      const visible = status ? candidates.filter(item => (item.status || 'draft') === status) : candidates
+      const filtered = Boolean(needle || status || source)
+      const [hidden, setHidden] = useState('')
+      const previous = useRef(null)
+      useEffect(() => {
+        const last = previous.current
+        const ids = new Set(visible.map(item => item.id))
+        if (filtered && last && last.needle === needle && last.source === source && last.status === status) {
+          const moved = items.find(item => last.ids.has(item.id) && !ids.has(item.id))
+          if (moved) setHidden(moved.name)
+        } else setHidden('')
+        previous.current = { ids, needle, source, status }
+      }, [library.metrics, needle, status, source])
+      const reset = () => { setQuery(''); setStatus(''); setSource('') }
+      function renderMetric(item) {
+        const table = tables.get(item.tableId)
+        const state = item.status || 'draft'
+        const match = value => value?.toLowerCase().includes(needle)
+        const alias = needle && !match(item.name) && item.aliases?.find(match)
+        const hint = alias ? t('colFieldAlias') + t('separator') + alias
+          : needle && !match(table?.name) && match(table?.tableName) ? table.tableName : ''
+        return h('article', { className: 'sl-metric-row', key: item.id },
+          h('div', { className: 'sl-table-row sl-metric-summary' },
+            h('span', { className: 'sl-metric-name' },
+              h('button', { type: 'button', className: 'sl-field-name', onClick: () => onPreview(item) }, item.name),
+              hint && h('small', { className: 'sl-metric-match' }, hint)),
+            h('span', { className: 'sl-metric-description' }, item.definition),
+            h('span', { className: 'sl-metric-source', title: table?.tableName }, table?.name || '—'),
+            h('span', { className: 'sl-metric-state', 'data-state': state }, t(state))),
+          h('div', { className: 'sl-row-actions' },
+            h('button', { type: 'button', className: 'sl-icon-btn', title: t('edit'), 'aria-label': t('editKnowledge', { name: item.name }), onClick: () => onEdit(item) }, h(Icon, { name: 'pencil', size: 15 })),
+            h('button', { type: 'button', className: 'sl-icon-btn sl-icon-btn--danger', title: t('delete'), 'aria-label': t('deleteKnowledge', { name: item.name }), onClick: () => onDelete(item) }, h(Icon, { name: 'trash', size: 15 }))))
+      }
+      return h('section', { className: 'sl-metrics', 'aria-label': t('metrics') },
+        h('div', { className: 'sl-asset-head' },
+          h('h2', null, t(contextTable ? 'relatedMetrics' : 'metrics'), h('span', { className: 'sl-metric-count' }, items.length)),
+           h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: tables.size ? onAdd : onNewTable }, h(Icon, { name: 'plus', size: 14 }), t(tables.size ? 'addMetric' : 'addTable'))),
+        !items.length ? h('div', { className: 'sl-empty-inline' },
+          h('span', { className: 'sl-empty-inline-icon' }, h(Icon, { name: 'metrics', size: 20 })),
+          h('h3', null, t('noMetrics')), h('p', null, t(tables.size ? 'metricHelp' : 'needMetricTable'))) : h(React.Fragment, null,
+          h('div', { className: 'sl-metric-tools' },
+            h('div', { className: 'sl-metric-tabs', role: 'group', 'aria-label': t('status') },
+              ['', 'verified', 'draft', 'deprecated'].map(key => h('button', { key, type: 'button', 'aria-pressed': key === status, onClick: () => setStatus(key) },
+                t(key || 'metricAll'), h('small', null, key ? candidates.filter(item => (item.status || 'draft') === key).length : candidates.length)))),
+            h('div', { className: 'sl-search' },
+              h('span', { className: 'sl-search-icon' }, h(Icon, { name: 'search', size: 15 })),
+              h('input', { type: 'search', 'aria-label': t('metricSearch'), placeholder: t('metricSearch'), value: query, onChange: e => setQuery(e.target.value) }),
+              query && h('button', { type: 'button', className: 'sl-search-clear', 'aria-label': t('clearSearch'), onClick: () => setQuery('') }, h(Icon, { name: 'x', size: 13 }))),
+            !contextTable && h('select', { value: source, 'aria-label': t('tableId'), onChange: e => setSource(e.target.value) },
+              h('option', { value: '' }, t('metricSources')), library.tables.map(table => h('option', { key: table.id, value: table.id }, table.name)))),
+          filtered && h('div', { className: 'sl-metric-feedback' }, h('span', { role: 'status' }, visible.length ? t('metricCount', { shown: visible.length, total: items.length }) : t('metricNone')),
+            hidden && h('span', { role: 'status' }, t('metricHidden', { name: hidden })),
+            h('button', { type: 'button', className: 'sl-link-btn', onClick: reset }, t('metricReset'))),
+           visible.length > 0 && h('div', { className: 'sl-table-scroll sl-metric-list' },
+             h('div', { className: 'sl-table-head sl-metric-head', 'aria-hidden': true }, ['metricName', 'definition', 'tableId', 'status', 'colActions'].map(label => h('span', { key: label }, t(label)))),
+            visible.map(renderMetric)),
+          h('p', { className: 'sl-hint' }, t('metricFormulaHint'))))
+    }
+
+    function RelationshipList({ t, library, contextTable, onAdd, onEdit, onDelete, onNewTable, onTable, onAll }) {
+      const items = tableAssets(library, 'relationships', contextTable)
+      const needsFields = contextTable && !contextTable.fields.length
+      const ready = !needsFields && library.tables.filter(table => table.fields?.length).length >= 2
       const tableNames = new Map(library.tables.map(table => [table.id, table.name]))
-      const title = metric ? 'metrics' : 'allRelationships'
       const showAdd = ready || (!needsFields && library.tables.length < 2)
       function renderItem(item) {
-        const source = metric ? tableNames.get(item.tableId) : [tableNames.get(item.fromTableId), item.fromField].join('.')
-        const target = metric ? t(item.status || 'draft') : [tableNames.get(item.toTableId), item.toField].join('.')
-        const summary = metric ? `${source} · ${target}` : `${source} → ${target} · ${item.cardinality} · ${item.joinType} JOIN`
-        const labels = metric ? ['definition', 'expression', 'aliases', 'unit', 'timeField', 'filter', 'aggregationNote'] : ['condition', 'risk']
-        const details = labels.filter(key => item[key]?.length).map(key => h('div', { key, className: 'sl-meta-item sl-meta-item--wide' },
-          h('dt', null, t(key === 'aliases' ? 'colFieldAlias' : key)), h('dd', { className: ['expression', 'filter', 'condition'].includes(key) ? 'sl-meta-code' : undefined }, key === 'aliases' ? item.aliases.join(', ') : item[key])))
+        const source = [tableNames.get(item.fromTableId), item.fromField].join('.')
+        const target = [tableNames.get(item.toTableId), item.toField].join('.')
+        const summary = `${source} → ${target} · ${item.cardinality} · ${item.joinType} JOIN`
+        const details = ['condition', 'risk'].filter(key => item[key]?.length).map(key => h('div', { key, className: 'sl-meta-item sl-meta-item--wide' },
+          h('dt', null, t(key)), h('dd', { className: key === 'condition' ? 'sl-meta-code' : undefined }, item[key])))
         const caption = h(React.Fragment, null, item.name, h('span', null, summary))
         return h('div', { className: 'sl-asset-row', key: item.id },
           details.length ? h('details', null, h('summary', { title: t('assetDetails') }, caption), h('dl', { className: 'sl-detail-meta' }, details))
@@ -1062,22 +1225,22 @@ window.__ModuleLoader__.load({
             h('button', { type: 'button', className: 'sl-icon-btn', title: t('editKnowledge', { name: item.name }), onClick: () => onEdit(item) }, h(Icon, { name: 'pencil', size: 15 })),
             h('button', { type: 'button', className: 'sl-icon-btn sl-icon-btn--danger', title: t('deleteKnowledge', { name: item.name }), onClick: () => onDelete(item) }, h(Icon, { name: 'trash', size: 15 }))))
       }
-      return h('section', { 'aria-label': t(contextTable ? section : title) },
-        !contextTable || !metric || showAdd ? h('div', { className: 'sl-asset-head' },
-          contextTable ? null : h('h2', null, t(title)),
-          contextTable && !metric ? h('button', { type: 'button', className: 'sl-link-btn', onClick: onAll }, t('allRelationships'), h(Icon, { name: 'chevronRight', size: 12 })) : null,
-          showAdd ? h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: ready ? onAdd : onNewTable }, h(Icon, { name: 'plus', size: 14 }), t(!ready ? 'addTable' : metric ? 'addMetric' : 'addRelationship')) : null) : null,
-        h('p', { className: 'sl-hint sl-knowledge-help' }, t(metric ? 'metricHelp' : 'relationshipHelp')),
+      return h('section', { 'aria-label': t(contextTable ? 'relationships' : 'allRelationships') },
+        h('div', { className: 'sl-asset-head' },
+          contextTable ? h('button', { type: 'button', className: 'sl-link-btn', onClick: onAll }, t('allRelationships'), h(Icon, { name: 'chevronRight', size: 12 })) : h('h2', null, t('allRelationships')),
+          showAdd ? h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: ready ? onAdd : onNewTable }, h(Icon, { name: 'plus', size: 14 }), t(ready ? 'addRelationship' : 'addTable')) : null),
+        h('p', { className: 'sl-hint sl-knowledge-help' }, t('relationshipHelp')),
         items.length ? items.map(renderItem) : h('div', { className: 'sl-empty-inline' },
-          h('span', { className: 'sl-empty-inline-icon' }, h(Icon, { name: section, size: 20 })),
-          h('h3', null, t(metric ? 'noMetrics' : 'noRelationships')),
-          !ready ? h('p', null, t(metric ? 'needMetricTable' : 'needRelationshipTables')) : null,
-          !ready && !metric ? (needsFields ? [contextTable] : library.tables.filter(table => !table.fields?.length)).map(table =>
+          h('span', { className: 'sl-empty-inline-icon' }, h(Icon, { name: 'relationships', size: 20 })),
+          h('h3', null, t('noRelationships')),
+          !ready ? h('p', null, t('needRelationshipTables')) : null,
+          !ready ? (needsFields ? [contextTable] : library.tables.filter(table => !table.fields?.length)).map(table =>
             h('button', { type: 'button', className: 'sl-link-btn sl-complete-fields', key: table.id, onClick: () => onTable(table) }, t('completeTableFields', { name: table.name }))) : null))
     }
 
-    function KnowledgeDialog({ t, section, initial, tables, metrics = [], onSubmit, onClose }) {
-      const [, , , nameKey, contentKey, nameLimit, contentLimit, addLabel] = KNOWLEDGE[section]
+     function KnowledgeDialog({ t, section, initial, tables, onSubmit, onClose }) {
+       const [, , , nameKey, contentKey, nameLimit, contentLimit, addLabel] = KNOWLEDGE[section]
+       const [namePlaceholder, contentPlaceholder] = KNOWLEDGE_PLACEHOLDERS[section]
       const formId = useId()
       const [name, setName] = useState(initial?.[nameKey] ?? '')
       const [content, setContent] = useState(initial?.[contentKey] ?? '')
@@ -1087,7 +1250,6 @@ window.__ModuleLoader__.load({
       const [question, setQuestion] = useState(initial?.question || '')
       const [approach, setApproach] = useState(initial?.approach || '')
       const [caveats, setCaveats] = useState(initial?.caveats || '')
-      const [metricIds, setMetricIds] = useState(initial?.metricIds || [])
       const [review, setReview] = useState(initial?.status || 'draft')
       const [statusChanged, setStatusChanged] = useState(false)
       const [needsReview, setNeedsReview] = useState(false)
@@ -1122,39 +1284,29 @@ window.__ModuleLoader__.load({
           const values = { [nameKey]: name, [contentKey]: content }
           if (scoped) values.scope = scope
           if (example) {
-            Object.assign(values, { description, question, approach, caveats, metricIds })
+             Object.assign(values, { description, question, approach, caveats })
             if (!initial || statusChanged) values.status = review
           }
           await onSubmit(values)
         } catch (error) { setError(messageFor(error, t)); setBusy(false) }
       }
       const exampleText = (key, value, setter, maxLength) => h(FormField, { id: formId + key, label: t(key) },
-        h('textarea', { id: formId + key, rows: 2, value, maxLength, disabled: busy, onChange: e => revise(setter, e.target.value) }))
+         h('textarea', { id: formId + key, rows: 2, value, maxLength, placeholder: t(EXAMPLE_PLACEHOLDERS[key]), disabled: busy, onChange: e => revise(setter, e.target.value) }))
       return h(Modal, { title: initial ? t('editKnowledge', { name: initial[nameKey] }) : t(addLabel), t, onClose: close, wide: true },
         h('form', { onSubmit: submit, className: example ? 'sl-asset-form' : undefined },
           error ? h('p', { className: 'sl-form-error', role: 'alert' }, error) : null,
           section === 'documents' ? h(FormField, { id: formId + '-file', label: t('documentFile') },
             h('input', { id: formId + '-file', type: 'file', accept: '.md,.txt,.csv,.tsv,.json,.sql,text/*', disabled: busy || reading, onChange: importFile })) : null,
           h(FormField, { id: formId + '-name', label: t(nameKey === 'name' ? 'colName' : 'colDescription'), required: true },
-            h('input', { id: formId + '-name', value: name, maxLength: nameLimit, required: true, disabled: busy || reading, onChange: e => setName(e.target.value) })),
+             h('input', { id: formId + '-name', value: name, maxLength: nameLimit, required: true, placeholder: t(namePlaceholder), disabled: busy || reading, onChange: e => setName(e.target.value) })),
           scoped ? h(FormField, { id: formId + '-scope', label: t('scopeTable') },
             h('select', { id: formId + '-scope', className: 'sl-select', value: scope, disabled: busy, onChange: e => revise(setScope, e.target.value) },
               h('option', { value: 'all' }, t('scopeAllTables')), tables.map(table => h('option', { key: table.id, value: table.id }, table.name)))) : null,
           example ? h(React.Fragment, null,
             exampleText('exampleQuestion', question, setQuestion, 2000),
-            h('fieldset', { className: 'sl-example-metrics', disabled: busy },
-              h('legend', null, t('relatedMetrics'), ' · ', metricIds.length, ' / 20'),
-              metrics.length ? h('div', { className: 'sl-example-options' }, metrics.map(metric => {
-                const checked = metricIds.includes(metric.id)
-                return h('label', { key: metric.id, className: 'sl-check' },
-                  h('input', { type: 'checkbox', checked, disabled: !checked && metricIds.length >= 20,
-                    onChange: () => revise(setMetricIds, checked ? metricIds.filter(id => id !== metric.id) : [...metricIds, metric.id]) }),
-                  metric.name, h('span', { className: 'sl-hint' }, t(metric.status || 'draft')))
-              })) : h('span', { className: 'sl-hint' }, t('noMetricOptions')),
-              metricIds.length >= 20 ? h('span', { className: 'sl-hint', role: 'status' }, t('metricLimit')) : null),
             exampleText('exampleApproach', approach, setApproach, 4000)) : null,
           h(FormField, { id: formId + '-content', label: t(contentKey === 'code' ? 'sqlCode' : contentKey === 'prompt' ? 'questionPrompt' : 'knowledgeContent'), required: section !== 'documents' },
-            h('textarea', { id: formId + '-content', className: contentKey === 'code' ? 'sl-mono' : undefined, rows: example ? 5 : 9, value: content, maxLength: contentLimit, required: section !== 'documents', disabled: busy || reading, onChange: e => revise(setContent, e.target.value) })),
+             h('textarea', { id: formId + '-content', className: contentKey === 'code' ? 'sl-mono' : undefined, rows: example ? 5 : 9, value: content, maxLength: contentLimit, required: section !== 'documents', placeholder: t(contentPlaceholder), disabled: busy || reading, onChange: e => revise(setContent, e.target.value) })),
           example ? h(React.Fragment, null,
             exampleText('exampleCaveats', caveats, setCaveats, 2000),
             initial?.description ? exampleText('colDescription', description, setDescription, 2000)
@@ -1168,65 +1320,49 @@ window.__ModuleLoader__.load({
             h('button', { type: 'submit', className: 'sl-btn sl-btn--primary', disabled: busy || reading }, t(busy ? 'saving' : 'save')))))
     }
 
-    function ExamplePreview({ t, item, library, onClose }) {
-      const names = new Map((library.metrics || []).map(metric => [metric.id, metric.name]))
-      const rows = [
-        ['status', t(item.status || 'draft')],
-        ['scopeTable', !item.scope || item.scope === 'all' ? t('scopeAllTables') : library.tables.find(table => table.id === item.scope)?.name || item.scope],
-        ['exampleQuestion', item.question],
-        ['relatedMetrics', (item.metricIds || []).map(id => names.get(id) || id).join(', ')],
-        ['exampleApproach', item.approach], ['sqlCode', item.code], ['exampleCaveats', item.caveats], ['colDescription', item.description],
-      ]
-      return h(Modal, { t, title: item.name, wide: true, onClose },
+     function KnowledgePreview({ t, section, item, library, onClose }) {
+       const [, , , nameKey, contentKey] = KNOWLEDGE[section] || ['', '', '', 'name']
+       const scopeRow = () => ['scopeTable', !item.scope || item.scope === 'all' ? t('scopeAllTables') : library.tables.find(table => table.id === item.scope)?.name || item.scope]
+       const sourceTable = section === 'metrics' ? library.tables.find(table => table.id === item.tableId) : null
+       const rows = section === 'metrics' ? [
+         ['status', t(item.status || 'draft')], ['tableId', [sourceTable?.name, sourceTable?.tableName !== sourceTable?.name ? sourceTable?.tableName : null].filter(Boolean).join(' · ') || '—'],
+         ['definition', item.definition], ['expression', item.expression], ['unit', item.unit], ['timeField', item.timeField],
+         ['colFieldAlias', item.aliases?.join(', ')], ['filter', item.filter], ['aggregationNote', item.aggregationNote],
+       ] : section === 'sql-templates' ? [
+         ['status', t(item.status || 'draft')], scopeRow(), ['exampleQuestion', item.question],
+         ['exampleApproach', item.approach], ['sqlCode', item.code], ['exampleCaveats', item.caveats], ['colDescription', item.description],
+       ] : [
+         ...(section === 'analysis-rules' ? [scopeRow()] : []),
+         [section === 'recommended-questions' ? 'questionPrompt' : 'knowledgeContent', item[contentKey] || t('emptyKnowledge')],
+       ]
+       return h(Modal, { t, title: item[nameKey], wide: true, onClose },
         h('dl', { className: 'sl-detail-meta' }, rows.filter(([, value]) => value).map(([key, value]) =>
           h('div', { key, className: 'sl-meta-item sl-meta-item--wide' },
-            h('dt', null, t(key)), h('dd', { className: key === 'sqlCode' ? 'sl-meta-code' : undefined }, value)))),
+             h('dt', null, t(key)), h('dd', { className: ['sqlCode', 'expression', 'filter'].includes(key) ? 'sl-meta-code' : undefined }, value)))),
         h('div', { className: 'sl-modal-foot' },
           h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', onClick: onClose }, t('close'))))
     }
 
-    function KnowledgePage({ t, library, section, onAdd, onEdit, onPreview, onDelete, onUse, onBack }) {
-      const [memory, setMemory] = useState(null)
-      const [busy, setBusy] = useState(false)
-      const [error, setError] = useState('')
-      const isMemory = section === 'memory'
-      const example = section === 'sql-templates'
-      const metricNames = new Map((library.metrics || []).map(metric => [metric.id, metric.name]))
-      const linkedNames = item => (item.metricIds || []).map(id => metricNames.get(id) || id).join(', ')
-      const [key, title, help, nameKey, contentKey, , , addLabel] = KNOWLEDGE[section] || ['', 'memoryTitle', 'memoryHelp']
-      const items = library[key] || []
-      const scoped = section === 'analysis-rules' || section === 'sql-templates'
-      const currentMemory = library.memory?.content ?? ''
-      async function saveMemory() {
-        setBusy(true); setError('')
-        try { await onUse({ content: memory }); setMemory(null) }
-        catch (error) { setError(messageFor(error, t)) }
-        finally { setBusy(false) }
-      }
+     function KnowledgePage({ t, library, section, onAdd, onEdit, onPreview, onDelete, onUse, onBack }) {
+       const example = section === 'sql-templates'
+       const [key, title, help, nameKey, contentKey, , , addLabel] = KNOWLEDGE[section]
+       const items = library[key] || []
+       const scoped = section === 'analysis-rules' || section === 'sql-templates'
       return h('section', { className: 'sl-content' },
         h('button', { type: 'button', className: 'sl-back', onClick: onBack }, h(Icon, { name: 'arrowLeft', size: 14 }), library.name),
         h('div', { className: 'sl-section-head' }, h('h2', null, t(title)),
-          isMemory
-            ? memory === null ? h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: () => setMemory(currentMemory) }, t('edit')) : null
-            : h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', disabled: section === 'recommended-questions' && items.length >= 5, onClick: onAdd }, h(Icon, { name: 'plus', size: 14 }), t(addLabel))),
+           h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', disabled: section === 'recommended-questions' && items.length >= 5, onClick: onAdd }, h(Icon, { name: 'plus', size: 14 }), t(addLabel))),
         h('p', { className: 'sl-hint sl-knowledge-help' }, t(help)),
-        error ? h('p', { role: 'alert', className: 'sl-form-error' }, error) : null,
-        isMemory ? memory === null ? h('div', { className: 'sl-overview sl-knowledge-text' }, currentMemory || t('emptyKnowledge'))
-          : h('div', { className: 'sl-overview sl-desc-edit' },
-            h('textarea', { value: memory, rows: 12, maxLength: 50000, disabled: busy, 'aria-label': t('memoryTitle'), onChange: e => setMemory(e.target.value) }),
-            h('div', { className: 'sl-modal-foot' },
-              h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', disabled: busy, onClick: () => { setMemory(null); setError('') } }, t('cancel')),
-              h('button', { type: 'button', className: 'sl-btn sl-btn--primary', disabled: busy, onClick: saveMemory }, t(busy ? 'saving' : 'save'))))
-           : items.length === 0 ? h('div', { className: 'sl-empty-inline' }, h('p', null, t('emptyKnowledge')))
-               : h('div', { className: 'sl-table-scroll' }, h('div', { className: 'sl-table sl-knowledge-grid' + (scoped ? ' sl-knowledge-grid--scoped' : ''), role: 'table', 'aria-label': t(title) },
-                 h('div', { className: 'sl-table-head', role: 'row' }, ['colName', 'knowledgeContent', ...(scoped ? ['scopeTable'] : []), 'updated', 'colActions'].map(label => h('span', { key: label, role: 'columnheader', className: label === 'colActions' ? 'sl-knowledge-actions-head' : undefined }, t(label)))),
+         items.length === 0 ? h('div', { className: 'sl-empty-inline' }, h('p', null, t('emptyKnowledge')))
+               : h('div', { className: 'sl-table-scroll' }, h('div', { className: 'sl-table sl-knowledge-grid' + (example ? ' sl-knowledge-grid--examples' : scoped ? ' sl-knowledge-grid--scoped' : ''), role: 'table', 'aria-label': t(title) },
+                 h('div', { className: 'sl-table-head', role: 'row' }, ['colName', 'knowledgeContent', ...(scoped ? ['scopeTable'] : []), example ? 'status' : 'updated', 'colActions'].map(label => h('span', { key: label, role: 'columnheader', className: label === 'colActions' ? 'sl-knowledge-actions-head' : undefined }, t(label)))),
                  items.map(item => h('div', { key: item.id, className: 'sl-table-row', role: 'row' },
-                  h('span', { role: 'cell' }, h('button', { type: 'button', className: 'sl-field-name', onClick: () => example ? onPreview(item) : onEdit(item) }, item[nameKey]),
-                    example ? h('small', { className: 'sl-example-meta' }, t(item.status || 'draft')) : null),
-                  h('span', { role: 'cell' }, h('span', { className: 'sl-knowledge-preview' }, example ? item.question || item.description || item.approach || item.code : item[contentKey]),
-                    example && item.metricIds?.length ? h('small', { className: 'sl-example-meta' }, t('relatedMetrics'), t('separator'), linkedNames(item)) : null),
+                   h('span', { role: 'cell' }, h('button', { type: 'button', className: 'sl-field-name', onClick: () => onPreview(item) }, item[nameKey])),
+                   h('span', { role: 'cell' }, h('span', { className: 'sl-knowledge-preview' }, example ? item.question || item.description || item.approach || item.code : item[contentKey])),
                    scoped ? h('span', { role: 'cell' }, !item.scope || item.scope === 'all' ? t('scopeAllTables') : library.tables.find(table => table.id === item.scope)?.name || item.scope) : null,
-                   h('span', { role: 'cell', className: 'sl-knowledge-updated' }, formatTime(item.updatedAt, t) || '—'),
+                   example
+                     ? h('span', { role: 'cell', className: 'sl-metric-state', 'data-state': item.status || 'draft' }, t(item.status || 'draft'))
+                     : h('span', { role: 'cell', className: 'sl-knowledge-updated' }, formatTime(item.updatedAt, t) || '—'),
                   h('span', { role: 'cell', className: 'sl-row-actions' },
                     section === 'recommended-questions' ? h('button', { type: 'button', className: 'sl-icon-btn', title: t('copyQuestion'), 'aria-label': t('copyQuestion'), onClick: () => onUse(item) }, h(Icon, { name: 'copy', size: 14 })) : null,
                      h('button', { type: 'button', className: 'sl-icon-btn', 'aria-label': t('editKnowledge', { name: item[nameKey] }), title: t('edit'), onClick: () => onEdit(item) }, h(Icon, { name: 'pencil', size: 14 })),
@@ -1265,7 +1401,7 @@ window.__ModuleLoader__.load({
             h('button', { type: 'submit', className: 'sl-btn sl-btn--primary', disabled: busy }, busy ? (mode === 'create' ? t('creating') : t('saving')) : (mode === 'create' ? t('create') : t('save'))))))
     }
 
-    function TableDialog({ t, mode, initial, connections, onSubmit, onClose }) {
+    function TableDialog({ t, mode, initial, connections, onCreateConnection, onSubmit, onClose }) {
       const notesId = useId()
       const [notes, setNotes] = useState(() => Object.fromEntries(TABLE_NOTES.map(key => [key, initial?.[key] || ''])))
       const noteLimits = { rowGrain: 500, uniqueKey: 500, partitionField: 128, timeField: 128, timezone: 64, defaultFilter: 2000, usageNotes: 2000 }
@@ -1293,6 +1429,8 @@ window.__ModuleLoader__.load({
         initialStep.current = step
       }, [step])
       const [connectionId, setConnectionId] = useState(initial && initial.connectionId ? initial.connectionId : '')
+      const [addingConnection, setAddingConnection] = useState(false)
+      const [recheckSource, setRecheckSource] = useState(false)
       const [remoteTables, setRemoteTables] = useState([])
       const [tablesStatus, setTablesStatus] = useState('idle')
       const [tablesError, setTablesError] = useState('')
@@ -1386,8 +1524,9 @@ window.__ModuleLoader__.load({
       }
       const pickRemoteTable = (key) => {
         setRemotePick(key)
-        const item = remoteTables.find(candidate => remoteKey(candidate) === key)
-        if (!item) return
+         const item = remoteTables.find(candidate => remoteKey(candidate) === key)
+         if (!item) return
+         setRecheckSource(false)
         const defaultSchema = selectedConnection?.kind === 'motherduck' ? 'main' : 'public'
          const qualified = ['postgres', 'motherduck'].includes(selectedConnection?.kind) && item.schema && item.schema !== defaultSchema
           ? item.schema + '.' + item.name
@@ -1415,7 +1554,23 @@ window.__ModuleLoader__.load({
                   h('option', { value: '' }, t('pickTablePlaceholder')),
                   remoteTables.map(item => h('option', { key: remoteKey(item), value: remoteKey(item) }, remoteDisplay(item)))),
                 h('span', { className: 'sl-hint' }, t('pickTableHint', { count: remoteTables.length }))))
-      return h(Modal, { title: mode === 'create' ? t('createTableTitle') : t('editTableTitle'), onClose: close, t, wide: true },
+       const reviewSection = (heading, rows) => {
+         const filled = rows.filter(([, value]) => typeof value === 'string' && value.trim())
+         return filled.length ? h('section', null, h('h3', null, t(heading)),
+           h('dl', { className: 'sl-review-grid' }, filled.map(([key, value, wide = false, code = false]) =>
+             h('div', { key, className: 'sl-meta-item' + (wide ? ' sl-meta-item--wide' : '') },
+               h('dt', null, t(key)), h('dd', { className: code ? 'sl-meta-code' : undefined }, value))))) : null
+       }
+       if (addingConnection) return h(ConnectionDialog, {
+         t, mode: 'create', initial: null, onClose: () => setAddingConnection(false),
+         onSubmit: async values => {
+           const created = await onCreateConnection(values)
+           setConnectionId(created.id)
+           setRecheckSource(Boolean(tableName.trim() || database.trim()))
+           setAddingConnection(false)
+         },
+       })
+       return h(Modal, { title: mode === 'create' ? t('createTableTitle') : t('editTableTitle'), onClose: close, t, wide: true },
         h('form', { onSubmit: submit, noValidate: true },
           h('ol', { className: 'sl-steps' }, ['sourceStep', 'annotateStep', 'reviewStep'].map((key, index) =>
             h('li', { key, ref: index === step ? stepRef : undefined, tabIndex: index === step ? -1 : undefined, 'aria-current': index === step ? 'step' : undefined }, `${index + 1}. ${t(key)}`))),
@@ -1444,20 +1599,29 @@ window.__ModuleLoader__.load({
             h('div', { className: 'sl-field-row' }, note('timeField', 'event_time'), note('timezone', 'Asia/Shanghai')),
             note('defaultFilter', 'is_test = 0'), note('usageNotes'))),
           h('div', { hidden: step !== 0 },
-          h(FormField, { id: ids.connection, label: t('tableConnection'), hint: t('tableConnectionHint') },
-            h('select', { id: ids.connection, className: 'sl-select', value: connectionId, onChange: e => setConnectionId(e.target.value), disabled: busy },
+           h('div', { className: 'sl-field' },
+             h('div', { className: 'sl-table-source-label' },
+               h('label', { htmlFor: ids.connection }, t('tableConnection')),
+               h('button', { type: 'button', className: 'sl-link-btn', disabled: busy, onClick: () => setAddingConnection(true) }, h(Icon, { name: 'plus', size: 14 }), t('connAdd'))),
+             h('select', { id: ids.connection, className: 'sl-select', value: connectionId, onChange: e => setConnectionId(e.target.value), disabled: busy, 'data-autofocus': step === 0 ? 'true' : undefined, 'aria-describedby': ids.connection + '-hint' },
               h('option', { value: '' }, t('tableNoConnection')),
               currentMissing ? h('option', { value: connectionId }, connectionId) : null,
-               connectionOptions.map(item => h('option', { key: item.id, value: item.id }, `${item.name} · ${connectionTypeName(item, t)}`)))),
-          remotePicker),
-          step === 2 ? h('dl', { className: 'sl-meta-grid' }, [
-            ['colName', name], ['colTableName', tableName], ['colDbName', database], ['tableConnection', selectedConnection?.name],
-            ['tableGrain', timeGranularity && t(`grain_${timeGranularity}`)], ['tableCoverage', tableScope && t(`coverage_${tableScope}`)],
-            ['colDescription', description], ['colTags', tags],
-            ...TABLE_NOTES.filter(key => notes[key]).map(key => [key, notes[key]]),
-          ].map(([label, value]) => h('div', { key: label, className: 'sl-meta-item' }, h('dt', null, t(label)), h('dd', null, value || '—')))) : null,
-          h('div', { className: 'sl-modal-foot' },
-            step > 0 ? h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', disabled: busy, onClick: () => { setError(''); setStep(step - 1) } }, t('previousStep')) : null,
+                connectionOptions.map(item => h('option', { key: item.id, value: item.id }, `${item.name} · ${connectionTypeName(item, t)}`))),
+             h('span', { className: 'sl-hint', id: ids.connection + '-hint' }, t('tableConnectionHint'))),
+           remotePicker,
+           recheckSource ? h('p', { className: 'sl-hint', role: 'status' }, t('recheckTableSource')) : null),
+           step === 2 ? h('div', { className: 'sl-table-review' },
+             reviewSection('reviewSource', [
+               ['colName', name], ['colTableName', tableName, false, true], ['colDbName', database, false, true],
+               ['tableConnection', selectedConnection?.name || connectionId || t('tableConnectionNone')],
+             ]),
+             reviewSection('reviewAnnotations', [
+               ['tableGrain', timeGranularity && t(`grain_${timeGranularity}`)], ['tableCoverage', tableScope && t(`coverage_${tableScope}`)],
+               ['colTags', tags, true], ['colDescription', description, true],
+               ...TABLE_NOTES.map(key => [key, notes[key], ['rowGrain', 'usageNotes', 'defaultFilter'].includes(key), ['uniqueKey', 'partitionField', 'timeField', 'defaultFilter'].includes(key)]),
+             ])) : null,
+           h('div', { className: 'sl-modal-foot sl-table-wizard-foot' },
+             step > 0 ? h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-step-back', disabled: busy, onClick: () => { setError(''); setStep(step - 1) } }, t('previousStep')) : null,
             h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', onClick: close, disabled: busy }, t('cancel')),
             h('button', { type: 'submit', className: 'sl-btn sl-btn--primary', disabled: busy }, busy ? t('saving') : t(step === 2 ? 'save' : 'nextStep')))))
     }
@@ -1470,9 +1634,7 @@ window.__ModuleLoader__.load({
       const labelOnly = mode === 'label'
       const enumOnly = mode === 'enum'
       const ids = { name: useId(), type: useId(), description: useId(), alias: useId(), example: useId(), aiName: useId(), enumMap: useId() }
-      const [name, setName] = useState(initial ? initial.name : '')
-      const [type, setType] = useState(initial ? initial.type : '')
-      const [description, setDescription] = useState(initial ? initial.description : '')
+       const [description, setDescription] = useState(initial ? initial.description : '')
       const [alias, setAlias] = useState(initial ? initial.alias : '')
       const [example, setExample] = useState(initial ? initial.example : '')
       const [aiName, setAiName] = useState(initial?.aiName ?? '')
@@ -1483,11 +1645,9 @@ window.__ModuleLoader__.load({
       const submit = async (event) => {
         event.preventDefault()
         if (busy) return
-        const trimmed = name.trim()
-        if (!labelOnly && !enumOnly && trimmed === '') { setError(t('fieldNameRequired')); return }
-        setBusy(true); setError('')
+         setBusy(true); setError('')
         try {
-          await onSubmit(labelOnly ? { aiName } : enumOnly ? { enumMap } : { name: trimmed, type: type.trim(), description, alias, example, aiName, enumMap, semanticType, unit })
+           await onSubmit(labelOnly ? { aiName } : enumOnly ? { enumMap } : { description, alias, example, aiName, enumMap, semanticType, unit })
         } catch (err) {
           setError(messageFor(err, t)); setBusy(false)
         }
@@ -1500,17 +1660,18 @@ window.__ModuleLoader__.load({
         h('form', { onSubmit: submit, noValidate: true },
           error ? h('p', { className: 'sl-form-error', role: 'alert' }, error) : null,
           labelOnly ? labelInput : enumOnly ? enumInput : h(React.Fragment, null, h('div', { className: 'sl-field-row' },
-            h(FormField, { id: ids.name, label: t('fieldName'), required: true },
-              h('input', { id: ids.name, className: 'sl-mono', value: name, onChange: e => setName(e.target.value), maxLength: 128, placeholder: t('fieldNamePlaceholder'), 'data-autofocus': 'true', autoComplete: 'off', spellCheck: false, disabled: busy, 'aria-required': 'true' })),
-            h(FormField, { id: ids.type, label: t('fieldType') },
-              h('input', { id: ids.type, className: 'sl-mono', value: type, onChange: e => setType(e.target.value), maxLength: 60, placeholder: t('fieldTypePlaceholder'), autoComplete: 'off', spellCheck: false, disabled: busy }))),
+             h(FormField, { id: ids.name, label: t('physicalFieldName') },
+               h('input', { id: ids.name, className: 'sl-mono', value: initial.name, readOnly: true })),
+             h(FormField, { id: ids.type, label: t('physicalFieldType') },
+               h('input', { id: ids.type, className: 'sl-mono', value: initial.type || '—', readOnly: true }))),
+           h('p', { className: 'sl-hint sl-knowledge-help' }, t('physicalFieldHint')),
           h('div', { className: 'sl-field-row' },
             h(FormField, { id: semanticTypeId, label: t('semanticType') },
               h('input', { id: semanticTypeId, value: semanticType, maxLength: 64, disabled: busy, placeholder: t('semanticTypeHint'), onChange: e => setSemanticType(e.target.value) })),
             h(FormField, { id: unitId, label: t('unit') },
               h('input', { id: unitId, value: unit, maxLength: 64, disabled: busy, placeholder: t('unitHint'), onChange: e => setUnit(e.target.value) }))),
           h(FormField, { id: ids.description, label: t('fieldDesc') },
-            h('textarea', { id: ids.description, value: description, onChange: e => setDescription(e.target.value), maxLength: 1000, rows: 3, placeholder: t('fieldDescPlaceholder'), disabled: busy })),
+             h('textarea', { id: ids.description, value: description, onChange: e => setDescription(e.target.value), maxLength: 1000, rows: 3, placeholder: t('fieldDescPlaceholder'), 'data-autofocus': 'true', disabled: busy })),
           labelInput,
           enumInput,
           h('div', { className: 'sl-field-row' },
@@ -2009,7 +2170,13 @@ window.__ModuleLoader__.load({
         setModal(null)
         finishWrite(refreshed, 'toastFieldDeleted', { name })
       }
-      const afterConnectionWrite = () => setModal(modal && modal.backToConnections ? { type: 'connections' } : null)
+       const afterConnectionWrite = () => setModal(modal && modal.backToConnections ? { type: 'connections' } : null)
+       const createConnectionForTable = async (values) => {
+         const { connection } = await api('/connections', { method: 'POST', body: values })
+         setConnections(current => [...current.filter(item => item.id !== connection.id), connection])
+         showToast(t('toastConnectionCreated', { name: connection.name }))
+         return connection
+       }
       const createConnection = async (values) => {
         const result = await api('/connections', { method: 'POST', body: values })
         const refreshed = await refreshAfterWrite()
@@ -2289,8 +2456,8 @@ window.__ModuleLoader__.load({
           !collapsed.tables ? tableBody : null)
       }
 
-      const renderAssets = (lib, section, table) => h(AssetList, {
-        key: section, t, library: lib, section, contextTable: table, onNewTable: openNewTable,
+      const renderAssets = (lib, section, table) => h(section === 'metrics' ? MetricCatalog : RelationshipList, {
+        key: section, t, library: lib, contextTable: table, onNewTable: openNewTable,
         onAll: () => openKnowledge(lib, 'relationships', table?.id),
         onTable: target => {
           if (target.id === table?.id) setTableSection('fields')
@@ -2299,7 +2466,8 @@ window.__ModuleLoader__.load({
             if (!table && section === 'relationships') setRelationshipOrigin(relationshipOrigin)
           }
         },
-        onAdd: () => editKnowledge(lib, section, undefined, table),
+         onAdd: () => editKnowledge(lib, section, undefined, table),
+         onPreview: item => setModal({ type: 'knowledge-preview', section, initial: item, library: lib }),
         onEdit: item => editKnowledge(lib, section, item, table),
         onDelete: item => deleteKnowledge(lib, section, item),
       })
@@ -2309,17 +2477,20 @@ window.__ModuleLoader__.load({
         const meta = (label, value, { wide = false, code = false } = {}) => h('div', { key: label, className: 'sl-meta-item' + (wide ? ' sl-meta-item--wide' : '') },
           h('dt', null, t(label)), h('dd', { className: value ? code ? 'sl-meta-code' : undefined : 'sl-meta-empty' }, value || '—'))
         return h('div', null,
-        h('dl', { className: 'sl-detail-meta' },
-          meta('colTableName', table.tableName, { code: true }),
-          meta('colDbName', table.database, { code: true }),
-          meta('detailFieldCount', String(displayFields.length)),
-          meta('tableConnection', table.connectionName || table.connectionId || t('tableConnectionNone')),
-          meta('detailQuality', h('span', { title: t('qualityHint', { score }) }, `${score} / 10`)),
-          GRAINS.includes(table.timeGranularity) ? meta('tableGrain', t(`grain_${table.timeGranularity}`)) : null,
-          COVERAGES.includes(table.tableScope) ? meta('tableCoverage', t(`coverage_${table.tableScope}`)) : null,
-          table.tags.length ? meta('colTags', table.tags.join(', ')) : null,
-          TABLE_NOTES.filter(key => table[key]).map(key => meta(key, table[key], { wide: ['defaultFilter', 'usageNotes'].includes(key), code: ['defaultFilter', 'partitionField', 'timeField', 'uniqueKey'].includes(key) })),
-          meta('colDescription', table.description, { wide: true })),
+         h('div', { className: 'sl-table-overview' },
+           h('p', { className: 'sl-table-overview-line' },
+             table.tableName ? h(React.Fragment, null, h('code', { title: t('colTableName') }, table.tableName), h('span', { 'aria-hidden': true }, '·')) : null,
+             h('span', { title: t('tableConnection') }, table.connectionName || table.connectionId || t('tableConnectionNone'))),
+           h('details', { className: 'sl-table-details' },
+             h('summary', null, t('tableDetails')),
+             h('dl', { className: 'sl-detail-meta' },
+               table.database ? meta('colDbName', table.database, { code: true }) : null,
+               meta('detailQuality', h('span', { title: t('qualityHint', { score }) }, `${score} / 10`)),
+               GRAINS.includes(table.timeGranularity) ? meta('tableGrain', t(`grain_${table.timeGranularity}`)) : null,
+               COVERAGES.includes(table.tableScope) ? meta('tableCoverage', t(`coverage_${table.tableScope}`)) : null,
+               table.tags.length ? meta('colTags', table.tags.join(', ')) : null,
+               TABLE_NOTES.filter(key => table[key]).map(key => meta(key, table[key], { wide: ['defaultFilter', 'usageNotes'].includes(key), code: ['defaultFilter', 'partitionField', 'timeField', 'uniqueKey'].includes(key) })),
+               table.description ? meta('colDescription', table.description, { wide: true }) : null))),
         h('nav', { className: 'sl-table-nav', 'aria-label': table.name },
           [['fields', 'fieldsTitle'], ['relationships', 'relationships'], ['metrics', 'relatedMetrics']].map(([section, label]) =>
             h('button', { key: section, type: 'button', 'aria-current': section === tableSection ? 'page' : undefined, onClick: () => setTableSection(section) },
@@ -2391,9 +2562,9 @@ window.__ModuleLoader__.load({
           })))
 
       const dialog = modal ? h(Portal, { key: modal.type + ':' + (modal.mode || '') + ':' + ((modal.initial && modal.initial.id) || '') },
-        modal.type === 'example-preview' ? h(ExamplePreview, { t, item: modal.initial, library: modal.library, onClose: () => setModal(null) }) : null,
+         modal.type === 'knowledge-preview' ? h(KnowledgePreview, { t, section: modal.section, item: modal.initial, library: modal.library, onClose: () => setModal(null) }) : null,
         modal.type === 'knowledge' ? h(ASSET_SECTIONS.includes(modal.section) ? AssetDialog : KnowledgeDialog, {
-          t, section: modal.section, initial: modal.initial, tables: modal.library.tables, metrics: modal.library.metrics, contextTable: modal.contextTable, onClose: () => setModal(null),
+           t, section: modal.section, initial: modal.initial, tables: modal.library.tables, contextTable: modal.contextTable, onClose: () => setModal(null),
           onSubmit: values => writeKnowledge(modal.library, modal.section, modal.initial, modal.initial ? 'PATCH' : 'POST', values),
         }) : null,
         modal.type === 'move' ? h(MoveTableDialog, {
@@ -2413,8 +2584,8 @@ window.__ModuleLoader__.load({
             else await updateLibrary(modal.initial.id, values)
           },
         }) : null,
-        modal.type === 'table' ? h(TableDialog, {
-          t, mode: modal.mode, initial: modal.initial || null, connections, onClose: () => setModal(null),
+         modal.type === 'table' ? h(TableDialog, {
+           t, mode: modal.mode, initial: modal.initial || null, connections, onCreateConnection: createConnectionForTable, onClose: () => setModal(null),
           onSubmit: async (values) => {
             if (!selectedLib) throw new Error(t('errorGeneric'))
             if (modal.mode === 'create') await createTable(selectedLib.id, values)
@@ -2470,10 +2641,9 @@ window.__ModuleLoader__.load({
           onBack: () => setKnowledgeSection(null),
           onAdd: () => editKnowledge(selectedLib, knowledgeSection),
           onEdit: item => editKnowledge(selectedLib, knowledgeSection, item),
-          onPreview: item => setModal({ type: 'example-preview', initial: item, library: selectedLib }),
+           onPreview: item => setModal({ type: 'knowledge-preview', section: knowledgeSection, initial: item, library: selectedLib }),
           onDelete: item => deleteKnowledge(selectedLib, knowledgeSection, item),
           onUse: async item => {
-            if (knowledgeSection === 'memory') return writeKnowledge(selectedLib, 'memory', null, 'PUT', item)
             if (knowledgeSection === 'recommended-questions') {
               const copied = await copyText(item.prompt)
               showToast(t(copied ? 'knowledgeCopied' : 'knowledgeCopyFailed'), copied ? 'success' : 'error')

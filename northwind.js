@@ -73,6 +73,7 @@ export async function populateNorthwind(store, dataDir) {
   for (const { scope, ...rule } of template.analysisRules) {
     await store.createAnalysisRule(library.id, { ...rule, scope: scopeId(scope) })
   }
+  for (const document of template.documents) await store.createDocument(library.id, document)
   for (const { scope, metrics, ...example } of template.sqlTemplates) {
     await store.createSqlTemplate(library.id, {
       ...example, scope: scopeId(scope), metricIds: metrics.map(name => resolveReference(createdMetrics, name)),

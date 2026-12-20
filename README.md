@@ -14,7 +14,9 @@ If a user table has both signup and first activation dates, which one defines a 
 
 ## Try the included Northwind example
 
-On first activation, the plugin installs an offline SQLite copy and adds **Northwind 示例语义库** (Northwind example library) under **Mine**, with its own read-only connection. No separate download, account, or connection setup is needed. The bundled template includes 40 annotated fields across orders, order details, customers and products, plus relationships, draft metrics, analysis rules, a sample query and a recommended question. Select the library in the composer and ask: **What were the monthly net product sales in 2023?** October is partial, and November and December have no data in the sample.
+On first activation, the plugin adds **Northwind 示例语义库** (Northwind example library) under **Mine**, with its own offline SQLite copy and read-only connection. No account or setup is needed. Four tables (orders, order details, customers and products) illustrate 40 annotated fields, 3 relationships, 18 draft metrics, 11 rules, 4 guides, 10 SQL examples and 5 suggested questions.
+
+Select the library in the composer and ask **How much was discounted on order 10344?** Then try **What was freight as a percentage of net product sales in 2023?** The first question requires line-level discounts; the second counts freight once per order. Data ends on October 28, 2023. November and December are missing, not zero. Metrics and examples are teaching drafts, not approved business definitions.
 
 The database copy lives at `examples/northwind-v1.db` relative to the plugin's data directory (normally `$DSH_HOME/semantic-layer`). Initialization runs once per data directory. Restarting or upgrading does not reset edits or recreate a deleted example library.
 
@@ -61,9 +63,9 @@ Remove metric and relationship references before moving or deleting a table. Cop
 ### Knowledge
 
 - Use a table's **Relationships** tab to manage links in either direction and **Related metrics** for its metrics. The `⋯` menu still offers **All relationships**.
-- **Analysis examples** capture a business question, approach, related metrics, reference SQL, caveats and review status. Metrics define the calculation; examples show a past approach. Open an example to read its reference SQL without editing or running it. Existing SQL templates keep their IDs and contents and open as drafts; the old API route and tool name remain compatible.
-- **My library memory** stores notes for conversations that select the library. **Documents** accepts pasted text or local UTF-8 text files; binary Office files, PDFs, and images are not imported in this version.
-- **Recommended questions** stores up to five editable prompts per library and lets you copy them. The `#{suggested text}` notation marks editable parts of a prompt; it is not evaluated as code.
+- **Analysis examples** capture a business question, approach, reference SQL, caveats and review status. Open an example to read its reference SQL without editing or running it. Existing SQL templates keep their IDs and contents and open as drafts; the old API route and tool name remain compatible.
+- **Business documents** accepts pasted text or local UTF-8 text files; binary Office files, PDFs, and images are not imported in this version.
+- **Sample questions** lets you save and copy up to five editable questions per library. The `#{suggested text}` notation marks editable parts of a question; it is not evaluated as code.
 - The automatic index including guidance is capped at 6,500 characters. Structured search results have a separate 24,000-character budget. Long expressions and constraints are omitted as a whole, marked in `omittedFields`. Full reads and manual exports are not subject to those limits and may include field samples.
 - Team collaboration, Knowledge garden, linked assets, bots, and external embedding from the reference platform are not included.
 
