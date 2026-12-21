@@ -203,9 +203,22 @@ PUT    /semantic-layer/api/sessions/:sessionId/binding   body: { libraryId: stri
 
 ## 安装
 
-1. 克隆仓库，将其保留在固定目录。使用 Node.js 22+（推荐 Node.js 24）执行 `npm ci --omit=dev`。SQLite 使用运行时内置的 `node:sqlite`。
-2. 在 DSH 的「插件」中添加本地插件，指向克隆目录。插件声明的 DSH 兼容范围为 `>=0.3.0-rc.3`。
-3. 打开左侧「语义层」。更新依赖或移动插件目录后，如果 DSH 提示需重启，先重启再验证。
+插件声明的 DSH 兼容范围为 `>=0.3.0-rc.3`。使用 Node.js 22+（推荐 Node.js 24），SQLite 使用运行时内置的 `node:sqlite`。
+
+### 从 npm 安装
+
+在 DSH Web 配置中安装 [npm 官方仓库的发布包](https://www.npmjs.com/package/dsh-semantic-layer)：
+
+```sh
+dsh plugin --profile web add dsh-semantic-layer
+```
+
+### 从源码安装
+
+1. 克隆仓库，将其保留在固定目录，执行 `npm ci --omit=dev`。
+2. 在 DSH 的「插件」中添加本地插件，指向克隆目录。
+
+打开左侧「语义层」。更新依赖或移动插件目录后，如果 DSH 提示需重启，先重启再验证。
 
 ## 开发与测试
 

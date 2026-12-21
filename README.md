@@ -8,7 +8,7 @@ DSH Semantic Layer is a DeepSeek Harness plugin for natural language data analys
 
 Does “new user” mean signup or first activation? Define it once. Select the same library in two chats to use that definition for both the weekly total and the breakdown by channel.
 
-[Install from source](#installation) · [Try Northwind](#try-the-included-northwind-example) · [Database connections](#database-connections) · [Read-only SQL safety](#read-only-sql-safety)
+[Install plugin](#installation) · [Try Northwind](#try-the-included-northwind-example) · [Database connections](#database-connections) · [Read-only SQL safety](#read-only-sql-safety)
 
 ![Warehouse columns, team policy and prior SQL inform one new-user definition: first activation, distinct users, no test accounts. Two chats reuse it for totals and channel analysis.](docs/why.png)
 
@@ -203,9 +203,22 @@ Error codes include `INVALID_INPUT` 400, `DUPLICATE` 409, `NOT_FOUND` 404, `IN_U
 
 ## Installation
 
-1. Clone the repository to a stable directory. Run `npm ci --omit=dev` with Node.js 22+ (Node.js 24 recommended). SQLite uses the runtime’s built-in `node:sqlite`.
-2. In DSH, open **Plugins**, add a local plugin, and select the clone directory. The declared DSH compatibility range is `>=0.3.0-rc.3`.
-3. Open **Semantic layer** from the sidebar. If DSH asks for a restart after a dependency or path change, restart before validating the update.
+The declared DSH compatibility range is `>=0.3.0-rc.3`. Use Node.js 22+ (Node.js 24 recommended). SQLite uses the runtime’s built-in `node:sqlite`.
+
+### Install from npm
+
+Install the [published package](https://www.npmjs.com/package/dsh-semantic-layer) into the DSH Web profile:
+
+```sh
+dsh plugin --profile web add dsh-semantic-layer
+```
+
+### Install from source
+
+1. Clone the repository to a stable directory and run `npm ci --omit=dev`.
+2. In DSH, open **Plugins**, add a local plugin, and select the clone directory.
+
+Open **Semantic layer** from the sidebar. If DSH asks for a restart after a dependency or path change, restart before validating the update.
 
 ## Development and testing
 

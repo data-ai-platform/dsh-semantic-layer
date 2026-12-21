@@ -36,7 +36,7 @@
       <figure><img src="../why.zh.png" width="1600" height="900" loading="lazy" alt="按首次激活定义新增用户，周报总量和渠道分析两个对话复用同一口径。"><figcaption>「上周新增多少人」和「各渠道新增多少人」可以复用同一口径。</figcaption></figure>
     </section>
     <section id="northwind"><h2>不用数据库账号，试问一次 Northwind</h2><p>在 DSH 对话中选择内置 Northwind 示例语义库，再问：</p><blockquote>订单 10344 优惠了多少钱？</blockquote><p>预期结果为 <strong>560.00</strong>。一行没有折扣，另一行是 70 × 32.00 × 25%，可以据此核对是否按明细计算。</p></section>
-    <section id="install"><h2>安装到 DeepSeek Harness</h2><p>可从 GitHub 安装，插件声明的 DSH 兼容范围是 <code>>=0.3.0-rc.3</code>。</p><pre><code>dsh plugin --profile web add github:data-ai-platform/dsh-semantic-layer</code></pre><p>桌面版、手动安装和数据库配置请看<a href="https://github.com/data-ai-platform/dsh-semantic-layer/blob/main/README.zh.md#安装">中文文档</a>。</p></section>
+    <section id="install"><h2>安装到 DeepSeek Harness</h2><p>可从 <a href="https://www.npmjs.com/package/dsh-semantic-layer">npm 官方仓库</a>安装，插件声明的 DSH 兼容范围是 <code>&gt;=0.3.0-rc.3</code>。</p><pre><code>dsh plugin --profile web add dsh-semantic-layer</code></pre><p>桌面版、手动安装和数据库配置请看<a href="https://github.com/data-ai-platform/dsh-semantic-layer/blob/main/README.zh.md#安装">中文文档</a>。</p></section>
   </main>
   <footer>语义库保存在本地；选中的业务定义和查询结果可能进入模型上下文。</footer>
 </body>
