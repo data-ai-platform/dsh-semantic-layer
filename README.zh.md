@@ -18,6 +18,8 @@ DSH Semantic Layer 是 DeepSeek Harness 的语义层插件。你可以在本地�
 
 ## 试用自带的 Northwind 示例
 
+随插件分发的 SQLite 数据库是 [jpwhite3/northwind-SQLite3（提交 `4f56e7f`）](https://github.com/jpwhite3/northwind-SQLite3/tree/4f56e7f5906dfd23b25244c5bfe8fb5da6402efd) 的原始文件，未作修改。该项目将微软的 Northwind 示例数据库移植到了 SQLite。上游的 MIT 版权和许可声明随包保存在 [examples/NORTHWIND-LICENSE.txt](examples/NORTHWIND-LICENSE.txt)，不代表插件自身采用 MIT 许可。
+
 首次启用时，插件会在「我的」中创建「Northwind 示例语义库」，自动复制离线 SQLite 数据库并关联只读连接，无需账号。示例用订单、订单明细、客户和商品四张表，展示 40 个字段、3 条关联、18 个草稿指标、11 条规则、4 份文档、10 个 SQL 案例和 5 个推荐问题。
 
 在对话框中选中该库，先问 **订单 10344 优惠了多少钱？** 然后试试 **2023 年运费占折后商品销售额多少？** 前者需要逐行扣减折扣，后者必须按订单计一次运费。2023 年数据截至 10 月 28 日，11–12 月没有数据，不等于销售额为零。指标与案例是教学草稿，不能直接替代你自己的业务口径。

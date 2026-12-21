@@ -19,6 +19,7 @@
     "store.js",
     "northwind.js",
     "examples/northwind.db",
+    "examples/NORTHWIND-LICENSE.txt",
     "examples/northwind-semantic.json",
     "tools.js",
     "http.js",

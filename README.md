@@ -18,6 +18,8 @@ Does “new user” mean signup or first activation? Define it once. Select the 
 
 ## Try the included Northwind example
 
+The bundled SQLite database is an unmodified copy of [jpwhite3/northwind-SQLite3 at `4f56e7f`](https://github.com/jpwhite3/northwind-SQLite3/tree/4f56e7f5906dfd23b25244c5bfe8fb5da6402efd), a port of Microsoft's Northwind sample database. Its upstream MIT notice is included in [examples/NORTHWIND-LICENSE.txt](examples/NORTHWIND-LICENSE.txt). This notice is for the bundled database, not a license declaration for the plugin itself.
+
 On first activation, the plugin adds **Northwind 示例语义库** (Northwind example library) under **Mine**, with its own offline SQLite copy and read-only connection. No account or setup is needed. Four tables (orders, order details, customers and products) illustrate 40 annotated fields, 3 relationships, 18 draft metrics, 11 rules, 4 guides, 10 SQL examples and 5 suggested questions.
 
 Select the library in the composer and ask **How much was discounted on order 10344?** Then try **What was freight as a percentage of net product sales in 2023?** The first question requires line-level discounts; the second counts freight once per order. Data ends on October 28, 2023. November and December are missing, not zero. Metrics and examples are teaching drafts, not approved business definitions.
