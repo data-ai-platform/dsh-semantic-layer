@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@local/semantic-layer',
+  id: 'dsh-semantic-layer',
   factory(require) {
     const React = require('react')
     const h = React.createElement

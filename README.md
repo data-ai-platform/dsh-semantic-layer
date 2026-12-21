@@ -1,10 +1,14 @@
-# Semantic layer (DSH plugin)
+# DSH Semantic Layer — AI Data Analysis & Text-to-SQL for DeepSeek Harness
 
 **English** | [中文](README.zh.md)
 
 **Your data agent knows SQL. Now let it know your business.**
 
-If a user table has both signup and first activation dates, which one defines a new user? Your team decides. Record that decision once in a DeepSeek Harness (DSH) semantic library. Select the library in different chats so the agent can retrieve the same definition for different questions.
+DSH Semantic Layer is a DeepSeek Harness plugin for natural language data analysis. Store metric definitions, table relationships and business rules locally. Your agent can retrieve them before writing SQL and run read-only queries against SQLite, MySQL, PostgreSQL and other databases.
+
+Does “new user” mean signup or first activation? Define it once. Select the same library in two chats to use that definition for both the weekly total and the breakdown by channel.
+
+[Install from source](#installation) · [Try Northwind](#try-the-included-northwind-example) · [Database connections](#database-connections) · [Read-only SQL safety](#read-only-sql-safety)
 
 ![Warehouse columns, team policy and prior SQL inform one new-user definition: first activation, distinct users, no test accounts. Two chats reuse it for totals and channel analysis.](docs/why.png)
 
@@ -17,6 +21,14 @@ If a user table has both signup and first activation dates, which one defines a 
 On first activation, the plugin adds **Northwind 示例语义库** (Northwind example library) under **Mine**, with its own offline SQLite copy and read-only connection. No account or setup is needed. Four tables (orders, order details, customers and products) illustrate 40 annotated fields, 3 relationships, 18 draft metrics, 11 rules, 4 guides, 10 SQL examples and 5 suggested questions.
 
 Select the library in the composer and ask **How much was discounted on order 10344?** Then try **What was freight as a percentage of net product sales in 2023?** The first question requires line-level discounts; the second counts freight once per order. Data ends on October 28, 2023. November and December are missing, not zero. Metrics and examples are teaching drafts, not approved business definitions.
+
+**Check your first answer:** the discount on order 10344 is **560.00**. The first line has no discount. The second is 70 units × 32.00 × 25%. Sum each line’s discount, not the order total multiplied by a single rate.
+
+```sql
+SELECT ROUND(SUM(UnitPrice * Quantity * Discount), 2) AS discount_amount
+FROM "Order Details"
+WHERE OrderID = 10344;
+```
 
 The database copy lives at `examples/northwind-v1.db` relative to the plugin's data directory (normally `$DSH_HOME/semantic-layer`). Initialization runs once per data directory. Restarting or upgrading does not reset edits or recreate a deleted example library.
 

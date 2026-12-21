@@ -1,9 +1,13 @@
 {
-  "name": "@local/semantic-layer",
+  "name": "dsh-semantic-layer",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
-  "description": "Local semantic libraries and read-only database access for DeepSeek Harness agents.",
+  "description": "Semantic layer for AI data analysis and Text-to-SQL in DeepSeek Harness, with reusable metric definitions and read-only SQL.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/data-ai-platform/dsh-semantic-layer.git"
+  },
+  "keywords": ["dsh-plugin", "deepseek-harness", "semantic-layer", "text-to-sql", "data-analysis", "metrics", "sql"],
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -22,7 +26,11 @@
     "cordis.patch.yml",
     "locale/*.json",
     "README.md",
-    "docs",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
+    "docs/preview.svg",
+    "docs/*.png",
+    "screenshots.json",
     "icon.svg",
     "sql-guard.js",
     "db-connections.js",
