@@ -1,4 +1,5 @@
 node_modules/
+.npm-check-cache/
 .DS_Store
 *.tmp
 *.log

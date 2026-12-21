@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DSH Semantic Layer — DeepSeek Harness 语义层与自然语言问数插件</title>
+  <meta name="description" content="在 DeepSeek Harness 本地维护指标口径、表关系和业务规则，支持自然语言问数、Text-to-SQL 与数据库只读查询。内置离线 Northwind 示例。">
+  <link rel="canonical" href="https://data-ai-platform.github.io/dsh-semantic-layer/zh/">
+  <link rel="alternate" hreflang="en" href="https://data-ai-platform.github.io/dsh-semantic-layer/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://data-ai-platform.github.io/dsh-semantic-layer/zh/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DSH Semantic Layer — AI 数据分析与自然语言问数">
+  <meta property="og:description" content="让 DeepSeek Harness 智能体在写 SQL 前先查业务口径。">
+  <meta property="og:url" content="https://data-ai-platform.github.io/dsh-semantic-layer/zh/">
+  <meta property="og:image" content="https://data-ai-platform.github.io/dsh-semantic-layer/why.zh.png">
+  <meta property="og:image:alt" content="按首次激活定义新增用户，供多个对话复用。">
+  <link rel="icon" type="image/png" href="../icon-512.png">
+  <link rel="stylesheet" href="../site.css">
+</head>
+<body>
+  <header><a href="./"><img src="../icon-512.png" alt="" width="26" height="26">DSH Semantic Layer</a><nav aria-label="站点导航"><a href="../" hreflang="en" lang="en">English</a><a href="https://github.com/data-ai-platform/dsh-semantic-layer">GitHub</a></nav></header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">DEEPSEEK HARNESS 插件</p>
+      <h1>用业务口径做自然语言问数</h1>
+      <p>「新增用户」按注册算，还是按首次激活算？把约定记录一次，让智能体在不同对话中先查口径，再写 SQL。</p>
+      <div class="actions"><a class="primary" href="#install">安装插件</a><a href="#northwind">试用 Northwind</a></div>
+    </section>
+    <section aria-labelledby="features">
+      <h2 id="features">智能体可以复用哪些信息？</h2>
+      <div class="grid">
+        <article class="panel"><h3>指标口径与表关系</h3><p>记录时间字段、去重方式、聚合规则和表关联，也可以保存分析案例、参考 SQL 与业务文档。</p></article>
+        <article class="panel"><h3>对话中的语义库</h3><p>在 DSH 输入框选择语义库。智能体按问题检索定义，用于自然语言数据分析与 Text-to-SQL。</p></article>
+        <article class="panel"><h3>数据库只读查询</h3><p>连接 SQLite、MySQL、PostgreSQL 等数据源。建议使用仅有业务所需读权限的数据库账号。</p></article>
+      </div>
+      <figure><img src="../why.zh.png" width="1600" height="900" loading="lazy" alt="按首次激活定义新增用户，周报总量和渠道分析两个对话复用同一口径。"><figcaption>「上周新增多少人」和「各渠道新增多少人」可以复用同一口径。</figcaption></figure>
+    </section>
+    <section id="northwind"><h2>不用数据库账号，试问一次 Northwind</h2><p>在 DSH 对话中选择内置 Northwind 示例语义库，再问：</p><blockquote>订单 10344 优惠了多少钱？</blockquote><p>预期结果为 <strong>560.00</strong>。一行没有折扣，另一行是 70 × 32.00 × 25%，可以据此核对是否按明细计算。</p></section>
+    <section id="install"><h2>安装到 DeepSeek Harness</h2><p>可从 GitHub 安装，插件声明的 DSH 兼容范围是 <code>^0.3.0-rc.3</code>。</p><pre><code>dsh plugin --profile web add github:data-ai-platform/dsh-semantic-layer</code></pre><p>桌面版、手动安装和数据库配置请看<a href="https://github.com/data-ai-platform/dsh-semantic-layer/blob/main/README.zh.md#安装">中文文档</a>。</p></section>
+  </main>
+  <footer>语义库保存在本地；选中的业务定义和查询结果可能进入模型上下文。</footer>
+</body>
+</html>

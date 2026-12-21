@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DSH Semantic Layer — AI Data Analysis &amp; Text-to-SQL for DeepSeek Harness</title>
+  <meta name="description" content="Use reusable business metrics and table relationships for natural language data analysis in DeepSeek Harness. Try a built-in Northwind demo with read-only SQL.">
+  <link rel="canonical" href="https://data-ai-platform.github.io/dsh-semantic-layer/">
+  <link rel="alternate" hreflang="en" href="https://data-ai-platform.github.io/dsh-semantic-layer/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://data-ai-platform.github.io/dsh-semantic-layer/zh/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DSH Semantic Layer — AI Data Analysis &amp; Text-to-SQL">
+  <meta property="og:description" content="Give your DeepSeek Harness agent the business definitions it needs before it writes SQL.">
+  <meta property="og:url" content="https://data-ai-platform.github.io/dsh-semantic-layer/">
+  <meta property="og:image" content="https://data-ai-platform.github.io/dsh-semantic-layer/why.png">
+  <meta property="og:image:alt" content="A signup-versus-activation example showing how one metric definition works across conversations.">
+  <link rel="icon" type="image/png" href="icon-512.png">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header><a href="./"><img src="icon-512.png" alt="" width="26" height="26">DSH Semantic Layer</a><nav aria-label="Site"><a href="zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="https://github.com/data-ai-platform/dsh-semantic-layer">GitHub</a></nav></header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">A DEEPSEEK HARNESS PLUGIN</p>
+      <h1>A semantic layer for AI data analysis</h1>
+      <p>Does a “new user” count at signup or first activation? Record the definition once, then let your agent retrieve it before generating SQL in different conversations.</p>
+      <div class="actions"><a class="primary" href="#install">Install the plugin</a><a href="#northwind">Try the Northwind example</a></div>
+    </section>
+    <section aria-labelledby="features">
+      <h2 id="features">Business definitions your agent can reuse</h2>
+      <div class="grid">
+        <article class="panel"><h3>Define the metric</h3><p>Record how to count, which time field to use and how to aggregate. Save table relationships, analysis rules and reference SQL next to those definitions.</p></article>
+        <article class="panel"><h3>Choose a library in chat</h3><p>Pick a library in the DSH composer. The agent retrieves relevant definitions for natural language data analysis and Text-to-SQL.</p></article>
+        <article class="panel"><h3>Query with read-only access</h3><p>Connect SQLite, MySQL, PostgreSQL or another supported database. Use a database account restricted to the data it needs to read.</p></article>
+      </div>
+      <figure><img src="why.png" width="1600" height="900" loading="lazy" alt="One first-activation metric definition is reused in separate conversations for user totals and channel breakdowns."><figcaption>A weekly total and a channel breakdown can use the same business definition.</figcaption></figure>
+    </section>
+    <section id="northwind"><h2>Try Northwind without database credentials</h2><p>Select the built-in Northwind example library in DSH and ask:</p><blockquote>How much was discounted on order 10344?</blockquote><p>The expected answer is <strong>560.00</strong>. One line has no discount; the other is 70 × 32.00 × 25%. This is a quick way to check whether the agent used line-level data.</p></section>
+    <section id="install"><h2>Install in DeepSeek Harness</h2><p>The GitHub source is available now. The plugin declares DSH compatibility <code>^0.3.0-rc.3</code>.</p><pre><code>dsh plugin --profile web add github:data-ai-platform/dsh-semantic-layer</code></pre><p>For Desktop, manual installation or connector setup, see the <a href="https://github.com/data-ai-platform/dsh-semantic-layer#installation">installation guide</a> and the <a href="https://github.com/data-ai-platform/dsh-semantic-layer#database-connections">database notes</a>.</p></section>
+  </main>
+  <footer>Semantic libraries are stored locally. Selected definitions and query results can enter the model context.</footer>
+</body>
+</html>
