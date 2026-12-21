@@ -1,6 +1,6 @@
 # DSH Semantic Layer — AI Data Analysis & Text-to-SQL for DeepSeek Harness
 
-**English** | [中文](README.zh.md)
+**English** | [Chinese](README.zh.md)
 
 **Your data agent knows SQL. Now let it know your business.**
 
@@ -20,7 +20,7 @@ Does “new user” mean signup or first activation? Define it once. Select the 
 
 The bundled SQLite database is an unmodified copy of [jpwhite3/northwind-SQLite3 at `4f56e7f`](https://github.com/jpwhite3/northwind-SQLite3/tree/4f56e7f5906dfd23b25244c5bfe8fb5da6402efd), a port of Microsoft's Northwind sample database. Its upstream MIT notice is included in [examples/NORTHWIND-LICENSE.txt](examples/NORTHWIND-LICENSE.txt). This notice is for the bundled database, not a license declaration for the plugin itself.
 
-On first activation, the plugin adds **Northwind 示例语义库** (Northwind example library) under **Mine**, with its own offline SQLite copy and read-only connection. No account or setup is needed. Four tables (orders, order details, customers and products) illustrate 40 annotated fields, 3 relationships, 18 draft metrics, 11 rules, 4 guides, 10 SQL examples and 5 suggested questions.
+On first activation, the plugin adds a **Northwind example library** under **Mine**, with its own offline SQLite copy and read-only connection. The bundled sample uses Chinese labels; look for the entry starting with **Northwind**. No account or setup is needed. Four tables (orders, order details, customers and products) illustrate 40 annotated fields, 3 relationships, 18 draft metrics, 11 rules, 4 guides, 10 SQL examples and 5 sample questions.
 
 Select the library in the composer and ask **How much was discounted on order 10344?** Then try **What was freight as a percentage of net product sales in 2023?** The first question requires line-level discounts; the second counts freight once per order. Data ends on October 28, 2023. November and December are missing, not zero. Metrics and examples are teaching drafts, not approved business definitions.
 
@@ -49,7 +49,7 @@ In any conversation, the composer tool row shows a semantic-library picker with 
 - For a specific question the agent can call `semantic_search`. Local lexical matching ranks candidates by relevance and verification status, expands relevant one-hop joins, and brings back related tables, fields and rules. No embedding service or database access is involved. If results are ambiguous, partial or missing, check `semantic_get_library` for the full definitions and ask for clarification if needed.
 - Switching back to **No semantic library** clears the binding immediately, so the next model request receives no injected library. Edits to libraries or fields are picked up on the next request without re-selecting. Deleting a library clears every conversation binding that pointed to it.
 - Focusing the picker refreshes the available libraries and the current binding. The picker neither edits semantic knowledge nor writes the choice into the Session event log.
-- Injected content is wrapped between `--- 语义库内容开始 ---` / `--- 语义库内容结束 ---` markers and labeled as user-entered reference data, not instructions.
+- The library context is delimited and labeled as user-entered reference data, not instructions.
 
 With this, selecting a library once in the composer lets a question such as “analyze this month's order amount by region” drive the model to write SQL from the captured definitions, call `semantic_query` for data, and produce the analysis.
 
