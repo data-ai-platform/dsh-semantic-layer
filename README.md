@@ -204,7 +204,7 @@ Error codes include `INVALID_INPUT` 400, `DUPLICATE` 409, `NOT_FOUND` 404, `IN_U
 ## Installation
 
 1. Clone the repository to a stable directory. Run `npm ci --omit=dev` with Node.js 22+ (Node.js 24 recommended). SQLite uses the runtime’s built-in `node:sqlite`.
-2. In DSH, open **Plugins**, add a local plugin, and select the clone directory. The declared DSH compatibility range is `^0.3.0-rc.3`.
+2. In DSH, open **Plugins**, add a local plugin, and select the clone directory. The declared DSH compatibility range is `>=0.3.0-rc.3`.
 3. Open **Semantic layer** from the sidebar. If DSH asks for a restart after a dependency or path change, restart before validating the update.
 
 ## Development and testing
