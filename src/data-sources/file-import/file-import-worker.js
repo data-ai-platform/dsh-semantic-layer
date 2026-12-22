@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { parse } from 'csv-parse'
 import ExcelJS from 'exceljs'
 import yauzl from 'yauzl'
-import { LIMITS } from './store.js'
+import { LIMITS } from '../../../store.js'
 
 const MAX_EXPANDED_BYTES = 40 * 1024 * 1024
 const MAX_ROWS = 50_000

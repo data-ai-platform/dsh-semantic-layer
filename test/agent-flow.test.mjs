@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { createStore } from '../store.js'
-import { createConnectionService } from '../connections.js'
+import { createConnectionService } from '../src/data-sources/connections.js'
 import { createSemanticTools } from '../tools.js'
 import { buildSessionSemanticContext } from '../semantic-context.js'
 

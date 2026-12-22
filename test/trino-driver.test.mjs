@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { TrinoError, trinoQuery, trinoTest, trinoListTables, trinoListColumns } from '../trino-driver.js'
+import { TrinoError, trinoQuery, trinoTest, trinoListTables, trinoListColumns } from '../src/data-sources/drivers/trino-driver.js'
 
 const connection = { host: 'Query.example.test', user: 'reader', database: 'lake/analytics', kind: 'trino' }
 const password = 'private:password＋'

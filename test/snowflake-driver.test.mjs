@@ -5,7 +5,7 @@ import { syncBuiltinESMExports } from 'node:module'
 import { Readable } from 'node:stream'
 import test from 'node:test'
 import { gzipSync } from 'node:zlib'
-import { isSnowflakeHost, SnowflakeError, snowflakeListColumns, snowflakeListTables, snowflakeQuery } from '../snowflake-driver.js'
+import { isSnowflakeHost, SnowflakeError, snowflakeListColumns, snowflakeListTables, snowflakeQuery } from '../src/data-sources/drivers/snowflake-driver.js'
 
 const conn = { host: 'ORG-ACCOUNT.snowflakecomputing.com', port: 443, ssl: true, database: 'ANALYTICS/PUBLIC', warehouseId: 'ANALYTICS_WH', user: 'READ_ONLY' }
 const token = 'only-a-mock-snowflake-PAT'

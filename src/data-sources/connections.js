@@ -4,10 +4,10 @@
  * `semantic-layer/<connectionId>`. HTTP routes, agent tools and the SQL
  * console all call this one service.
  */
-import { SemanticError, CLOUD_IDENTITY_KINDS, WAREHOUSE_KINDS, isImportableColumnName } from './store.js'
-import { guardReadOnlySql, QueryRejectedError } from './sql-guard.js'
+import { SemanticError, CLOUD_IDENTITY_KINDS, WAREHOUSE_KINDS, isImportableColumnName } from '../../store.js'
+import { guardReadOnlySql, QueryRejectedError } from '../../sql-guard.js'
 import { DatabaseError, executeSql, listDatabaseColumns, listDatabaseTables, sampleDatabaseColumnExamples, testDatabaseConnection } from './db-connections.js'
-import { importError, importFileSnapshot, removeSnapshot } from './file-import.js'
+import { importError, importFileSnapshot, removeSnapshot } from './file-import/file-import.js'
 
 export const CREDENTIAL_SCOPE = 'semantic-layer'
 export const SECRET_KIND = 'api-key'
@@ -30,7 +30,7 @@ function fromDatabaseError(error) {
 }
 
 /**
- * @param {{ store: ReturnType<import('./store.js').createStore>, credentials?: any, baseDir?: string, timeouts?: {connectTimeoutMs?: number, queryTimeoutMs?: number} }} options
+ * @param {{ store: ReturnType<import('../../store.js').createStore>, credentials?: any, baseDir?: string, timeouts?: {connectTimeoutMs?: number, queryTimeoutMs?: number} }} options
  */
 export function createConnectionService({ store, credentials, baseDir, timeouts = {} }) {
   const credentialKey = id => `${CREDENTIAL_SCOPE}/${id}`

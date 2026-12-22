@@ -8,7 +8,7 @@ import { createRequire } from 'node:module'
 
 import { createStore } from '../store.js'
 import { createSemanticApiHandler } from '../http.js'
-import { createConnectionService } from '../connections.js'
+import { createConnectionService } from '../src/data-sources/connections.js'
 import { createSemanticTools } from '../tools.js'
 
 const require = createRequire(import.meta.url)

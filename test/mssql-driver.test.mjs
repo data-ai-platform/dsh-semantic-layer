@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { SqlServerError, sqlServerQuery, sqlServerListTables, sqlServerListColumns } from '../mssql-driver.js'
+import { SqlServerError, sqlServerQuery, sqlServerListTables, sqlServerListColumns } from '../src/data-sources/drivers/mssql-driver.js'
 
 const connection = { host: 'db.example.test', database: 'warehouse', user: 'reader' }
 const secret = 'not-for-logs'

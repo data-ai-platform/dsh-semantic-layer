@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Readable } from 'node:stream'
-import { AthenaError, athenaListColumns, athenaListTables, athenaQuery } from '../athena-driver.js'
+import { AthenaError, athenaListColumns, athenaListTables, athenaQuery } from '../src/data-sources/drivers/athena-driver.js'
 
 const connection = { database: 'AwsDataCatalog/analytics', location: 'us-east-1', warehouseId: 'semantic-readonly' }
 const workgroup = connection.warehouseId

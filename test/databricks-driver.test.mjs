@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { DatabricksError, databricksQuery, databricksListTables, databricksListColumns } from '../databricks-driver.js'
+import { DatabricksError, databricksQuery, databricksListTables, databricksListColumns } from '../src/data-sources/drivers/databricks-driver.js'
 
 const connection = Object.freeze({ host: 'dbc-example.cloud.databricks.com', database: 'main/sales', warehouseId: '0123456789abcdef' })
 const token = 'mock-private-pat'

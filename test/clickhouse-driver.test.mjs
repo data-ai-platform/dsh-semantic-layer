@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createConnectionService } from '../connections.js'
+import { createConnectionService } from '../src/data-sources/connections.js'
 import { validateConnectionCreate } from '../store.js'
 import {
   ClickHouseError, clickhouseQuery, clickhouseTest, clickhouseListTables, clickhouseListColumns,
-} from '../clickhouse-driver.js'
+} from '../src/data-sources/drivers/clickhouse-driver.js'
 
 const connection = { host: 'CH.example.test', database: 'analytics', user: 'reader' }
 const password = 'private:password+符号'

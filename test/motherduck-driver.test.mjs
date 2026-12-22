@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createConnectionService } from '../connections.js'
+import { createConnectionService } from '../src/data-sources/connections.js'
 import { validateConnectionCreate } from '../store.js'
-import { motherDuckQuery, motherDuckListColumns } from '../motherduck-driver.js'
+import { motherDuckQuery, motherDuckListColumns } from '../src/data-sources/drivers/motherduck-driver.js'
 
 const connection = { ...validateConnectionCreate({ kind: 'motherduck', name: 'Warehouse', host: 'pg.us-east-1-aws.motherduck.com', database: 'analytics' }), id: 'conn-1' }
 const token = 'fixture-not-a-real-credential'

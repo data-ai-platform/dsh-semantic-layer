@@ -4,9 +4,9 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { CONNECTION_KINDS, CONNECTION_PROVIDERS, connectionCapabilities, createStore, validateConnectionCreate } from '../store.js'
-import { sslOption } from '../db-connections.js'
+import { sslOption } from '../src/data-sources/db-connections.js'
 import { guardReadOnlySql } from '../sql-guard.js'
-import { createConnectionService } from '../connections.js'
+import { createConnectionService } from '../src/data-sources/connections.js'
 import { createSemanticTools } from '../tools.js'
 
 const metadata = { name: 'warehouse', host: 'db.example.test', user: 'readonly', database: 'analytics' }

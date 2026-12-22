@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { setImmediate as flush } from 'node:timers/promises'
-import { BigQueryError, bigQueryListColumns, bigQueryListTables, bigQueryQuery } from '../bigquery-driver.js'
+import { BigQueryError, bigQueryListColumns, bigQueryListTables, bigQueryQuery } from '../src/data-sources/drivers/bigquery-driver.js'
 
 const connection = { database: 'billing-project/analytics', location: 'US' }
 const table = { database: 'analytics', tableName: 'orders' }

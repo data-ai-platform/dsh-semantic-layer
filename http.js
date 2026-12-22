@@ -7,7 +7,7 @@
  */
 import { LIMITS, SemanticError, exportMarkdown, qualityScore } from './store.js'
 import { assertSessionId } from './bindings.js'
-import { MAX_FILE_BYTES, importError } from './file-import.js'
+import { MAX_FILE_BYTES, importError } from './src/data-sources/file-import/file-import.js'
 
 const API_PREFIX = '/semantic-layer/api'
 const MAX_BODY = 1024 * 1024
@@ -144,7 +144,7 @@ function sameOrigin(req) {
 
 /**
  * @param {ReturnType<import('./store.js').createStore>} store
- * @param {{ connections?: ReturnType<import('./connections.js').createConnectionService>, bindings?: ReturnType<import('./bindings.js').createBindingStore>, onError?: (error: unknown) => void }} [options]
+ * @param {{ connections?: ReturnType<import('./src/data-sources/connections.js').createConnectionService>, bindings?: ReturnType<import('./bindings.js').createBindingStore>, onError?: (error: unknown) => void }} [options]
  */
 export function createSemanticApiHandler(store, options = {}) {
   const connections = options.connections
