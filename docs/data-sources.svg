@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="426" viewBox="0 0 840 426" role="img" aria-labelledby="title desc">
+  <title id="title">DSH Semantic Layer: 19 data source connection options</title>
+  <desc id="desc">13 direct connections and 6 connection templates, grouped into SQL databases, query engines, cloud analytics, and templates.</desc>
+  <defs>
+    <linearGradient id="teal" x2="0" y2="1">
+      <stop stop-color="#88c7c5"/><stop offset="1" stop-color="#187e82"/>
+    </linearGradient>
+    <linearGradient id="silver" x2="0" y2="1">
+      <stop stop-color="#f8fafb"/><stop offset="1" stop-color="#bdcdd4"/>
+    </linearGradient>
+  </defs>
+  <rect width="840" height="426" fill="#f4f7f8"/>
+  <g font-family="Avenir Next, system-ui, -apple-system, 'Segoe UI', sans-serif">
+    <text x="36" y="35" fill="#00695e" font-size="13" font-weight="650">SEMANTIC LAYER</text>
+    <path d="M164 31h42" stroke="#82b9b7"/>
+    <text x="220" y="35" fill="#00695e" font-size="13">03 / SOURCES</text>
+    <text x="36" y="81" fill="#102d3b" font-size="32" font-weight="650">Connect to the data you already use</text>
+    <text x="36" y="113" fill="#405d6a" font-size="17">19 connection options: 13 direct connections and 6 templates.</text>
+    <path d="M36 134h768M36 254h768M420 151v86m0 33v86M36 371h768" fill="none" stroke="#c6dcdc"/>
+    <g transform="translate(36 166)">
+      <ellipse cx="25" cy="49" rx="24" ry="5" fill="#dbe5e7"/>
+      <path d="M4 32h42v9c0 10-42 10-42 0z" fill="#164252"/>
+      <path d="M4 22h42v11c0 10-42 10-42 0z" fill="url(#teal)"/>
+      <path d="M4 12h42v11c0 10-42 10-42 0z" fill="url(#silver)"/>
+      <ellipse cx="25" cy="12" rx="21" ry="8" fill="#e5ebee" stroke="#b8cbd1"/>
+      <ellipse cx="25" cy="12" rx="14" ry="4" fill="none" stroke="#c8d7dc"/>
+      <circle cx="25" cy="34" r="1.6" fill="#b8e7df"/>
+    </g>
+    <g transform="translate(443 166)">
+      <ellipse cx="25" cy="49" rx="24" ry="5" fill="#dbe5e7"/>
+      <path d="M2 37l25-10 22 10v5L25 52 2 42z" fill="#a9bcc6"/>
+      <path d="M2 37l25-10 22 10-24 10z" fill="url(#silver)"/>
+      <path d="M10 22l8-4 6 3v18l-8 4-6-3z" fill="#709ba9"/>
+      <path d="M10 22l8-4 6 3-8 4z" fill="#b0cbd2"/>
+      <path d="M21 15l8-4 6 3v21l-8 4-6-3z" fill="url(#teal)"/>
+      <path d="M21 15l8-4 6 3-8 4z" fill="#a2d0cf"/>
+      <path d="M32 9l8-4 6 3v23l-8 4-6-3z" fill="#164252"/>
+      <path d="M32 9l8-4 6 3-8 4z" fill="#4a7b8c"/>
+    </g>
+    <g transform="translate(36 282)">
+      <ellipse cx="25" cy="49" rx="24" ry="5" fill="#dbe5e7"/>
+      <path d="M12 31h29a9 9 0 0 1 0 17H13a9 9 0 0 1-1-17z" fill="#164252"/>
+      <path d="M12 43a10 10 0 0 1-2-20 12 12 0 0 1 22-5 12 12 0 0 1 7 8 9 9 0 0 1 2 17z" fill="url(#silver)" stroke="#b8cbd1"/>
+      <path d="M15 34h19" stroke="#6fb1b1" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="25" cy="34" r="3" fill="#2e908c"/>
+    </g>
+    <g transform="translate(443 282)">
+      <ellipse cx="25" cy="49" rx="24" ry="5" fill="#dbe5e7"/>
+      <path d="M4 30l27-12 16 10v8L20 49 4 39z" fill="#164252"/>
+      <path d="M4 30l27-12 16 10-27 13z" fill="url(#teal)"/>
+      <path d="M4 20L31 8l16 10v6L20 37 4 27z" fill="#bdcdd4"/>
+      <path d="M4 20L31 8l16 10-27 13z" fill="url(#silver)" stroke="#c9d9df"/>
+      <path d="M17 22l14-6" stroke="#6fb1b1" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g fill="#102d3b" font-size="18" font-weight="650">
+      <text x="101" y="178">SQL databases</text>
+      <text x="508" y="178">Query engines</text>
+      <text x="101" y="295">Cloud analytics</text>
+      <text x="508" y="295">Connection templates</text>
+    </g>
+    <g fill="#405d6a" font-size="16">
+      <text x="101" y="205"><tspan x="101">SQLite · MySQL</tspan><tspan x="101" dy="23">PostgreSQL · SQL Server</tspan></text>
+      <text x="508" y="205"><tspan x="508">ClickHouse · Trino</tspan><tspan x="508" dy="23">PrestoDB · Starburst</tspan></text>
+      <text x="101" y="322"><tspan x="101">BigQuery · Snowflake · Databricks</tspan><tspan x="101" dy="23">Amazon Athena · MotherDuck</tspan></text>
+      <text x="508" y="322"><tspan x="508">MariaDB · StarRocks · Amazon Redshift</tspan><tspan x="508" dy="23">AlloyDB · Cloud SQL · Amazon RDS</tspan></text>
+    </g>
+    <circle cx="41" cy="398" r="3.5" fill="#cb732b"/>
+    <text x="54" y="403" fill="#00695e" font-size="16">Register multiple sources, then link each table to its connection.</text>
+  </g>
+</svg>

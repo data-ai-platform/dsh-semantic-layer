@@ -30,6 +30,7 @@
     "docs/DETAIL.md",
     "docs/DETAIL.zh.md",
     "docs/preview.svg",
+    "docs/data-sources.svg",
     "docs/*.png",
     "screenshots.json",
     "icon.svg",
