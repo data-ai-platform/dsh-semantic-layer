@@ -923,6 +923,42 @@ function buildStore(filePath, load, save) {
     }
   }
 
+  function makeConnection(fields, stamp) {
+    return {
+      id: 'conn-' + randomBytes(6).toString('hex'),
+      name: fields.name, kind: fields.kind, description: fields.description,
+      ...(fields.provider && { provider: fields.provider }),
+      ...(fields.warehouseId && { warehouseId: fields.warehouseId }),
+      ...(fields.location && { location: fields.location }),
+      host: fields.host, port: fields.port, user: fields.user, database: fields.database,
+      filePath: fields.filePath, ssl: fields.ssl, hasPassword: Boolean(fields.hasPassword),
+      lastTestStatus: null, lastTestMessage: '', lastTestedAt: null,
+      createdAt: stamp, updatedAt: stamp,
+    }
+  }
+
+  function addTable(lib, fields, stamp) {
+    if (fields.name === undefined) fail('名称不能为空')
+    const tableName = fields.tableName ?? ''
+    assertUniqueTable(lib, tableName)
+    const table = {
+      id: newId('tbl'), name: fields.name, tableName, database: fields.database ?? '',
+      description: fields.description ?? '', tags: fields.tags ?? [], connectionId: fields.connectionId ?? '',
+      timeGranularity: fields.timeGranularity ?? '', tableScope: fields.tableScope ?? '',
+      ...tableAnnotations(fields), fields: (fields.fields ?? []).map(field => newField(field, stamp)),
+      createdAt: stamp, updatedAt: stamp,
+    }
+    const seen = new Set()
+    for (const field of table.fields) {
+      const key = field.name.toLowerCase()
+      if (seen.has(key)) throw new SemanticError('DUPLICATE', `该数据表中已存在字段「${field.name}」`)
+      seen.add(key)
+    }
+    lib.tables.push(table)
+    lib.updatedAt = stamp
+    return table
+  }
+
   function modelOperations(key) {
     const { prefix, label, defaults, text } = MODEL_ASSETS[key]
     function find(lib, id) {
@@ -1089,25 +1125,8 @@ function buildStore(filePath, load, save) {
         if (fields.name === undefined) fail('名称不能为空')
         const data = await load()
         const lib = findLibrary(data, libId)
-        const tableName = fields.tableName ?? ''
-        assertUniqueTable(lib, tableName)
         if (fields.connectionId !== undefined) assertKnownConnection(data, fields.connectionId)
-        const stamp = now()
-        const table = {
-          id: newId('tbl'), name: fields.name, tableName, database: fields.database ?? '',
-          description: fields.description ?? '', tags: fields.tags ?? [], connectionId: fields.connectionId ?? '',
-          timeGranularity: fields.timeGranularity ?? '', tableScope: fields.tableScope ?? '',
-          ...tableAnnotations(fields), fields: (fields.fields ?? []).map(field => newField(field, stamp)),
-          createdAt: stamp, updatedAt: stamp,
-        }
-        const seen = new Set()
-        for (const field of table.fields) {
-          const key = field.name.toLowerCase()
-          if (seen.has(key)) throw new SemanticError('DUPLICATE', `该数据表中已存在字段「${field.name}」`)
-          seen.add(key)
-        }
-        lib.tables.push(table)
-        lib.updatedAt = stamp
+        const table = addTable(lib, fields, now())
         await save(data)
         return clone(table)
       })
@@ -1518,21 +1537,30 @@ function buildStore(filePath, load, save) {
         const fields = validateConnectionCreate(input ?? {})
         const data = await load()
         assertUniqueConnection(data, fields.name)
-        const stamp = now()
-        const connection = {
-          id: 'conn-' + randomBytes(6).toString('hex'),
-          name: fields.name, kind: fields.kind, description: fields.description,
-           ...(fields.provider && { provider: fields.provider }),
-           ...(fields.warehouseId && { warehouseId: fields.warehouseId }),
-           ...(fields.location && { location: fields.location }),
-          host: fields.host, port: fields.port, user: fields.user, database: fields.database,
-          filePath: fields.filePath, ssl: fields.ssl, hasPassword: Boolean(fields.hasPassword),
-          lastTestStatus: null, lastTestMessage: '', lastTestedAt: null,
-          createdAt: stamp, updatedAt: stamp,
-        }
+        const connection = makeConnection(fields, now())
         data.connections.push(connection)
         await save(data)
         return clone(connection)
+      })
+    },
+
+    // Internal only: publish the completed snapshot and all its semantic tables together.
+    registerFileImport(libId, { name, filePath, sourceFile, tables }) {
+      return locked(async () => {
+        const data = await load()
+        const lib = findLibrary(data, libId)
+        const fields = validateConnectionCreate({ kind: 'sqlite', name, filePath })
+        assertUniqueConnection(data, fields.name)
+        const stamp = now()
+        const connection = { ...makeConnection(fields, stamp), sourceFile }
+        const summaries = tables.map(({ rowCount, ...input }) => {
+          const metadata = validateTablePatch({ ...input, connectionId: connection.id })
+          const table = addTable(lib, metadata, stamp)
+          return { id: table.id, name: table.name, tableName: table.tableName, rowCount }
+        })
+        data.connections.push(connection)
+        await save(data)
+        return { connection: clone(connection), tables: summaries, libraryId: lib.id }
       })
     },
 
@@ -1540,6 +1568,9 @@ function buildStore(filePath, load, save) {
       return locked(async () => {
         const data = await load()
         const connection = findConnection(data, connectionId)
+        if (connection.sourceFile && Object.keys(patch ?? {}).some(key => !['name', 'description'].includes(key))) {
+          fail('不能修改文件快照的连接配置，请重新导入原文件')
+        }
         const fields = validateConnectionPatch(patch ?? {}, connection.kind)
         const changesProvider = fields.provider !== undefined && (fields.provider || undefined) !== connection.provider
         if (changesProvider && fields.ssl === undefined && isCloudConnectionProvider(fields.provider)) fields.ssl = true

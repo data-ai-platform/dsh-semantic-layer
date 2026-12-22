@@ -7,6 +7,7 @@
  */
 import { LIMITS, SemanticError, exportMarkdown, qualityScore } from './store.js'
 import { assertSessionId } from './bindings.js'
+import { MAX_FILE_BYTES, importError } from './file-import.js'
 
 const API_PREFIX = '/semantic-layer/api'
 const MAX_BODY = 1024 * 1024
@@ -24,6 +25,7 @@ const CHILD_ROUTES = new Map([
 const STATUS = {
   INVALID_INPUT: 400,
   INVALID_JSON: 400,
+  IMPORT_INVALID: 400,
   NOT_FOUND: 404,
   DUPLICATE: 409,
   IN_USE: 409,
@@ -103,6 +105,33 @@ async function readJsonBody(req, method, maxBody) {
   return body
 }
 
+async function readFileBody(req) {
+  if (String(req.headers['content-type'] ?? '').toLowerCase() !== 'application/octet-stream') {
+    throw new SemanticError('UNSUPPORTED_MEDIA_TYPE', '文件请求体必须是 application/octet-stream')
+  }
+  const decodeHeader = key => {
+    const value = req.headers[key]
+    if (value === undefined) return undefined
+    try { return decodeURIComponent(value) } catch { throw new SemanticError('INVALID_INPUT', '文件导入请求头编码无效') }
+  }
+  const fileName = decodeHeader('x-file-name')
+  const connectionName = decodeHeader('x-connection-name')
+  if (!fileName) throw importError('UNSUPPORTED_FORMAT')
+  const tooLarge = () => new SemanticError('PAYLOAD_TOO_LARGE', '文件不能超过 10 MiB')
+  if (Number(req.headers['content-length']) > MAX_FILE_BYTES) throw tooLarge()
+  let size = 0
+  const chunks = []
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += chunk.length
+    if (size > MAX_FILE_BYTES) {
+      req.resume()
+      throw tooLarge()
+    }
+    chunks.push(chunk)
+  }
+  return { fileName, connectionName, data: Buffer.concat(chunks, size) }
+}
+
 function sameOrigin(req) {
   const origin = req.headers.origin
   if (origin === undefined) return true
@@ -146,6 +175,9 @@ export function createSemanticApiHandler(store, options = {}) {
         segments = url.pathname.slice(API_PREFIX.length).split('/').filter(Boolean).map(decodeURIComponent)
       } catch {
         throw new SemanticError('INVALID_INPUT', '路径编码无效')
+      }
+      if (method === 'POST' && segments.length === 3 && segments[0] === 'libraries' && segments[2] === 'file-imports') {
+        return sendJson(res, 201, await requireConnections().importFile(segments[1], await readFileBody(req)))
       }
       const isDocumentWrite = segments[0] === 'libraries' && segments[2] === 'documents' &&
         ((segments.length === 3 && method === 'POST') || (segments.length === 4 && method === 'PATCH'))

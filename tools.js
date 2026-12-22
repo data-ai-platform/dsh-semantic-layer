@@ -8,6 +8,7 @@ import { CARDINALITIES, CLOUD_IDENTITY_KINDS, CONNECTION_KINDS, CONNECTION_PROVI
 import { searchLibrary } from './search.js'
 
 function describeConnectionTarget(connection) {
+  if (connection.sourceFile) return `本地文件快照：${connection.sourceFile}`
   if (connection.kind === 'sqlite') return connection.filePath
   if (CLOUD_IDENTITY_KINDS.includes(connection.kind)) return [connection.database, connection.location, connection.warehouseId, '宿主云身份'].filter(Boolean).join(' · ')
   return `${connection.host}:${connection.port}/${connection.database}${connection.user ? `（${connection.kind === 'snowflake' ? '角色' : '用户'} ${connection.user}）` : ''}${connection.warehouseId ? ` · ${connection.warehouseId}` : ''}`
@@ -580,7 +581,7 @@ export function createSemanticTools(store, connections = null) {
     },
     {
       name: 'semantic_list_connections',
-      description: '列出语义层已配置的数据库连接（名称、类型、主机、端口、数据库、是否已保存密码、最近连通性测试结果），不返回密码。编写 semantic_query 前先用它确认可用的连接。',
+       description: '列出语义层数据库连接和已导入的本地文件快照（不返回密码）。编写 semantic_query 前先用它确认可用的连接。',
       parameters: { type: 'object', properties: {} },
       output: textOutput,
       async execute(args, exec) {
@@ -594,7 +595,7 @@ export function createSemanticTools(store, connections = null) {
               const test = item.lastTestStatus === 'ok' ? '连接正常' : item.lastTestStatus === 'error' ? `上次测试失败：${item.lastTestMessage}` : '尚未测试'
               return `- ${item.name}（${item.id}，${item.kind}）：${where}，${test}`
             })
-           return { text: lines.join('\n'), data: { connections: list.map(item => pickDefined(item, ['id', 'name', 'kind', 'provider', 'description', 'host', 'port', 'user', 'database', 'location', 'warehouseId', 'filePath', 'ssl', 'hasPassword', 'lastTestStatus', 'lastTestMessage'])) } }
+            return { text: lines.join('\n'), data: { connections: list.map(item => pickDefined(item, ['id', 'name', 'kind', 'provider', 'description', 'host', 'port', 'user', 'database', 'location', 'warehouseId', item.sourceFile ? 'sourceFile' : 'filePath', 'ssl', 'hasPassword', 'lastTestStatus', 'lastTestMessage'])) } }
         } catch (error) { throw toolError(error) }
       },
       isConcurrencySafe: () => true,

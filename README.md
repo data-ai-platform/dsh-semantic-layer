@@ -6,7 +6,7 @@ Ask questions about your data in DeepSeek Harness. Save metric definitions, tabl
 
 Does “new user” mean signup or first activation? Define it once, then reuse the same definition for both the weekly total and the breakdown by channel.
 
-**Connect your existing data:** 19 [connection options](#database-connections) cover local SQLite files, operational databases, query engines, and cloud warehouses.
+**Connect your existing data:** [Import local CSV and Excel files](#import-local-files) or use one of 19 [database connection options](#database-connections), including local SQLite, operational databases, query engines, and cloud warehouses.
 
 [Install](#installation) · [Try Northwind](#try-the-included-northwind-example) · [Connect your data](#database-connections)
 
@@ -48,6 +48,14 @@ For example, define **new users** as distinct users by first activation date, ex
 The library selection applies to the current conversation. Later requests use the latest definitions. Switch back to **No semantic library** to stop adding library context to that conversation.
 
 ![Set up a read-only connection, define a new-user metric, and check the answer against a weekly report](docs/setup.png)
+
+## Import local files
+
+Open a semantic library and choose **Add → Import CSV / Excel**, or open the same import dialog from **Database connections** and select a destination library. The plugin stores a separate, read-only SQLite snapshot on the DSH host without writing to any existing database. It registers tables and fields in the library so you can select it in chat or query the snapshot with `semantic_query`.
+
+- Import comma-delimited UTF-8 CSV (a BOM is optional) or Excel `.xlsx`, not legacy `.xls`. Limits per file: 10 MiB, 50,000 data rows, one million cells, 300 columns per table, and 20 worksheets per workbook.
+- The first nonempty row supplies the headers. Each nonempty Excel worksheet becomes a table. Headers that cannot be semantic field names are converted to SQL column names; the original labels are retained as aliases. CSV infers numeric columns but preserves identifiers with leading zeroes. Excel formulas are not recalculated; only saved results are read.
+- Later edits to the original are not synced. Import again to capture new data. Delete or unlink semantic tables before deleting their snapshot connection. Deleting the snapshot does not delete the original file.
 
 ## Database connections
 

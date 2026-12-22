@@ -8,6 +8,7 @@ window.__ModuleLoader__.load({
     const NS = 'semanticLayer'
     const PANEL_ID = 'semantic-layer'
     const MAX_LIB_DESC = 2000
+    const MAX_IMPORT_BYTES = 10 * 1024 * 1024
     const TRINO_KINDS = ['trino', 'presto', 'starburst']
     const WAREHOUSE_KINDS = ['snowflake', 'databricks']
     const CLOUD_IDENTITY_KINDS = ['bigquery', 'athena']
@@ -88,6 +89,22 @@ window.__ModuleLoader__.load({
       connectionsSideHint: '在这里管理数据库连接，再到语义库里关联数据表并查询数据。',
       newConnection: '新建连接', newConnectionTitle: '新建数据库连接', editConnectionTitle: '编辑数据库连接',
       connButton: '数据库连接', connButtonTitle: '添加或管理数据库连接', connManagerHint: '连接配置保存在本机；密码保存在 DSH 凭证服务中，不会回显。', connAdd: '添加数据库连接',
+      fileImport: '导入 CSV / Excel', fileImportTarget: '目标语义库', fileImportNoLibrary: '请先新建语义库，再导入 CSV 或 Excel 文件。',
+      fileImportSource: '本地文件', fileImportHelp: '导入会创建只读快照，原文件不变，后续修改也不会同步。Excel 每张非空工作表各生成一张表；公式不重新计算，未保存的结果留空。',
+      fileImportDuplicate: '数据源名称已被占用，请填写其他名称。', fileImportAlreadyRunning: '已有文件正在导入，请稍后重试。',
+      fileImportUnlinkFirst: '请先删除下列语义表或解除它们与此数据源的关联，再删除快照。',
+      fileImportFormat: '支持 UTF-8 逗号分隔的 CSV 或 Excel (.xlsx)，最大 10 MiB。首个非空行用作表头。',
+      fileImportName: '连接名称（选填）', fileImportNameHint: '留空时使用不带扩展名的文件名。',
+      fileImportSubmit: '导入', fileImportBusy: '正在导入文件并创建数据表…', fileImportDone: '已从「{name}」导入 {count} 张数据表', fileImportDoneOne: '已从「{name}」导入 1 张数据表',
+      fileImportInvalid: '无法导入此文件。请检查文件格式和表头后重试。',
+      fileImportUnconfirmed: '无法确认导入是否完成。再次导入前，请先在目标语义库中查看是否已有新表。',
+      fileImportType: '请选择 .csv 或 .xlsx 文件。不支持旧版 Excel (.xls) 文件。', fileImportTooLarge: '文件超过 10 MiB。请缩小文件后重试。',
+      fileImportEmpty: '文件中没有可导入的数据表。请检查表头和内容。', fileImportCsv: '此 CSV 文件的格式无效。请重新导出为以逗号分隔的 CSV。',
+      fileImportXlsx: '无法读取此 Excel 工作簿。请另存为有效的 .xlsx 文件后重试。', fileImportEncoding: 'CSV 不是 UTF-8 编码。请重新导出为 UTF-8 CSV。',
+      fileImportShape: '数据行的列与表头不匹配。请检查表头和各行的列数。', fileImportLimit: '数据量超出导入限制。请拆分成较小的文件后重试。',
+      fileImportTimeout: '导入超时。请尝试导入较小的文件。', fileImportSnapshot: '文件快照 · 只读',
+      fileImportTestFailed: '无法打开导入的快照。请尝试重新导入原文件。',
+      deleteFileImportConfirmBody: '确定删除「{name}」及其只读快照吗？原文件不会被修改或删除。',
       recheckTableSource: '已切换到新连接。请重新选择数据表，或确认草稿中的库名和物理表名仍适用。',
       connectionName: '连接名称', connectionNamePlaceholder: '例如：只读数仓', connectionDescription: '用途说明', connectionDescriptionPlaceholder: '例如：核心交易只读库，用于订单分析',
       connectionKind: '数据库类型', connectionHost: '主机地址', connectionHostPlaceholder: '例如：db.internal 或 127.0.0.1', connectionPort: '端口', connectionPortPlaceholder: '3306',
@@ -186,6 +203,22 @@ window.__ModuleLoader__.load({
       connectionsSideHint: 'Manage database connections here, then link tables in a semantic library and query the data.',
       newConnection: 'New connection', newConnectionTitle: 'New database connection', editConnectionTitle: 'Edit database connection',
       connButton: 'Database connections', connButtonTitle: 'Add or manage database connections', connManagerHint: 'Connection settings stay on this machine; passwords are kept in the DSH credential service and never shown.', connAdd: 'Add database connection',
+      fileImport: 'Import CSV / Excel', fileImportTarget: 'Destination library', fileImportNoLibrary: 'Create a semantic library before importing a CSV or Excel file.',
+      fileImportSource: 'Local file', fileImportHelp: 'Import creates a read-only snapshot. The original file is unchanged, and later edits are not synced. Each nonempty Excel worksheet becomes a table. Formulas are not recalculated; unsaved results are left blank.',
+      fileImportDuplicate: 'That data source name is already in use. Enter a different name.', fileImportAlreadyRunning: 'Another file is being imported. Try again shortly.',
+      fileImportUnlinkFirst: 'Delete or unlink the semantic tables listed below before deleting the snapshot.',
+      fileImportFormat: 'Choose a comma-separated UTF-8 CSV or Excel (.xlsx) file, up to 10 MiB. The first nonempty row supplies the column headers.',
+      fileImportName: 'Connection name (optional)', fileImportNameHint: 'If left blank, the filename without its extension is used.',
+      fileImportSubmit: 'Import', fileImportBusy: 'Importing the file and creating tables…', fileImportDone: 'Imported {count} tables from “{name}”', fileImportDoneOne: 'Imported 1 table from “{name}”',
+      fileImportInvalid: 'Could not import this file. Check the file format and column headers and try again.',
+      fileImportUnconfirmed: 'Could not confirm that the import finished. Check the destination library for new tables before importing again.',
+      fileImportType: 'Choose a .csv or .xlsx file. Older Excel (.xls) files are not supported.', fileImportTooLarge: 'The file exceeds 10 MiB. Reduce its size and try again.',
+      fileImportEmpty: 'There are no tables to import. Check the file for headers and data.', fileImportCsv: 'This CSV is not formatted correctly. Export it as a comma-separated CSV and try again.',
+      fileImportXlsx: 'Could not read this Excel workbook. Save it as a valid .xlsx file and try again.', fileImportEncoding: 'This CSV is not encoded as UTF-8. Export it as a UTF-8 CSV and try again.',
+      fileImportShape: 'Data rows do not match the headers. Check the headers and the number of columns in each row.', fileImportLimit: 'The data exceeds the import limits. Split it into smaller files and try again.',
+      fileImportTimeout: 'The import timed out. Try importing a smaller file.', fileImportSnapshot: 'File snapshot · Read-only',
+      fileImportTestFailed: 'Could not open the imported snapshot. Try importing the original file again.',
+      deleteFileImportConfirmBody: 'Delete “{name}” and its read-only snapshot? The original file will not be changed or deleted.',
       recheckTableSource: 'The new connection is selected. Choose a table again or verify the database and physical table name in your draft.',
       connectionName: 'Connection name', connectionNamePlaceholder: 'e.g. Read-only warehouse', connectionDescription: 'Purpose', connectionDescriptionPlaceholder: 'e.g. Read-only production database for order analysis',
       connectionKind: 'Database type', connectionHost: 'Host', connectionHostPlaceholder: 'e.g. db.internal or 127.0.0.1', connectionPort: 'Port', connectionPortPlaceholder: '3306',
@@ -681,6 +714,9 @@ window.__ModuleLoader__.load({
 .sl-req { color:var(--dsw-alias-state-error-primary); margin-left:3px; }
 .sl-field input, .sl-field textarea { width:100%; padding:8px 10px; border:1px solid var(--dsw-alias-border-l2); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font-size:13.5px; line-height:20px; }
 .sl-field input { height:36px; }
+.sl-field input[type="file"] { height:auto; }
+.sl-field input[type="file"]::file-selector-button { margin-inline-end:10px; padding:4px 9px; border:1px solid var(--dsw-alias-border-l2); border-radius:6px; background:var(--dsw-alias-bg-layer-2); color:inherit; font:inherit; cursor:pointer; }
+.sl-field input[type="file"]:disabled::file-selector-button { cursor:default; }
 .sl-field textarea { min-height:82px; resize:vertical; }
 .sl-field input::placeholder, .sl-field textarea::placeholder { color:var(--dsw-alias-label-secondary); opacity:.72; }
 .sl-field input:focus, .sl-field textarea:focus { border-color:var(--dsw-alias-brand-primary); box-shadow:0 0 0 1px var(--dsw-alias-brand-primary); }
@@ -847,8 +883,11 @@ window.__ModuleLoader__.load({
     }
 
     async function api(path, options = {}) {
-      const init = { method: options.method ?? 'GET', credentials: 'same-origin', headers: {} }
-      if (options.body !== undefined) {
+      const init = { method: options.method ?? 'GET', credentials: 'same-origin', headers: { ...options.headers } }
+      if (options.signal) init.signal = options.signal
+      if (options.rawBody !== undefined) {
+        init.body = options.rawBody
+      } else if (options.body !== undefined) {
         init.headers['content-type'] = 'application/json'
         init.body = JSON.stringify(options.body)
       }
@@ -859,7 +898,8 @@ window.__ModuleLoader__.load({
         throw new ApiError('', 0, 'NETWORK')
       }
       let payload
-      const text = await res.text()
+      let text
+      try { text = await res.text() } catch { throw new ApiError('', res.status, 'BAD_RESPONSE') }
       try { payload = text === '' ? undefined : JSON.parse(text) } catch { payload = undefined }
       if (!res.ok) {
         const code = payload && payload.error && payload.error.code
@@ -879,6 +919,13 @@ window.__ModuleLoader__.load({
       FORBIDDEN: 'errorForbidden', IN_USE: 'assetInUse', NO_CREDENTIALS: 'errorNoCredentials',
       QUERY_REJECTED: 'errorQueryRejected',
     }
+
+    const FILE_IMPORT_ERROR_KEYS = new Map([
+      ['UNSUPPORTED_FORMAT', 'fileImportType'], ['EMPTY_FILE', 'fileImportEmpty'],
+      ['INVALID_CSV', 'fileImportCsv'], ['INVALID_XLSX', 'fileImportXlsx'], ['CSV_ENCODING', 'fileImportEncoding'],
+      ['ROW_SHAPE', 'fileImportShape'], ['IMPORT_LIMIT', 'fileImportLimit'], ['IMPORT_TIMEOUT', 'fileImportTimeout'],
+      ['IMPORT_BUSY', 'fileImportAlreadyRunning'],
+    ])
 
     function messageFor(error, t) {
       if (error instanceof ApiError) {
@@ -973,11 +1020,11 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ */
     /* modal primitives                                                    */
     /* ------------------------------------------------------------------ */
-    function Modal({ title, onClose, t, children, wide = false }) {
+    function Modal({ title, onClose, t, children, wide = false, dismissible = true }) {
       const ref = useRef(null)
       const titleId = useId()
       const closeRef = useRef(onClose)
-      closeRef.current = onClose
+      closeRef.current = dismissible ? onClose : null
       const tRef = useRef(t)
       tRef.current = t
       useEffect(() => {
@@ -1029,7 +1076,7 @@ window.__ModuleLoader__.load({
       },
       h('div', { className: 'sl-modal-head' },
         h('h2', { id: titleId }, title),
-        h('button', { type: 'button', className: 'sl-modal-close', 'aria-label': t('close'), title: t('close'), onClick: () => closeRef.current && closeRef.current() }, h(Icon, { name: 'x', size: 16 }))),
+        h('button', { type: 'button', className: 'sl-modal-close', disabled: !dismissible, 'aria-label': t('close'), title: t('close'), onClick: () => closeRef.current && closeRef.current() }, h(Icon, { name: 'x', size: 16 }))),
       children))
     }
 
@@ -1037,7 +1084,7 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'sl-field' },
         h('label', { htmlFor: id }, label, required ? h('span', { className: 'sl-req', 'aria-hidden': true }, '*') : null),
         children,
-        hint ? h('span', { className: 'sl-hint' }, hint) : null)
+        hint ? h('span', { id: id + '-hint', className: 'sl-hint' }, hint) : null)
     }
 
     function AssetDialog({ t, section, initial, tables, contextTable, onSubmit, onClose }) {
@@ -1726,6 +1773,64 @@ window.__ModuleLoader__.load({
           h('button', { type: 'submit', className: 'sl-btn sl-btn--primary', disabled: busy || !target }, t(busy ? 'saving' : keepOriginal ? 'copyTableAction' : 'moveTableAction')))))
     }
 
+    function FileImportDialog({ t, libraries, initialLibraryId, chooseLibrary, onSubmit, onClose }) {
+      const ids = { library: useId(), file: useId(), name: useId(), help: useId() }
+      const [libraryId, setLibraryId] = useState(initialLibraryId || (libraries.length === 1 ? libraries[0].id : ''))
+      const [file, setFile] = useState(null)
+      const [connectionName, setConnectionName] = useState('')
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState('')
+      const inFlight = useRef(false)
+      const target = libraries.find(lib => lib.id === libraryId)
+      const fileIssue = !file ? '' : !/\.(csv|xlsx)$/i.test(file.name) ? 'fileImportType'
+        : file.size > MAX_IMPORT_BYTES ? 'fileImportTooLarge' : file.size === 0 ? 'fileImportEmpty' : ''
+
+      const close = () => { if (!inFlight.current) onClose() }
+      const submit = async event => {
+        event.preventDefault()
+        if (!target || !file || fileIssue || inFlight.current) return
+        inFlight.current = true
+        setBusy(true); setError('')
+        try {
+          await onSubmit(target.id, file, connectionName.trim())
+        } catch (err) {
+          if (err instanceof ApiError && err.code === 'IMPORT_INVALID') {
+            setError(t(FILE_IMPORT_ERROR_KEYS.get(err.reason) || 'fileImportInvalid'))
+          } else if (err instanceof ApiError && err.code === 'DUPLICATE') {
+            setError(t('fileImportDuplicate'))
+          } else if (err instanceof ApiError && (err.status === 413 || err.code === 'PAYLOAD_TOO_LARGE')) {
+            setError(t('fileImportTooLarge'))
+          } else if (err instanceof ApiError && (err.code === 'NETWORK' || err.code === 'BAD_RESPONSE')) {
+            setError(t('fileImportUnconfirmed'))
+          } else {
+            setError(messageFor(err, t))
+          }
+          inFlight.current = false
+          setBusy(false)
+        }
+      }
+
+      return h(Modal, { title: t('fileImport'), t, onClose: close, dismissible: !busy },
+        h('p', { id: ids.help, className: 'sl-modal-text' }, t('fileImportHelp')),
+        h('form', { onSubmit: submit },
+          error || fileIssue ? h('p', { className: 'sl-form-error', role: 'alert' }, error || t(fileIssue)) : null,
+          h(FormField, { id: ids.library, label: t('fileImportTarget'), required: chooseLibrary }, chooseLibrary
+            ? h('select', { id: ids.library, className: 'sl-select', value: target?.id || '', required: true, disabled: busy, 'data-autofocus': !target ? 'true' : undefined, onChange: e => { setLibraryId(e.target.value); setError('') } },
+              h('option', { value: '', disabled: true }, '—'), libraries.map(lib => h('option', { key: lib.id, value: lib.id }, lib.name)))
+            : h('input', { id: ids.library, readOnly: true, value: target?.name || '—' })),
+          h(FormField, { id: ids.file, label: t('fileImportSource'), required: true, hint: t('fileImportFormat') },
+            h('input', { id: ids.file, type: 'file', accept: '.csv,.xlsx', required: true, disabled: busy, 'data-autofocus': target ? 'true' : undefined,
+              'aria-describedby': ids.file + '-hint ' + ids.help, 'aria-invalid': fileIssue ? 'true' : undefined,
+              onChange: e => { setFile(e.currentTarget.files?.[0] || null); setError('') } })),
+          h(FormField, { id: ids.name, label: t('fileImportName'), hint: t('fileImportNameHint') },
+            h('input', { id: ids.name, value: connectionName, maxLength: 80, autoComplete: 'off', disabled: busy, 'aria-describedby': ids.name + '-hint', onChange: e => { setConnectionName(e.target.value); setError('') } })),
+          h('p', { className: 'sl-hint sl-conn-testing', role: 'status' }, busy ? h(React.Fragment, null,
+            h('span', { className: 'sl-spin' }, h(Icon, { name: 'refresh', size: 13 })), t('fileImportBusy')) : null),
+          h('div', { className: 'sl-modal-foot' },
+            h('button', { type: 'button', className: 'sl-btn sl-btn--secondary', disabled: busy, onClick: close }, t('cancel')),
+            h('button', { type: 'submit', className: 'sl-btn sl-btn--primary', disabled: busy || !target || !file || Boolean(fileIssue) }, t('fileImportSubmit')))))
+    }
+
     function ConnectionDialog({ t, mode, initial, onSubmit, onClose }) {
       const ids = { name: useId(), desc: useId(), host: useId(), port: useId(), user: useId(), password: useId(), database: useId(), filePath: useId(), kind: useId() }
       const [name, setName] = useState(initial ? initial.name : '')
@@ -1994,8 +2099,8 @@ window.__ModuleLoader__.load({
       }, [])
       useEffect(() => () => { if (toastTimer.current) window.clearTimeout(toastTimer.current) }, [])
 
-      const refresh = useCallback(async () => {
-        const [libraryResult, connectionResult] = await Promise.all([api('/libraries'), api('/connections')])
+      const refresh = useCallback(async (signal) => {
+        const [libraryResult, connectionResult] = await Promise.all([api('/libraries', { signal }), api('/connections', { signal })])
         const mine = libraryResult.libraries.filter(lib => lib.scope === 'user')
         setLibraries(mine)
         setConnections(connectionResult.connections)
@@ -2107,8 +2212,34 @@ window.__ModuleLoader__.load({
       const openEditAiField = (field) => setModal({ type: 'field', mode: 'label', initial: field })
       const openEditEnumField = (field) => setModal({ type: 'field', mode: 'enum', initial: field })
       const openNewConnection = (backToConnections = false) => setModal({ type: 'connection', mode: 'create', backToConnections })
-      const openEditConnection = (connection) => setModal({ type: 'connection', mode: 'edit', initial: connection, backToConnections: true })
+      const openEditConnection = (connection) => {
+        if (!connection.sourceFile) setModal({ type: 'connection', mode: 'edit', initial: connection, backToConnections: true })
+      }
       const openConnectionManager = () => setModal({ type: 'connections' })
+      const openFileImport = (backToConnections = false) => setModal({ type: 'file-import', libraryId: selectedLib?.id, backToConnections })
+
+      const importFile = async (libraryId, file, connectionName) => {
+        const result = await api('/libraries/' + encodeURIComponent(libraryId) + '/file-imports', {
+          method: 'POST', rawBody: file, signal: AbortSignal.timeout(60_000),
+          headers: {
+            'content-type': 'application/octet-stream',
+            'x-file-name': encodeURIComponent(file.name),
+            ...(connectionName ? { 'x-connection-name': encodeURIComponent(connectionName) } : {}),
+          },
+        })
+        if (!Array.isArray(result?.tables) || !result.tables[0]?.id || result.libraryId !== libraryId) {
+          throw new ApiError('', 0, 'BAD_RESPONSE')
+        }
+        const updated = await refresh(AbortSignal.timeout(10_000)).catch(() => [])
+        const library = updated.find(lib => lib.id === result.libraryId)
+        const firstTable = library?.tables.find(table => table.id === result.tables[0].id)
+        setModal(null)
+        if (firstTable) {
+          setQuery(current => matchesQuery(library, current) ? current : '')
+          openNestedTable(library, firstTable)
+        }
+        finishWrite(Boolean(firstTable), result.tables.length === 1 ? 'fileImportDoneOne' : 'fileImportDone', { name: file.name, count: result.tables.length })
+      }
 
       const createLibrary = async (values) => {
         const result = await api('/libraries', { method: 'POST', body: values })
@@ -2204,9 +2335,9 @@ window.__ModuleLoader__.load({
           const response = await api('/connections/' + encodeURIComponent(connection.id) + '/test', { method: 'POST', body: {} })
           const refreshed = await refreshAfterWrite()
           if (response.result.ok) showToast(refreshed ? t('connTestOk') : t('toastSavedStale'), refreshed ? 'success' : 'error')
-          else showToast(t('connTestFailed') + (response.result.message ? t('separator') + response.result.message : ''), 'error')
+          else showToast(connection.sourceFile ? t('fileImportTestFailed') : t('connTestFailed') + (response.result.message ? t('separator') + response.result.message : ''), 'error')
         } catch (error) {
-          showToast(messageFor(error, t), 'error')
+          showToast(connection.sourceFile ? t('fileImportTestFailed') : messageFor(error, t), 'error')
         } finally { setTestingConnectionId(null) }
       }
 
@@ -2287,7 +2418,7 @@ window.__ModuleLoader__.load({
         return out
       }
       const statusLabel = c => c.lastTestStatus === 'ok' ? t('connStatusOk') : c.lastTestStatus === 'error' ? t('connStatusError') : t('connStatusUntested')
-       const connectionWhere = c => CLOUD_IDENTITY_KINDS.includes(c.kind) ? [c.database, c.location, c.warehouseId].filter(Boolean).join(' · ') : c.kind === 'sqlite' ? c.filePath : `${c.host}:${c.port}/${c.database}`
+      const connectionWhere = c => c.sourceFile || (CLOUD_IDENTITY_KINDS.includes(c.kind) ? [c.database, c.location, c.warehouseId].filter(Boolean).join(' · ') : c.kind === 'sqlite' ? c.filePath : `${c.host}:${c.port}/${c.database}`)
 
       const renderSidebar = () => h('aside', { className: 'sl-side' },
         h('div', { className: 'sl-side-search' },
@@ -2358,7 +2489,8 @@ window.__ModuleLoader__.load({
           h(React.Fragment, null,
              h(MoreMenu, { t, triggerLabel: t('addMenu'), items: [
                ...(selectedLib ? [
-               { key: 'table', label: t('addTable'), icon: 'table', onSelect: openNewTable },
+                { key: 'table', label: t('addTable'), icon: 'table', onSelect: openNewTable },
+                { key: 'file-import', label: t('fileImport'), icon: 'documents', onSelect: () => openFileImport() },
                { key: 'metrics', label: t('addMetric'), icon: 'metrics', onSelect: () => addFromMenu(selectedLib, 'metrics') },
                { key: 'analysis-rules', label: t('addRule'), icon: 'analysis-rules', onSelect: () => addFromMenu(selectedLib, 'analysis-rules') },
                { key: 'sql-templates', label: t('addExample'), icon: 'sql-templates', onSelect: () => addFromMenu(selectedLib, 'sql-templates') },
@@ -2533,7 +2665,10 @@ window.__ModuleLoader__.load({
       const renderConnections = () => h(Modal, { title: t('connectionsTitle'), onClose: () => setModal(null), t, wide: true },
         h('div', { className: 'sl-conn-manager-head' },
           h('p', null, t('connManagerHint')),
-          h('button', { type: 'button', className: 'sl-btn sl-btn--primary sl-btn--small', onClick: () => openNewConnection(true) }, h(Icon, { name: 'plus', size: 14 }), t('connAdd'))),
+          h('div', { className: 'sl-conn-detail-actions' },
+            h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', disabled: !libraries.length, onClick: () => openFileImport(true) }, h(Icon, { name: 'documents', size: 14 }), t('fileImport')),
+            h('button', { type: 'button', className: 'sl-btn sl-btn--primary sl-btn--small', onClick: () => openNewConnection(true) }, h(Icon, { name: 'plus', size: 14 }), t('connAdd'))),
+          !libraries.length ? h('p', null, t('fileImportNoLibrary')) : null),
         h('div', { className: 'sl-conn-list' },
           connections.map((conn) => {
             const linked = linkedTablesFor(conn.id)
@@ -2542,21 +2677,22 @@ window.__ModuleLoader__.load({
             return h('div', { key: conn.id, id: 'sl-connection-' + conn.id, className: 'sl-conn-card' },
               h('div', { className: 'sl-conn-card-head' },
                 h('div', { style: { minWidth: 0 } },
-                  h('div', { className: 'sl-conn-card-name' }, h(Icon, { name: 'database', size: 17 }), h('span', { title: conn.name }, conn.name),
-                     h('span', { className: 'sl-pill' }, connectionTypeName(conn, t)),
-                    h('span', { className: 'sl-status sl-status--' + status }, h('span', { className: 'sl-status-dot', 'aria-hidden': 'true' }), statusLabel(conn)),
-                     h('span', { className: 'sl-pill' }, t(CLOUD_IDENTITY_KINDS.includes(conn.kind) ? 'cloudIdentityLabel' : conn.hasPassword ? 'connPasswordSavedShort' : 'connPasswordNone'))),
+                  h('div', { className: 'sl-conn-card-name' }, h(Icon, { name: conn.sourceFile ? 'documents' : 'database', size: 17 }), h('span', { title: conn.name }, conn.name),
+                     h('span', { className: 'sl-pill' }, conn.sourceFile ? t('fileImportSnapshot') : connectionTypeName(conn, t)),
+                     h('span', { className: 'sl-status sl-status--' + status }, h('span', { className: 'sl-status-dot', 'aria-hidden': 'true' }), statusLabel(conn)),
+                     !conn.sourceFile ? h('span', { className: 'sl-pill' }, t(CLOUD_IDENTITY_KINDS.includes(conn.kind) ? 'cloudIdentityLabel' : conn.hasPassword ? 'connPasswordSavedShort' : 'connPasswordNone')) : null),
                    h('p', { className: 'sl-conn-card-meta' }, connectionWhere(conn) + (conn.kind !== 'sqlite' && conn.user ? ' · ' + conn.user : '') + (conn.description ? ' · ' + conn.description : '')),
                   conn.lastTestedAt ? h('p', { className: 'sl-conn-card-meta' }, t('connTestedAt', { time: formatTime(conn.lastTestedAt, t) })) : null),
                 h('div', { className: 'sl-conn-card-actions' },
                   h('button', { type: 'button', className: 'sl-btn sl-btn--secondary sl-btn--small', onClick: () => testConnection(conn), disabled: Boolean(testingConnectionId) },
                     testing ? h('span', { className: 'sl-conn-testing' }, h('span', { className: 'sl-spin' }, h(Icon, { name: 'refresh', size: 13 })), t('connTesting')) : h(React.Fragment, null, h(Icon, { name: 'play', size: 12 }), t('connTest'))),
-                  h('button', { type: 'button', className: 'sl-icon-btn', 'aria-label': t('editConnectionTitle') + t('separator') + conn.name, title: t('editConnectionTitle'), onClick: () => openEditConnection(conn) }, h(Icon, { name: 'pencil', size: 15 })),
-                  h('button', { type: 'button', className: 'sl-icon-btn', 'aria-label': t('deleteConnectionConfirmTitle'), title: t('deleteConnectionConfirmTitle'), onClick: () => setModal({ type: 'confirm', title: t('deleteConnectionConfirmTitle'), message: t('deleteConnectionConfirmBody', { name: conn.name }), confirmLabel: t('deleteConnectionButton'), action: () => deleteConnection(conn), backToConnections: true }) }, h(Icon, { name: 'trash', size: 15 })))),
+                  !conn.sourceFile ? h('button', { type: 'button', className: 'sl-icon-btn', 'aria-label': t('editConnectionTitle') + t('separator') + conn.name, title: t('editConnectionTitle'), onClick: () => openEditConnection(conn) }, h(Icon, { name: 'pencil', size: 15 })) : null,
+                   h('button', { type: 'button', className: 'sl-icon-btn', disabled: Boolean(conn.sourceFile && linked.length), 'aria-label': t('deleteConnectionConfirmTitle') + t('separator') + conn.name, title: t(conn.sourceFile && linked.length ? 'fileImportUnlinkFirst' : 'deleteConnectionConfirmTitle'), onClick: () => setModal({ type: 'confirm', title: t('deleteConnectionConfirmTitle'), message: t(conn.sourceFile ? 'deleteFileImportConfirmBody' : 'deleteConnectionConfirmBody', { name: conn.name }), confirmLabel: t('deleteConnectionButton'), action: () => deleteConnection(conn), backToConnections: true }) }, h(Icon, { name: 'trash', size: 15 })))),
                CLOUD_IDENTITY_KINDS.includes(conn.kind) ? h('p', { className: 'sl-hint' }, t(conn.kind === 'athena' ? 'athenaTestNote' : 'bigqueryTestNote')) : null,
-               conn.lastTestStatus === 'error' && conn.lastTestMessage ? h('p', { className: 'sl-conn-error', role: 'alert' }, h('strong', null, t('connLastMessage') + t('separator')), conn.lastTestMessage) : null,
-              linked.length > 0 ? h('div', { className: 'sl-conn-linked' },
-                h('h3', null, t('connLinkedTables'), h('span', { className: 'sl-section-count' }, ' (' + linked.length + ')')),
+               status === 'error' && (conn.sourceFile || conn.lastTestMessage) ? h('p', { className: 'sl-conn-error', role: 'alert' }, h('strong', null, t('connLastMessage') + t('separator')), conn.sourceFile ? t('fileImportTestFailed') : conn.lastTestMessage) : null,
+               linked.length > 0 ? h('div', { className: 'sl-conn-linked' },
+                 h('h3', null, t('connLinkedTables'), h('span', { className: 'sl-section-count' }, ' (' + linked.length + ')')),
+                 conn.sourceFile ? h('p', { className: 'sl-hint' }, t('fileImportUnlinkFirst')) : null,
                 linked.map(({ lib, table }) => h('button', { key: lib.id + ':' + table.id, type: 'button', className: 'sl-linked-table', onClick: () => openTableFromConnection(lib.id, table.id) },
                   h(Icon, { name: 'table', size: 13 }), lib.name, h('em', null, '/'), table.name))) : null)
           })))
@@ -2607,6 +2743,10 @@ window.__ModuleLoader__.load({
           },
         }) : null,
         modal.type === 'connections' ? renderConnections() : null,
+        modal.type === 'file-import' ? h(FileImportDialog, {
+          t, libraries, initialLibraryId: modal.libraryId, chooseLibrary: modal.backToConnections,
+          onSubmit: importFile, onClose: () => setModal(modal.backToConnections ? { type: 'connections' } : null),
+        }) : null,
         modal.type === 'confirm' ? h(ConfirmDialog, {
           t, title: modal.title, message: modal.message, confirmLabel: modal.confirmLabel, onConfirm: modal.action, onClose: () => setModal(modal.backToConnections ? { type: 'connections' } : null),
         }) : null) : null

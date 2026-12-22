@@ -7,7 +7,15 @@
     "type": "git",
     "url": "git+https://github.com/data-ai-platform/dsh-semantic-layer.git"
   },
-  "keywords": ["dsh-plugin", "deepseek-harness", "semantic-layer", "text-to-sql", "data-analysis", "metrics", "sql"],
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "semantic-layer",
+    "text-to-sql",
+    "data-analysis",
+    "metrics",
+    "sql"
+  ],
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -45,6 +53,8 @@
     "bigquery-driver.js",
     "athena-driver.js",
     "connections.js",
+    "file-import.js",
+    "file-import-worker.js",
     "bindings.js",
     "semantic-context.js",
     "search.js",
@@ -74,8 +84,11 @@
   "dependencies": {
     "@aws-sdk/client-athena": "3.1194.0",
     "@google-cloud/bigquery": "9.7.2",
+    "csv-parse": "7.0.3",
+    "exceljs": "4.4.0",
     "mysql2": "^3.27.0",
     "pg": "^8.23.1",
-    "tedious": "20.6.0"
+    "tedious": "20.6.0",
+    "yauzl": "3.4.0"
   }
 }

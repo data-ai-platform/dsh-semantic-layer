@@ -7,6 +7,7 @@
 import { SemanticError, CLOUD_IDENTITY_KINDS, WAREHOUSE_KINDS, isImportableColumnName } from './store.js'
 import { guardReadOnlySql, QueryRejectedError } from './sql-guard.js'
 import { DatabaseError, executeSql, listDatabaseColumns, listDatabaseTables, sampleDatabaseColumnExamples, testDatabaseConnection } from './db-connections.js'
+import { importError, importFileSnapshot, removeSnapshot } from './file-import.js'
 
 export const CREDENTIAL_SCOPE = 'semantic-layer'
 export const SECRET_KIND = 'api-key'
@@ -34,6 +35,15 @@ function fromDatabaseError(error) {
 export function createConnectionService({ store, credentials, baseDir, timeouts = {} }) {
   const credentialKey = id => `${CREDENTIAL_SCOPE}/${id}`
   const hasCredentials = Boolean(credentials && typeof credentials.readRecord === 'function' && typeof credentials.modifyRecord === 'function')
+  let importing = false
+
+  // Only the owner's file picker grants access; callers provide bytes, never a host path.
+  async function importFile(libraryId, input) {
+    if (importing) throw importError('IMPORT_BUSY')
+    importing = true
+    try { return await importFileSnapshot({ ...input, store, baseDir, libraryId }) }
+    finally { importing = false }
+  }
 
   async function readPassword(connectionId) {
     if (!hasCredentials) return undefined
@@ -96,6 +106,7 @@ export function createConnectionService({ store, credentials, baseDir, timeouts 
     if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) throw new SemanticError('INVALID_INPUT', '连接修改必须是对象')
     const { password, hasPassword: _ignored, ...metadata } = patch
     const current = await store.getConnection(connectionId)
+    if (current.sourceFile && password !== undefined) throw new SemanticError('INVALID_INPUT', '文件快照不使用数据库密码')
     if (CLOUD_IDENTITY_KINDS.includes(current.kind) && password !== undefined) throw new SemanticError('INVALID_INPUT', '此云服务使用宿主运行环境的云身份，不接收密码或访问密钥')
     if (password !== undefined && password !== null && typeof password !== 'string') throw new SemanticError('INVALID_INPUT', '数据库密码必须是文本')
     if (typeof password === 'string' && password.length > 2048) throw new SemanticError('INVALID_INPUT', '数据库密码不能超过 2048 个字符')
@@ -124,7 +135,8 @@ export function createConnectionService({ store, credentials, baseDir, timeouts 
   async function deleteConnection(connectionId) {
     const existing = await store.getConnection(connectionId)
     const result = await store.deleteConnection(connectionId)
-    if (hasCredentials) await credentials.deleteRecord(credentialKey(existing.id))
+    if (existing.sourceFile) await removeSnapshot(baseDir, existing.filePath)
+    else if (hasCredentials) await credentials.deleteRecord(credentialKey(existing.id))
     return result
   }
 
@@ -239,7 +251,7 @@ export function createConnectionService({ store, credentials, baseDir, timeouts 
     return store.appendTableColumns(libId, tableId, source, columns, examples)
   }
 
-  return { listConnections, getConnection, createConnection, updateConnection, deleteConnection, testConnection, executeQuery, listTables, listTableColumns, syncTableColumns, readPassword }
+  return { listConnections, getConnection, createConnection, updateConnection, deleteConnection, testConnection, executeQuery, listTables, listTableColumns, syncTableColumns, readPassword, importFile }
 }
 
 export { publicConnection }

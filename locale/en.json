@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Semantic layer",
-    "description": "Does a new user count at signup or first activation? Record your team’s metrics, joins and rules in Semantic layer. Select the same library across chats so the agent can retrieve definitions and run read-only queries on linked databases. Includes offline Northwind data and 19 connection options. Libraries stay local; selected definitions and results may enter model context.",
+    "description": "Does a new user count at signup or first activation? Record your team’s metrics, joins and rules in Semantic layer. Select the same library across chats so the agent can retrieve definitions and run read-only queries on linked databases or imported CSV and Excel snapshots. Includes offline Northwind data and 19 database connection options. Libraries stay local; selected definitions and results may enter model context.",
     "detail": "docs/DETAIL.md"
   }
 }
