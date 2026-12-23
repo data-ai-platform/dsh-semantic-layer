@@ -4,7 +4,7 @@ import { mkdtemp, readFile, writeFile, rm, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { createStore, qualityScore, exportMarkdown, validateLibraryPatch, validateTablePatch, validateFieldPatch, LIMITS, MAX_RECOMMENDED_QUESTIONS, SemanticError } from '../store.js'
+import { createStore, qualityScore, exportMarkdown, validateLibraryPatch, validateTablePatch, validateFieldPatch, LIMITS, MAX_RECOMMENDED_QUESTIONS, SemanticError } from '../src/semantic/store.js'
 
 async function freshStore() {
   const dir = await mkdtemp(join(tmpdir(), 'semantic-layer-test-'))

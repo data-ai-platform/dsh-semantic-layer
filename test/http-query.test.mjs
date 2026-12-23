@@ -6,10 +6,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
 
-import { createStore } from '../store.js'
-import { createSemanticApiHandler } from '../http.js'
+import { createStore } from '../src/semantic/store.js'
+import { createSemanticApiHandler } from '../src/http.js'
 import { createConnectionService } from '../src/data-sources/connections.js'
-import { createSemanticTools } from '../tools.js'
+import { createSemanticTools } from '../src/tools.js'
 
 const require = createRequire(import.meta.url)
 const OWNER = { principal: { kind: 'owner' } }

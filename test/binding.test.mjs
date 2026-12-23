@@ -5,10 +5,10 @@ import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { createStore } from '../store.js'
-import { createBindingStore } from '../bindings.js'
-import { createSemanticApiHandler } from '../http.js'
-import { buildSessionSemanticContext, MAX_SESSION_CONTEXT, SESSION_CONTEXT_NAME } from '../semantic-context.js'
+import { createStore } from '../src/semantic/store.js'
+import { createBindingStore } from '../src/semantic/bindings.js'
+import { createSemanticApiHandler } from '../src/http.js'
+import { buildSessionSemanticContext, MAX_SESSION_CONTEXT, SESSION_CONTEXT_NAME } from '../src/semantic/semantic-context.js'
 import { apply } from '../index.js'
 
 const OWNER = { principal: { kind: 'owner' } }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { searchLibrary } from '../search.js'
+import { searchLibrary } from '../src/semantic/search.js'
 
 function fixture() {
   return {

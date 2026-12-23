@@ -5,9 +5,9 @@
  * only the owner principal to these routes. Mutations additionally reject
  * cross-origin browser requests.
  */
-import { LIMITS, SemanticError, exportMarkdown, qualityScore } from './store.js'
-import { assertSessionId } from './bindings.js'
-import { MAX_FILE_BYTES, importError } from './src/data-sources/file-import/file-import.js'
+import { LIMITS, SemanticError, exportMarkdown, qualityScore } from './semantic/store.js'
+import { assertSessionId } from './semantic/bindings.js'
+import { MAX_FILE_BYTES, importError } from './data-sources/file-import/file-import.js'
 
 const API_PREFIX = '/semantic-layer/api'
 const MAX_BODY = 1024 * 1024
@@ -143,8 +143,8 @@ function sameOrigin(req) {
 }
 
 /**
- * @param {ReturnType<import('./store.js').createStore>} store
- * @param {{ connections?: ReturnType<import('./src/data-sources/connections.js').createConnectionService>, bindings?: ReturnType<import('./bindings.js').createBindingStore>, onError?: (error: unknown) => void }} [options]
+ * @param {ReturnType<import('./semantic/store.js').createStore>} store
+ * @param {{ connections?: ReturnType<import('./data-sources/connections.js').createConnectionService>, bindings?: ReturnType<import('./semantic/bindings.js').createBindingStore>, onError?: (error: unknown) => void }} [options]
  */
 export function createSemanticApiHandler(store, options = {}) {
   const connections = options.connections

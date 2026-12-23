@@ -4,8 +4,8 @@
  * immediately visible under 语义层, and anything a user annotates is readable
  * by the next agent turn.
  */
-import { CARDINALITIES, CLOUD_IDENTITY_KINDS, CONNECTION_KINDS, CONNECTION_PROVIDERS, JOIN_TYPES, LIMITS, METRIC_STATUSES, SemanticError, TABLE_SCOPES, TIME_GRANULARITIES, exportMarkdown, qualityScore, summarize } from './store.js'
-import { searchLibrary } from './search.js'
+import { CARDINALITIES, CLOUD_IDENTITY_KINDS, CONNECTION_KINDS, CONNECTION_PROVIDERS, JOIN_TYPES, LIMITS, METRIC_STATUSES, SemanticError, TABLE_SCOPES, TIME_GRANULARITIES, exportMarkdown, qualityScore, summarize } from './semantic/store.js'
+import { searchLibrary } from './semantic/search.js'
 
 function describeConnectionTarget(connection) {
   if (connection.sourceFile) return `本地文件快照：${connection.sourceFile}`

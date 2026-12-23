@@ -1,7 +1,7 @@
 /** AWS Athena SQL transport. IAM, not the catalog/database context, controls data access. */
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
-import { guardReadOnlySql, scanSql } from '../../../sql-guard.js'
+import { guardReadOnlySql, scanSql } from '../sql-guard.js'
 
 const DEFAULT_TIMEOUT_MS = 15_000
 const MAX_TIMEOUT_MS = 120_000

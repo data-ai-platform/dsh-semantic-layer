@@ -24,13 +24,10 @@
   },
   "files": [
     "index.js",
-    "store.js",
-    "northwind.js",
+    "src/",
     "examples/northwind.db",
     "examples/NORTHWIND-LICENSE.txt",
     "examples/northwind-semantic.json",
-    "tools.js",
-    "http.js",
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",
@@ -42,11 +39,6 @@
     "docs/*.png",
     "screenshots.json",
     "icon.svg",
-    "sql-guard.js",
-    "src/data-sources/",
-    "bindings.js",
-    "semantic-context.js",
-    "search.js",
     "README.zh.md"
   ],
   "engines": {

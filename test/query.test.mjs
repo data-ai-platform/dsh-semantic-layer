@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
 
-import { createStore } from '../store.js'
+import { createStore } from '../src/semantic/store.js'
 import { createConnectionService } from '../src/data-sources/connections.js'
-import { guardReadOnlySql, QueryRejectedError, scanSql } from '../sql-guard.js'
+import { guardReadOnlySql, QueryRejectedError, scanSql } from '../src/data-sources/sql-guard.js'
 import { executeSql } from '../src/data-sources/db-connections.js'
 
 const require = createRequire(import.meta.url)

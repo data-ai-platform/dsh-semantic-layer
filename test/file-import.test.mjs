@@ -5,10 +5,10 @@ import { mkdtemp, readdir, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import ExcelJS from 'exceljs'
-import { createStore } from '../store.js'
+import { createStore } from '../src/semantic/store.js'
 import { createConnectionService } from '../src/data-sources/connections.js'
-import { createSemanticApiHandler } from '../http.js'
-import { createSemanticTools } from '../tools.js'
+import { createSemanticApiHandler } from '../src/http.js'
+import { createSemanticTools } from '../src/tools.js'
 import { MAX_FILE_BYTES } from '../src/data-sources/file-import/file-import.js'
 
 async function harness(t) {

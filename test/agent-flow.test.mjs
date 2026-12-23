@@ -4,10 +4,10 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { createStore } from '../store.js'
+import { createStore } from '../src/semantic/store.js'
 import { createConnectionService } from '../src/data-sources/connections.js'
-import { createSemanticTools } from '../tools.js'
-import { buildSessionSemanticContext } from '../semantic-context.js'
+import { createSemanticTools } from '../src/tools.js'
+import { buildSessionSemanticContext } from '../src/semantic/semantic-context.js'
 
 // Exercise the same interfaces used by an agent, without executing text read
 // from a semantic record. This is a deterministic fixture, not an LLM benchmark.

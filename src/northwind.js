@@ -8,8 +8,8 @@ export const NORTHWIND_EXAMPLE_KEY = 'northwind-v1'
 export const NORTHWIND_NAME = 'Northwind 示例语义库'
 export const NORTHWIND_CONNECTION = 'Northwind 示例数据库'
 export const NORTHWIND_PATH = 'examples/northwind-v1.db'
-const bundledDatabase = new URL('./examples/northwind.db', import.meta.url)
-const bundledSemantics = new URL('./examples/northwind-semantic.json', import.meta.url)
+const bundledDatabase = new URL('../examples/northwind.db', import.meta.url)
+const bundledSemantics = new URL('../examples/northwind-semantic.json', import.meta.url)
 
 async function installDatabase(dataDir) {
   const destination = join(dataDir, NORTHWIND_PATH)

@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { CONNECTION_KINDS, CONNECTION_PROVIDERS, connectionCapabilities, createStore, validateConnectionCreate } from '../store.js'
+import { CONNECTION_KINDS, CONNECTION_PROVIDERS, connectionCapabilities, createStore, validateConnectionCreate } from '../src/semantic/store.js'
 import { sslOption } from '../src/data-sources/db-connections.js'
-import { guardReadOnlySql } from '../sql-guard.js'
+import { guardReadOnlySql } from '../src/data-sources/sql-guard.js'
 import { createConnectionService } from '../src/data-sources/connections.js'
-import { createSemanticTools } from '../tools.js'
+import { createSemanticTools } from '../src/tools.js'
 
 const metadata = { name: 'warehouse', host: 'db.example.test', user: 'readonly', database: 'analytics' }
 

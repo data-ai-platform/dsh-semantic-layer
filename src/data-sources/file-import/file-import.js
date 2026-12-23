@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, open, unlink } from 'node:fs/promises'
 import { basename, extname, join, posix } from 'node:path'
 import { Worker } from 'node:worker_threads'
-import { LIMITS, SemanticError } from '../../../store.js'
+import { LIMITS, SemanticError } from '../../semantic/store.js'
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
 const IMPORT_DIR = 'file-imports'

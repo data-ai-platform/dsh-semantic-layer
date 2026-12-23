@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createConnectionService } from '../src/data-sources/connections.js'
-import { validateConnectionCreate } from '../store.js'
+import { validateConnectionCreate } from '../src/semantic/store.js'
 import {
   ClickHouseError, clickhouseQuery, clickhouseTest, clickhouseListTables, clickhouseListColumns,
 } from '../src/data-sources/drivers/clickhouse-driver.js'

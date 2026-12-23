@@ -4,9 +4,9 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
-import { createStore, exportMarkdown } from '../store.js'
-import { createSemanticApiHandler } from '../http.js'
-import { createSemanticTools } from '../tools.js'
+import { createStore, exportMarkdown } from '../src/semantic/store.js'
+import { createSemanticApiHandler } from '../src/http.js'
+import { createSemanticTools } from '../src/tools.js'
 
 async function fixture(t) {
   const dir = await mkdtemp(join(tmpdir(), 'sl-examples-'))

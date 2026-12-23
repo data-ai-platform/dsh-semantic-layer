@@ -4,9 +4,9 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
-import { createSemanticApiHandler } from '../http.js'
-import { createStore, SemanticError } from '../store.js'
-import { createSemanticTools } from '../tools.js'
+import { createSemanticApiHandler } from '../src/http.js'
+import { createStore, SemanticError } from '../src/semantic/store.js'
+import { createSemanticTools } from '../src/tools.js'
 
 async function fixture(t) {
   const dir = await mkdtemp(join(tmpdir(), 'semantic-model-api-'))

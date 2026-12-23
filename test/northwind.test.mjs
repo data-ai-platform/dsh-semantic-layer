@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { apply } from '../index.js'
-import { NORTHWIND_CONNECTION, NORTHWIND_EXAMPLE_KEY, NORTHWIND_NAME, NORTHWIND_PATH } from '../northwind.js'
-import { createStore } from '../store.js'
+import { NORTHWIND_CONNECTION, NORTHWIND_EXAMPLE_KEY, NORTHWIND_NAME, NORTHWIND_PATH } from '../src/northwind.js'
+import { createStore } from '../src/semantic/store.js'
 
 async function fixture(t) {
   const dir = await mkdtemp(join(tmpdir(), 'semantic-layer-northwind-'))

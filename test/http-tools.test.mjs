@@ -5,9 +5,9 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { createStore } from '../store.js'
-import { createSemanticApiHandler } from '../http.js'
-import { createSemanticTools } from '../tools.js'
+import { createStore } from '../src/semantic/store.js'
+import { createSemanticApiHandler } from '../src/http.js'
+import { createSemanticTools } from '../src/tools.js'
 
 const OWNER = { principal: { kind: 'owner' } }
 

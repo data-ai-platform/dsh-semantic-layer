@@ -9,9 +9,9 @@
 import { mkdir, open, readFile, rename, unlink } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { randomBytes } from 'node:crypto'
-import { isMotherDuckHost } from './src/data-sources/drivers/motherduck-driver.js'
-import { isDatabricksHost } from './src/data-sources/drivers/databricks-driver.js'
-import { isSnowflakeHost } from './src/data-sources/drivers/snowflake-driver.js'
+import { isMotherDuckHost } from '../data-sources/drivers/motherduck-driver.js'
+import { isDatabricksHost } from '../data-sources/drivers/databricks-driver.js'
+import { isSnowflakeHost } from '../data-sources/drivers/snowflake-driver.js'
 
 export const SCOPES = ['user']
 export const SCOPE_LABELS = { user: '我的' }

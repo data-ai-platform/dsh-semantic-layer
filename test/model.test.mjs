@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createStore, exportMarkdown, qualityScore, summarize } from '../store.js'
+import { createStore, exportMarkdown, qualityScore, summarize } from '../src/semantic/store.js'
 
 async function fixture(t) {
   const dir = await mkdtemp(join(tmpdir(), 'sl-model-'))
