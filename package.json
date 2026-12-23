@@ -42,7 +42,7 @@
     "README.zh.md"
   ],
   "engines": {
-    "dsh": ">=0.3.0-rc.3"
+    "dsh": ">=0.2.0-rc.0"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs"

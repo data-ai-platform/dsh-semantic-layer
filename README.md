@@ -14,7 +14,7 @@ Does “new user” mean signup or first activation? Define it once, then reuse 
 
 ## Installation
 
-Requires DSH `>=0.3.0-rc.3` and Node.js 22+ (24 recommended). To install the [npm package](https://www.npmjs.com/package/dsh-semantic-layer) in the DSH Web profile:
+The plugin declares support for DSH 0.2.0 and later, including release candidates (`>=0.2.0-rc.0`). It requires Node.js 22+ (24 recommended). To install the [npm package](https://www.npmjs.com/package/dsh-semantic-layer) in the DSH Web profile:
 
 ```sh
 dsh plugin --profile web add dsh-semantic-layer

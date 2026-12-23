@@ -14,7 +14,7 @@
 
 ## 安装
 
-需要 DSH `>=0.3.0-rc.3` 和 Node.js 22+（推荐 24）。在 DSH Web 配置中安装 [npm 发布包](https://www.npmjs.com/package/dsh-semantic-layer)：
+插件声明兼容 DSH 0.2.0 及以上版本，包含 RC（`>=0.2.0-rc.0`）。需要 Node.js 22+（推荐 24）。在 DSH Web 配置中安装 [npm 发布包](https://www.npmjs.com/package/dsh-semantic-layer)：
 
 ```sh
 dsh plugin --profile web add dsh-semantic-layer
