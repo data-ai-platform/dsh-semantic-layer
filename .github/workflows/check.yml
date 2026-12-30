@@ -1,0 +1,31 @@
+name: Build and test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: SDK tests
+        if: hashFiles('scripts/fleet.mjs') != ''
+        run: npm test
+      - name: Plugin tests and package
+        if: hashFiles('scripts/fleet.mjs') == ''
+        run: |
+          npm ci --no-audit --no-fund
+          npm run candidate
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('scripts/fleet.mjs') == ''
+        with:
+          name: candidate
+          path: |
+            dist/*.tgz
+            dist/*-mac.zip
+            dist/*.sha256

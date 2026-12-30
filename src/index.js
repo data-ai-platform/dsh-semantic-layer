@@ -1,4 +1,5 @@
 /** Host half of the semantic-layer bundle: store, agent tools and HTTP API. */
+import { createActivity, guardUpdates, maintenance } from './update-host.js'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -24,6 +25,25 @@ function resolveDataDir(config) {
 }
 
 export function apply(ctx, config = {}) {
+  const activity = createActivity()
+  const updates = maintenance('dsh-semantic-layer')
+  ctx.effect(() => guardUpdates(activity.busy), 'semantic-layer: update protection')
+  ctx.inject(['connection'], scoped => {
+    if (!scoped.connection?.fetch) return
+    scoped.effect(() => {
+      const dispose = scoped.connection.fetch.register({
+        path: '/api/dsh-semantic-layer/cloud',
+        methods: ['POST'],
+        requestBody: 'buffered',
+        async fetch(request) {
+          const input = await request.json().catch(() => null)
+          if (input?.action !== 'maintenance') return new Response(null, { status: 400 })
+          return Response.json(await updates(input), { headers: { 'cache-control': 'no-store' } })
+        },
+      })
+      return () => { void dispose() }
+    }, 'semantic-layer: update API')
+  })
   const dataDir = resolveDataDir(config)
   const store = createStore(join(dataDir, 'knowledge.json'), {
     example: {
@@ -80,7 +100,10 @@ export function apply(ctx, config = {}) {
   // profile omits either registry.
   ctx.inject(['tools'], (toolsCtx) => {
     for (const tool of makeTools()) {
-      toolsCtx.effect(() => toolsCtx.tools.register(tool), `semantic-layer: tool ${tool.name}`)
+      toolsCtx.effect(() => toolsCtx.tools.register({
+        ...tool,
+        execute: (...args) => activity.during(() => tool.execute(...args)),
+      }), `semantic-layer: tool ${tool.name}`)
     }
   })
 
@@ -94,7 +117,7 @@ export function apply(ctx, config = {}) {
       kind: 'prefix',
       path: '/semantic-layer/api',
       auth: 'required',
-      handler,
+      handler: (...args) => activity.during(() => handler(...args)),
     }), 'semantic-layer: HTTP API')
   })
 }

@@ -1,0 +1,20 @@
+[
+  {
+    "version": "0.1.4",
+    "level": "feature",
+    "text": {
+      "en": "Review plugin updates together in new chats. Updates wait for queries to finish.",
+      "zh": "新会话可集中查看插件更新。查询期间会暂缓更新。",
+      "zh-Hant": "新對話可集中查看外掛更新。查詢期間會暫緩更新。",
+      "ja": "新しいチャットで更新をまとめて確認できます。クエリ中は更新を待機します。",
+      "ko": "새 대화에서 업데이트를 모아 볼 수 있습니다. 쿼리 중에는 업데이트가 대기합니다.",
+      "es": "Consulta las actualizaciones en chats nuevos. Esperan a que finalicen las consultas.",
+      "fr": "Retrouvez les mises à jour dans les nouvelles discussions. Elles attendent la fin des requêtes.",
+      "de": "Neue Chats zeigen alle Updates. Sie warten auf den Abschluss von Abfragen.",
+      "pt": "Veja as atualizações nas novas conversas. Elas aguardam o fim das consultas.",
+      "ru": "В новом чате видны все обновления. Они ждут завершения запросов.",
+      "id": "Lihat pembaruan bersama di obrolan baru. Pembaruan menunggu kueri selesai.",
+      "vi": "Xem các bản cập nhật trong cuộc trò chuyện mới. Cập nhật sẽ chờ truy vấn hoàn tất."
+    }
+  }
+]
